@@ -34,6 +34,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
   - `library/queries.ts`
   - `library/mutations.ts`
   - `library/compat.ts`
+  - `library/dumpCodec.ts`
   - `library/signal.ts`
   - `library/sync.ts`
   - `library/syncModel.ts`
@@ -41,7 +42,8 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
 - `library/models.ts` 只作為 repository 相容 re-export；新程式碼若只需要型別/純 contract，優先從 `@domain/library` 取用
 - `library/db.ts` 管理 IndexedDB open / upgrade、request promise、transaction promise
 - `library/rows.ts` 管理 row composition、ordering、transaction row helpers
-- `library/shared.ts` 保留 repository bootstrap、migration、dump conversion、signal emission 與少量 compatibility re-export
+- `library/shared.ts` 保留 repository bootstrap、legacy storage migration、runtime rows ⇄ snapshot 轉換（`snapshotToDbRows` / `rowsToSnapshot`）與 signal emission；不再 re-export `db` / `rows` helper
+- `library/dumpCodec.ts` 管理備份 dump v1 / v2 的格式判斷與 snapshot 轉換，只供 `compat.ts` 的匯入匯出使用
 - reader、popup、background 應優先從各自的場景 facade 取用 repository 函式，不要再全部從單一 barrel 匯入
 - ESLint 會用 `no-restricted-imports` 守住這條邊界，避免新程式碼回頭依賴主 barrel 或 internal module
 - schema constants、row types、normalize helper 屬於 internal detail；若測試或底層模組需要，直接從 `library/schema.ts` 取用
@@ -107,7 +109,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
   - legacy `chrome.storage` JSON
   - dump v1
   - dump v2
-- runtime rows 與 dump rows 必須分開看待；dump 相容性集中在 `compat.ts`
+- runtime rows 與 dump rows 必須分開看待；dump 格式集中在 `dumpCodec.ts`，匯入匯出流程集中在 `compat.ts`
 
 ## 模組位置
 - Domain contracts：`src/domain/library/`、`src/domain/extensionRelease.ts`
@@ -174,7 +176,8 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
   - background refresh mutation 只回傳 `updatesCount`，不回傳可能只 hydrate 部分欄位的 `SeriesRecord`
 - Repository 測試基礎：
   - 真實 IndexedDB integration tests 使用 `fake-indexeddb`
-  - 低階 DB helper 位於 `library/db.ts`，row helper 位於 `library/rows.ts`；舊有測試可透過 `library/shared.ts` compatibility re-export 過渡
+  - 低階 DB helper 位於 `library/db.ts`，row helper 位於 `library/rows.ts`；測試直接 import 對應模組
+  - ESLint 將 facade（`reader` / `popup` / `background`）與 `schema` / `models` 以外的 `library/*` 都視為 internal，app code 不得直接 import
 
 ## UI 元件命名
 - `ds-*` 只保留共享 primitive，例如 button、tab、notice、empty state、panel、content

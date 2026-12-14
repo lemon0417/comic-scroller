@@ -21,6 +21,8 @@ type ChromeStorageListener = (
 ) => void;
 
 let compat: typeof import("./compat");
+let dbModule: typeof import("./db");
+let dumpCodec: typeof import("./dumpCodec");
 let mutations: typeof import("./mutations");
 let queries: typeof import("./queries");
 let shared: typeof import("./shared");
@@ -159,7 +161,7 @@ function createChromeMock() {
 async function resetLibraryPersistence(closeOpenDb = false) {
   if (closeOpenDb && shared) {
     try {
-      const db = await shared.openLibraryDb();
+      const db = await dbModule.openLibraryDb();
       db.close();
     } catch {
       // Ignore teardown races when a test never touched IndexedDB.
@@ -413,10 +415,10 @@ describe("library integration", () => {
       "c1",
     );
     if (subscribed) await mutations.setSeriesSubscriptionByKey(seriesKey, true);
-    const db = await shared.openLibraryDb();
+    const db = await dbModule.openLibraryDb();
     const tx = db.transaction([UPDATES_STORE], "readwrite");
-    const done = shared.transactionDone(tx);
-    await shared.requestToPromise(
+    const done = dbModule.transactionDone(tx);
+    await dbModule.requestToPromise(
       tx
         .objectStore(UPDATES_STORE)
         .put({ seriesKey, chapterID: "c2", position: 1 }),
@@ -426,12 +428,12 @@ describe("library integration", () => {
   }
 
   async function readCleanupRows() {
-    const db = await shared.openLibraryDb();
+    const db = await dbModule.openLibraryDb();
     const tx = db.transaction(cleanupStores, "readonly");
-    const done = shared.transactionDone(tx);
+    const done = dbModule.transactionDone(tx);
     const rows = await Promise.all(
       cleanupStores.map((name) =>
-        shared.requestToPromise<any[]>(tx.objectStore(name).getAll()),
+        dbModule.requestToPromise<any[]>(tx.objectStore(name).getAll()),
       ),
     );
     await done;
@@ -446,6 +448,8 @@ describe("library integration", () => {
     jest.resetModules();
     await resetLibraryPersistence();
     compat = await import("./compat");
+    dbModule = await import("./db");
+    dumpCodec = await import("./dumpCodec");
     mutations = await import("./mutations");
     queries = await import("./queries");
     shared = await import("./shared");
@@ -497,15 +501,15 @@ describe("library integration", () => {
           })),
         ]),
       );
-      const db = await shared.openLibraryDb();
+      const db = await dbModule.openLibraryDb();
       const tx = db.transaction([META_STORE, ...cleanupStores], "readwrite");
-      const done = shared.transactionDone(tx);
+      const done = dbModule.transactionDone(tx);
       for (const store of cleanupStores) {
         for (const row of [...rows[store], ...retiredRows[store].slice(0, 1)]) {
-          await shared.requestToPromise(tx.objectStore(store).put(row));
+          await dbModule.requestToPromise(tx.objectStore(store).put(row));
         }
       }
-      await shared.requestToPromise(
+      await dbModule.requestToPromise(
         tx.objectStore(META_STORE).put({
           key: LIBRARY_META_KEY,
           value: {
@@ -516,7 +520,7 @@ describe("library integration", () => {
           },
         }),
       );
-      await shared.requestToPromise(
+      await dbModule.requestToPromise(
         tx
           .objectStore(READS_STORE)
           .put({ seriesKey: `${retiredSite}:dangling`, chapterID: "c1" }),
@@ -526,8 +530,8 @@ describe("library integration", () => {
       await shared.ensureLibraryReady();
       expect(await shared.readRowsFromDb()).toEqual(rows);
       const metaTx = db.transaction([META_STORE], "readonly");
-      const metaDone = shared.transactionDone(metaTx);
-      const nextMeta = await shared.requestToPromise<any>(
+      const metaDone = dbModule.transactionDone(metaTx);
+      const nextMeta = await dbModule.requestToPromise<any>(
         metaTx.objectStore(META_STORE).get(LIBRARY_META_KEY),
       );
       await metaDone;
@@ -601,7 +605,7 @@ describe("library integration", () => {
           ...snapshot.updates,
         ],
       };
-      const dumpRows = shared.snapshotToRows(snapshot);
+      const dumpRows = dumpCodec.snapshotToRows(snapshot);
       const oldDumpRows = {
         ...dumpRows,
         series: [
@@ -633,7 +637,7 @@ describe("library integration", () => {
           { seriesKey: `${retiredSite}:123`, chapterID: "c1", position: 1 },
         ],
       };
-      const compactRows = shared.snapshotToCompactDumpRows(snapshot);
+      const compactRows = dumpCodec.snapshotToCompactDumpRows(snapshot);
       const oldCompactRows = {
         ...compactRows,
         series: [
@@ -847,10 +851,11 @@ describe("library integration", () => {
       ).toEqual(expectedCheckpoints);
 
       // A new service-worker module instance must recover checkpoints from IndexedDB.
-      (await shared.openLibraryDb()).close();
+      (await dbModule.openLibraryDb()).close();
       jest.resetModules();
       queries = await import("./queries");
       shared = await import("./shared");
+      dbModule = await import("./db");
       expect(
         (await queries.listBackgroundRefreshCandidates())[0]
           .latestChapterIDsByGroup,
@@ -892,10 +897,10 @@ describe("library integration", () => {
 
   it("reclaims cache when unsubscribe and reminder dismissal remove the last references", async () => {
     const target = await seedCleanupSeries("dm5", "123", true);
-    const db = await shared.openLibraryDb();
+    const db = await dbModule.openLibraryDb();
     const tx = db.transaction([HISTORY_STORE], "readwrite");
-    const done = shared.transactionDone(tx);
-    await shared.requestToPromise(tx.objectStore(HISTORY_STORE).delete(target));
+    const done = dbModule.transactionDone(tx);
+    await dbModule.requestToPromise(tx.objectStore(HISTORY_STORE).delete(target));
     await done;
     await mutations.unsubscribeSeriesByKey(target, { clearSeriesData: false });
     const rows = await readCleanupRows();
@@ -908,17 +913,17 @@ describe("library integration", () => {
     await mutations.setSeriesSubscriptionByKey(formerlyTracked, false);
     await seedCleanupSeries("8comic", "never-tracked");
     const orphan = await seedCleanupSeries("dm5", "orphan");
-    const db = await shared.openLibraryDb();
+    const db = await dbModule.openLibraryDb();
     const tx = db.transaction(
       [HISTORY_STORE, UPDATES_STORE, READS_STORE],
       "readwrite",
     );
-    const done = shared.transactionDone(tx);
-    await shared.requestToPromise(tx.objectStore(HISTORY_STORE).delete(orphan));
-    await shared.requestToPromise(
+    const done = dbModule.transactionDone(tx);
+    await dbModule.requestToPromise(tx.objectStore(HISTORY_STORE).delete(orphan));
+    await dbModule.requestToPromise(
       tx.objectStore(UPDATES_STORE).delete([orphan, "c2"]),
     );
-    await shared.requestToPromise(
+    await dbModule.requestToPromise(
       tx
         .objectStore(READS_STORE)
         .put({ seriesKey: "8comic:dangling", chapterID: "c1" }),
@@ -1067,24 +1072,24 @@ describe("library integration", () => {
       },
     });
 
-    const db = await shared.openLibraryDb();
+    const db = await dbModule.openLibraryDb();
     const rawTransaction = db.transaction(
       [SERIES_STORE, READS_STORE, UPDATES_STORE],
       "readonly",
     );
-    const rawSeriesRow = await shared.requestToPromise(
+    const rawSeriesRow = await dbModule.requestToPromise(
       rawTransaction.objectStore(SERIES_STORE).get("dm5:m123"),
     );
-    const rawReadRows = await shared.requestToPromise(
+    const rawReadRows = await dbModule.requestToPromise(
       rawTransaction
         .objectStore(READS_STORE)
         .index("seriesKey")
         .getAll("dm5:m123"),
     );
-    const rawUpdateRows = await shared.requestToPromise(
+    const rawUpdateRows = await dbModule.requestToPromise(
       rawTransaction.objectStore(UPDATES_STORE).getAll(),
     );
-    await shared.transactionDone(rawTransaction);
+    await dbModule.transactionDone(rawTransaction);
 
     expect(rawSeriesRow).toEqual(
       expect.not.objectContaining({
@@ -1679,26 +1684,26 @@ describe("library integration", () => {
       mutations.setSeriesSubscriptionByKey("dm5:missing", true),
     ).resolves.toBe(false);
 
-    const db = await shared.openLibraryDb();
+    const db = await dbModule.openLibraryDb();
     let transaction = db.transaction([SUBSCRIPTIONS_STORE], "readwrite");
-    await shared.requestToPromise(
+    await dbModule.requestToPromise(
       transaction.objectStore(SUBSCRIPTIONS_STORE).put({
         seriesKey: "dm5:missing",
         position: 0,
         checkedAt: 0,
       }),
     );
-    await shared.transactionDone(transaction);
+    await dbModule.transactionDone(transaction);
 
     await expect(
       mutations.setSeriesSubscriptionByKey("dm5:missing", false),
     ).resolves.toBe(false);
 
     transaction = db.transaction([SUBSCRIPTIONS_STORE], "readonly");
-    const subscriptions = await shared.requestToPromise(
+    const subscriptions = await dbModule.requestToPromise(
       transaction.objectStore(SUBSCRIPTIONS_STORE).getAll(),
     );
-    await shared.transactionDone(transaction);
+    await dbModule.transactionDone(transaction);
     expect(subscriptions).toEqual([]);
   });
 
@@ -1851,12 +1856,12 @@ describe("library integration", () => {
       subscribed: true,
     });
 
-    const db = await shared.openLibraryDb();
+    const db = await dbModule.openLibraryDb();
     const transaction = db.transaction([SUBSCRIPTIONS_STORE], "readonly");
-    const subscriptionRows = await shared.requestToPromise<any[]>(
+    const subscriptionRows = await dbModule.requestToPromise<any[]>(
       transaction.objectStore(SUBSCRIPTIONS_STORE).getAll(),
     );
-    await shared.transactionDone(transaction);
+    await dbModule.transactionDone(transaction);
     expect(subscriptionRows).toEqual(
       expect.arrayContaining([
         { seriesKey: "dm5:m123", position: 0, checkedAt: 111 },
@@ -1978,7 +1983,7 @@ describe("library integration", () => {
       ],
     });
 
-    const db = await shared.openLibraryDb();
+    const db = await dbModule.openLibraryDb();
     const transaction = db.transaction(
       [
         SERIES_STORE,
@@ -1998,10 +2003,10 @@ describe("library integration", () => {
     const updatesStore = transaction.objectStore(UPDATES_STORE);
 
     const [seriesRows, chapterRows, updateRows, metaRow] = await Promise.all([
-      shared.requestToPromise<any[]>(seriesStore.getAll()),
-      shared.requestToPromise<any[]>(chaptersStore.getAll()),
-      shared.requestToPromise<any[]>(updatesStore.getAll()),
-      shared.requestToPromise<any>(
+      dbModule.requestToPromise<any[]>(seriesStore.getAll()),
+      dbModule.requestToPromise<any[]>(chaptersStore.getAll()),
+      dbModule.requestToPromise<any[]>(updatesStore.getAll()),
+      dbModule.requestToPromise<any>(
         db
           .transaction([META_STORE], "readonly")
           .objectStore(META_STORE)
@@ -2009,7 +2014,7 @@ describe("library integration", () => {
       ),
     ]);
 
-    await shared.transactionDone(transaction);
+    await dbModule.transactionDone(transaction);
 
     expect(seriesRows).toEqual([
       expect.objectContaining({

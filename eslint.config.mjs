@@ -30,7 +30,23 @@ const baseRestrictedImportPaths = [
     message:
       'Use a scene-specific facade (`@infra/services/library/reader`, `/popup`, `/background`) instead of the root barrel.',
   },
-  ...['shared', 'queries', 'mutations', 'compat', 'signal'].map((module) => ({
+  // Everything except the scene facades (`reader` / `popup` / `background`)
+  // and the public `schema` / `models` modules is repository-internal.
+  ...[
+    'shared',
+    'queries',
+    'mutations',
+    'compat',
+    'signal',
+    'db',
+    'rows',
+    'dumpCodec',
+    'sync',
+    'syncModel',
+    'syncPersistence',
+    'syncCodec',
+    'byteStreams',
+  ].map((module) => ({
     name: `@infra/services/library/${module}`,
     message: repositoryInternalMessage,
   })),

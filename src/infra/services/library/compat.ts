@@ -9,6 +9,13 @@ import {
   requestToPromise,
   transactionDone,
 } from "./db";
+import {
+  isLibraryDumpV1,
+  isLibraryDumpV2,
+  migrateCompactDump,
+  migrateDump,
+  snapshotToCompactDumpRows,
+} from "./dumpCodec";
 import type { LibraryDumpV2 } from "./schema";
 import {
   createEmptyLibrarySnapshot,
@@ -21,15 +28,10 @@ import {
 import {
   ensureLibraryReady,
   getSubscriptionCheckedAtByKey,
-  isLibraryDumpV1,
-  isLibraryDumpV2,
-  migrateCompactDump,
-  migrateDump,
   migrateLibrary,
   persistSnapshot,
   readRowsFromDb,
   rowsToSnapshot,
-  snapshotToCompactDumpRows,
 } from "./shared";
 
 async function loadLibrary() {
