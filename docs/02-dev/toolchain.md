@@ -7,7 +7,7 @@
 - Yarn：`4.13.0`（`package.json#packageManager` / Corepack）
 
 ## 前端主依賴
-- React：`19.1.1`
+- React：`19.3.1`
 - Redux：`5.0.1`
 - Redux Observable：`3.0.0-rc.3`
 - RxJS：`7.8.2`
