@@ -42,7 +42,6 @@ import type {
   SiteMetaFetcher,
 } from "@sites/types";
 import { devLog } from "@utils/devLog";
-import findIndex from "lodash/findIndex";
 import { ofType } from "redux-observable";
 import { defer, EMPTY, from, merge, type Observable, of } from "rxjs";
 import {
@@ -187,10 +186,7 @@ function buildMetadataActions(input: {
 }) {
   const { site, baseURL, payload, meta, seriesRead, subscribed } = input;
   const canPreloadPreviousChapter = getCanPreloadPreviousChapter(payload);
-  const chapterIndex = findIndex(
-    meta.chapterList,
-    (item) => item === payload.chapterID,
-  );
+  const chapterIndex = meta.chapterList.indexOf(payload.chapterID);
   const actions: ReaderAction[] = [
     updateSiteInfo(site, baseURL, payload.comicUrl),
     updateComicsID(payload.seriesID),

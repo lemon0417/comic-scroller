@@ -15,6 +15,7 @@ import {
   getReaderImageRowHeight,
   READER_IMAGE_GAP,
 } from "@domain/utils/readerLayout";
+import { createSelector } from "@reduxjs/toolkit";
 import { getNativeChapterURL } from "@sites/registry";
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { connect } from "react-redux";
@@ -23,7 +24,6 @@ import {
   type ListImperativeAPI,
   type RowComponentProps,
 } from "react-window";
-import { createSelector } from "reselect";
 
 type ImageContainerProps = {
   chapterLoadStatus: ComicsState["chapterLoadStatus"];

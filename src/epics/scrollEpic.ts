@@ -5,7 +5,6 @@ import {
   UPDATE_VISIBLE_IMAGE_RANGE,
   updateRead} from "@domain/actions/reader";
 import type { RootState } from "@domain/reducers";
-import findIndex from "lodash/findIndex";
 import { ofType } from "redux-observable";
 import { merge, type Observable, timer } from "rxjs";
 import { map, mergeMap, share, switchMap } from "rxjs/operators";
@@ -37,7 +36,7 @@ function resolveChapterIndex(chapterList: string[], chapter?: string) {
   if (!chapter) {
     return -1;
   }
-  return findIndex(chapterList, (item) => item === chapter);
+  return chapterList.indexOf(chapter);
 }
 
 function isSettledChapterAnchor(input: {
