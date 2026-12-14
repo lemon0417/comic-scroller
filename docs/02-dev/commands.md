@@ -12,7 +12,7 @@
 - `yarn release:metadata`：生成 `latest-release.json` release metadata asset
 
 ## 品質檢查
-- `yarn lint` / `yarn lint:fix`
+- `yarn lint` / `yarn lint:fix`：Oxlint（`oxlint.config.mts`）
 - `yarn format` / `yarn format:check`：Prettier（`src/sites/*/fixtures/` 由 `.prettierignore` 排除）
 - `yarn test`
 - `yarn typecheck`

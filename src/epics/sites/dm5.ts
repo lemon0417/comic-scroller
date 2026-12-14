@@ -13,10 +13,10 @@ import { EMPTY, from, of, timeout } from "rxjs";
 import { ajax } from "rxjs/ajax";
 import {
   catchError,
-  filter as rxFilter,
   finalize,
-  map as rxMap,
   mergeMap,
+  filter as rxFilter,
+  map as rxMap,
 } from "rxjs/operators";
 
 import type { AppEpic } from "../types";

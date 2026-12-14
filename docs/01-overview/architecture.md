@@ -45,7 +45,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
 - `library/shared.ts` 保留 repository bootstrap、legacy storage migration、runtime rows ⇄ snapshot 轉換（`snapshotToDbRows` / `rowsToSnapshot`）與 signal emission；不再 re-export `db` / `rows` helper
 - `library/dumpCodec.ts` 管理備份 dump v1 / v2 的格式判斷與 snapshot 轉換，只供 `compat.ts` 的匯入匯出使用
 - reader、popup、background 應優先從各自的場景 facade 取用 repository 函式，不要再全部從單一 barrel 匯入
-- ESLint 會用 `no-restricted-imports` 守住這條邊界，避免新程式碼回頭依賴主 barrel 或 internal module
+- Oxlint 會用 `no-restricted-imports` 守住這條邊界，避免新程式碼回頭依賴主 barrel 或 internal module
 - schema constants、row types、normalize helper 屬於 internal detail；若測試或底層模組需要，直接從 `library/schema.ts` 取用
 - query / view model 型別（例如 popup feed、reader query result）集中在 `src/domain/library/*`
 - `LibrarySnapshotV2` 目前只保留給 `compat.ts` 內部流程、匯入匯出與 migration
@@ -177,7 +177,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
 - Repository 測試基礎：
   - 真實 IndexedDB integration tests 使用 `fake-indexeddb`
   - 低階 DB helper 位於 `library/db.ts`，row helper 位於 `library/rows.ts`；測試直接 import 對應模組
-  - ESLint 將 facade（`reader` / `popup` / `background`）與 `schema` / `models` 以外的 `library/*` 都視為 internal，app code 不得直接 import
+  - Oxlint 將 facade（`reader` / `popup` / `background`）與 `schema` / `models` 以外的 `library/*` 都視為 internal，app code 不得直接 import
 
 ## UI 元件命名
 - `ds-*` 只保留共享 primitive，例如 button、tab、notice、empty state、panel、content

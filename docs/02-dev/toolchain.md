@@ -15,23 +15,24 @@
 ## 建置與工具
 - Vite：`7.3.1`
 - TypeScript：`5.9.2`
-- ESLint：`9.18.0`
+- Oxlint：`1.98.0`（設定檔 `oxlint.config.mts`）
 - Prettier：`3.6.2`
 - Jest：`29.7.0`
 - Tailwind CSS：`^3.4.0`
 - PostCSS：`^8.4.0`（`tailwindcss` / `postcss-nested` / `autoprefixer`）
 
-### ESLint 原則
-- 使用 ESLint 9 flat config，基底由 `@eslint/js`、`@typescript-eslint`、`eslint-plugin-react`、`eslint-plugin-react-hooks`、`eslint-plugin-jsx-a11y`、`eslint-plugin-import` 的 recommended 規則組成。
-- import 排序使用 `eslint-plugin-simple-import-sort`，由 ESLint autofix 處理。
-- 不啟用 type-aware lint 全套規則，避免目前專案的 lint 成本與配置複雜度過高；型別正確性以 `yarn typecheck` 負責。
-- `src` 非測試檔的 `@typescript-eslint/no-explicit-any` 設為 `error`；測試檔維持較寬鬆 override。
-- 測試檔不再整包忽略，改用 test-specific override 管理 Jest globals 與少數測試必要寫法。
-- `reportUnusedDisableDirectives` 設為 `warn`，避免長期累積失效的 `eslint-disable` 註解。
-- `no-restricted-imports` 會限制 repository 邊界：
-  - app code 不得再從 `@infra/services/library` 主 barrel 匯入
-  - 非 repository 實作不得直接匯入 `library/shared|queries|mutations|compat|signal`
+### Lint 原則（Oxlint）
+- 使用 Oxlint，設定檔為 `oxlint.config.mts`（TS 設定檔需由 Node 執行，`yarn lint` 已透過 npm 套件的 Node 入口執行）。
+- 規則集由原 ESLint 設定以 `@oxlint/migrate` 轉換而來：`eslint` recommended，加上 `typescript`、`react`（含 hooks 的 `react/rules-of-hooks`、`react/exhaustive-deps`）、`jsx-a11y`、`import` 的 recommended。`categories.correctness` 關閉，只啟用明列的規則。
+- 不啟用 type-aware lint（`oxlint-tsgolint`）；型別正確性以 `yarn typecheck` 負責。
+- import 宣告順序由 oxfmt `sortImports` 負責；`{ … }` 內名稱順序由 `sort-imports`（`ignoreDeclarationSort`）檢查，可用 `yarn lint:fix` 修正。
+- `src` 非測試檔的 `typescript/no-explicit-any` 設為 `error`；測試檔由 override 放寬並啟用 Jest env。
+- `--report-unused-disable-directives-severity=warn`，避免累積失效的 `oxlint-disable` / `eslint-disable` 註解。
+- `no-restricted-imports` 限制 repository 與 layer 邊界：
+  - app code 不得從 `@infra/services/library` 主 barrel 匯入，也不得匯入 facade 與 `schema` / `models` 以外的 `library/*` internal module
   - reader / popup / background 必須使用各自的 scene facade
+  - `src/domain/**` 不得匯入 `@infra/**`；`src/sites/**` 不得匯入 `@epics/**`；background 不得匯入 `@sites/<site>/*`
+  - 多個 override 命中同一檔案時規則選項會被取代而非合併，因此每個 scope 都透過 `restrictImports()` 重述 base 限制
 
 ## Extension
 - Manifest：MV3

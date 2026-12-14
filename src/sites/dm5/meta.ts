@@ -4,8 +4,8 @@ import {
   catchError,
   defaultIfEmpty,
   finalize,
-  map as rxMap,
   mergeMap,
+  map as rxMap,
 } from "rxjs/operators";
 
 import type { FetchMetaOptions, SiteMeta } from "../types";

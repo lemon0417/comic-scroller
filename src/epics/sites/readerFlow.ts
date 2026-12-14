@@ -40,10 +40,10 @@ import { defer, EMPTY, from, merge, type Observable, of } from "rxjs";
 import {
   catchError,
   defaultIfEmpty,
-  filter as rxFilter,
   finalize,
-  map as rxMap,
   mergeMap,
+  filter as rxFilter,
+  map as rxMap,
   switchMap,
 } from "rxjs/operators";
 

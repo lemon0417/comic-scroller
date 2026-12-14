@@ -11,7 +11,7 @@
 - **Domain 不依賴 infra**：`src/domain/**` 不得 import `src/infra/**`；跨層共用 contract 放在 `src/domain/*`。
 - **Sites 不依賴 epics**：`src/sites/**` 只放站點 adapter、metadata parser/resolver，不得 import `src/epics/**`。
 - **Repository facade 優先**：UI / epics / background 依場景使用 `library/reader`、`library/popup`、`library/background`，不得直接取用 repository internal modules。
-- **ESLint boundary guard**：新增 layer seam 時必須同步評估 `no-restricted-imports`，避免 domain/infra、sites/epics 邊界回歸。
+- **Lint boundary guard**：新增 layer seam 時必須同步評估 `oxlint.config.mts` 的 `no-restricted-imports`，避免 domain/infra、sites/epics 邊界回歸。
 
 ## Manifest 與權限
 - 使用 **MV3** service worker：`js/background.js`
