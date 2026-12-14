@@ -195,7 +195,9 @@ describe("library mutations", () => {
       { seriesKey: "8comic:77", position: 1, checkedAt: 100 },
     ]);
 
-    await expect(toggleSeriesSubscriptionByKey("dm5:m123")).resolves.toBe(false);
+    await expect(toggleSeriesSubscriptionByKey("dm5:m123")).resolves.toBe(
+      false,
+    );
     expect(subscriptionsStore.delete).toHaveBeenCalledWith("dm5:m123");
     expect(rows.writeOrderedSeriesKeysInTransaction).not.toHaveBeenCalled();
     expect(shared.emitLibrarySignal).toHaveBeenCalledWith(
@@ -247,9 +249,9 @@ describe("library mutations", () => {
     });
     rows.loadOrderedSubscriptionRowsInTransaction.mockResolvedValueOnce([]);
 
-    await expect(
-      setSeriesSubscriptionByKey("dm5:missing", true),
-    ).resolves.toBe(false);
+    await expect(setSeriesSubscriptionByKey("dm5:missing", true)).resolves.toBe(
+      false,
+    );
     expect(subscriptionsStore.put).not.toHaveBeenCalled();
     expect(subscriptionsStore.delete).not.toHaveBeenCalled();
     expect(shared.emitLibrarySignal).not.toHaveBeenCalled();
@@ -258,9 +260,9 @@ describe("library mutations", () => {
       { seriesKey: "dm5:missing", position: 0, checkedAt: 0 },
     ]);
 
-    await expect(
-      setSeriesSubscriptionByKey("dm5:missing", true),
-    ).resolves.toBe(false);
+    await expect(setSeriesSubscriptionByKey("dm5:missing", true)).resolves.toBe(
+      false,
+    );
     expect(subscriptionsStore.delete).toHaveBeenCalledWith("dm5:missing");
     expect(shared.emitLibrarySignal).toHaveBeenCalledWith(
       "setSubscription",
@@ -301,7 +303,11 @@ describe("library mutations", () => {
       delete: jest.fn(() => undefined),
     };
     const subscriptionsStore = {
-      get: jest.fn(() => ({ seriesKey: "dm5:m123", position: 0, checkedAt: 100 })),
+      get: jest.fn(() => ({
+        seriesKey: "dm5:m123",
+        position: 0,
+        checkedAt: 100,
+      })),
     };
     const historyStore = {
       delete: jest.fn(() => undefined),
@@ -483,7 +489,9 @@ describe("library mutations", () => {
       [CHAPTERS_STORE]: chaptersStore,
       [READS_STORE]: readsStore,
       [UPDATES_STORE]: updatesStore,
-      [SUBSCRIPTIONS_STORE]: { get: jest.fn(() => ({ seriesKey: "dm5:m123" })) },
+      [SUBSCRIPTIONS_STORE]: {
+        get: jest.fn(() => ({ seriesKey: "dm5:m123" })),
+      },
     };
     const transaction = {
       objectStore: jest.fn(
@@ -607,7 +615,9 @@ describe("library mutations", () => {
       [SERIES_STORE]: seriesStore,
       [CHAPTERS_STORE]: chaptersStore,
       [UPDATES_STORE]: updatesStore,
-      [SUBSCRIPTIONS_STORE]: { get: jest.fn(() => ({ seriesKey: "dm5:m123" })) },
+      [SUBSCRIPTIONS_STORE]: {
+        get: jest.fn(() => ({ seriesKey: "dm5:m123" })),
+      },
     };
     const transaction = {
       objectStore: jest.fn(

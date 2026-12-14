@@ -1,8 +1,5 @@
 import type { PopupAction } from "@domain/actions/popup";
-import {
-  requestPopupData,
-  requestRemoveCard,
-} from "@domain/actions/popup";
+import { requestPopupData, requestRemoveCard } from "@domain/actions/popup";
 import popupReducer from "@domain/reducers/popup";
 import popupEpic from "@epics/popup";
 import type { PopupRootState } from "@epics/types";
@@ -25,11 +22,8 @@ jest.mock("@infra/services/extensionRelease", () => ({
   subscribeToExtensionReleaseState: jest.fn(() => () => undefined),
 }));
 
-const {
-  getLibrarySyncStatus,
-  getPopupFeedSnapshot,
-  removeSeriesFromHistory,
-} = jest.requireMock("@infra/services/library/popup");
+const { getLibrarySyncStatus, getPopupFeedSnapshot, removeSeriesFromHistory } =
+  jest.requireMock("@infra/services/library/popup");
 
 const librarySyncStatus = {
   enabled: false,

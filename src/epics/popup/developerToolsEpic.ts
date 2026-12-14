@@ -1,8 +1,10 @@
 import {
   finishBackgroundCheck,
-  finishDevLogSetting,  REQUEST_BACKGROUND_CHECK,
+  finishDevLogSetting,
+  REQUEST_BACKGROUND_CHECK,
   REQUEST_INITIALIZE_DEVELOPER_TOOLS,
-  REQUEST_SET_DEV_LOG_ENABLED} from "@domain/actions/developerTools";
+  REQUEST_SET_DEV_LOG_ENABLED,
+} from "@domain/actions/developerTools";
 import { runDeveloperBackgroundCheck } from "@infra/services/developerTools";
 import { IS_DEVELOPMENT_BUILD } from "@utils/buildMode";
 import { isDevLogEnabled, setDevLogEnabled } from "@utils/devLog";

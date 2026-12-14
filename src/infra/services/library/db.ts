@@ -126,14 +126,21 @@ export function openLibraryDb() {
             keyPath: "seriesKey",
           });
           subscriptions.createIndex("position", "position", { unique: false });
-          subscriptions.createIndex("checkedAtPosition", ["checkedAt", "position"], {
-            unique: false,
-          });
+          subscriptions.createIndex(
+            "checkedAtPosition",
+            ["checkedAt", "position"],
+            {
+              unique: false,
+            },
+          );
         } else {
           const subscriptions =
             request.transaction?.objectStore(SUBSCRIPTIONS_STORE);
           ensureStoreIndex(subscriptions, "position", "position");
-          ensureStoreIndex(subscriptions, "checkedAtPosition", ["checkedAt", "position"]);
+          ensureStoreIndex(subscriptions, "checkedAtPosition", [
+            "checkedAt",
+            "position",
+          ]);
         }
         if (!db.objectStoreNames.contains(HISTORY_STORE)) {
           const history = db.createObjectStore(HISTORY_STORE, {
@@ -179,7 +186,9 @@ export async function readLibraryMeta(key: string) {
   const transaction = db.transaction([META_STORE], "readonly");
   const done = transactionDone(transaction);
   const store = transaction.objectStore(META_STORE);
-  const row = await requestToPromise<LibraryMetaRow | undefined>(store.get(key));
+  const row = await requestToPromise<LibraryMetaRow | undefined>(
+    store.get(key),
+  );
   await done;
   return row;
 }

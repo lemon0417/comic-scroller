@@ -21,7 +21,8 @@ type ChapterListProps = {
   showChapterListHandler: jest.Mock;
 };
 
-const TestChapterList = ChapterList as unknown as ComponentType<ChapterListProps>;
+const TestChapterList =
+  ChapterList as unknown as ComponentType<ChapterListProps>;
 
 const baseProps: ChapterListProps = {
   show: true,
@@ -84,9 +85,7 @@ describe("ChapterList", () => {
     renderChapterList();
 
     expect(screen.getByRole("dialog", { name: "章節" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "關閉" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "關閉" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "關閉" })).toHaveFocus();
   });
 
@@ -136,7 +135,9 @@ describe("ChapterList", () => {
     expect(screen.getByRole("button", { name: "關閉" })).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "關閉" }));
 
-    expect(screen.queryByRole("dialog", { name: "章節" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "章節" }),
+    ).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
 
@@ -173,8 +174,14 @@ describe("ChapterList", () => {
 
   it("virtualizes large chapter lists instead of mounting every chapter button", () => {
     renderChapterList({
-      chapterList: Array.from({ length: 1200 }, (_item, index) => `c${index + 1}`),
-      chapters: Array.from({ length: 1200 }, (_item, index) => `c${index + 1}`).reduce(
+      chapterList: Array.from(
+        { length: 1200 },
+        (_item, index) => `c${index + 1}`,
+      ),
+      chapters: Array.from(
+        { length: 1200 },
+        (_item, index) => `c${index + 1}`,
+      ).reduce(
         (acc, chapterID, index) => ({
           ...acc,
           [chapterID]: {
@@ -187,12 +194,14 @@ describe("ChapterList", () => {
       currentChapterRowIndex: 10,
       columnCount: 3,
       gridWidth: 960,
-      readSet: new Set(Array.from({ length: 20 }, (_item, index) => `c${index + 1}`)),
+      readSet: new Set(
+        Array.from({ length: 20 }, (_item, index) => `c${index + 1}`),
+      ),
     });
 
     expect(screen.getByRole("button", { name: "第1話" })).toBeInTheDocument();
-    expect(screen.queryAllByRole("button", { name: /^第\d+話$/ }).length).toBeLessThan(
-      1200,
-    );
+    expect(
+      screen.queryAllByRole("button", { name: /^第\d+話$/ }).length,
+    ).toBeLessThan(1200);
   });
 });

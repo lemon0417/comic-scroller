@@ -1,7 +1,4 @@
-import {
-  updateInnerHeight,
-  updateInnerWidth,
-} from "@domain/actions/reader";
+import { updateInnerHeight, updateInnerWidth } from "@domain/actions/reader";
 import { NEVER } from "rxjs";
 
 import resizeEpic from "./resizeEpic";
@@ -30,10 +27,7 @@ describe("resizeEpic", () => {
       actions.push(action),
     );
 
-    expect(actions).toEqual([
-      updateInnerHeight(700),
-      updateInnerWidth(1200),
-    ]);
+    expect(actions).toEqual([updateInnerHeight(700), updateInnerWidth(1200)]);
 
     window.innerHeight = 740;
     window.innerWidth = 1240;

@@ -900,7 +900,9 @@ describe("library integration", () => {
     const db = await dbModule.openLibraryDb();
     const tx = db.transaction([HISTORY_STORE], "readwrite");
     const done = dbModule.transactionDone(tx);
-    await dbModule.requestToPromise(tx.objectStore(HISTORY_STORE).delete(target));
+    await dbModule.requestToPromise(
+      tx.objectStore(HISTORY_STORE).delete(target),
+    );
     await done;
     await mutations.unsubscribeSeriesByKey(target, { clearSeriesData: false });
     const rows = await readCleanupRows();
@@ -919,7 +921,9 @@ describe("library integration", () => {
       "readwrite",
     );
     const done = dbModule.transactionDone(tx);
-    await dbModule.requestToPromise(tx.objectStore(HISTORY_STORE).delete(orphan));
+    await dbModule.requestToPromise(
+      tx.objectStore(HISTORY_STORE).delete(orphan),
+    );
     await dbModule.requestToPromise(
       tx.objectStore(UPDATES_STORE).delete([orphan, "c2"]),
     );

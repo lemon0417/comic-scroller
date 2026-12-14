@@ -5,7 +5,9 @@ export function openExternalUrl(url: string) {
 
 function getRuntimeError() {
   const error = (
-    chrome.runtime as typeof chrome.runtime & { lastError?: { message?: string } }
+    chrome.runtime as typeof chrome.runtime & {
+      lastError?: { message?: string };
+    }
   ).lastError;
   return error?.message ? new Error(error.message) : null;
 }

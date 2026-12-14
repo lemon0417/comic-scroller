@@ -2,7 +2,8 @@ import {
   finishReaderSubscription,
   REQUEST_UNSUBSCRIBE_SERIES,
   TOGGLE_SUBSCRIBE,
-  updateSubscribe} from "@domain/actions/reader";
+  updateSubscribe,
+} from "@domain/actions/reader";
 import {
   getReaderSeriesSyncState,
   pushLibrarySyncIfEnabled,

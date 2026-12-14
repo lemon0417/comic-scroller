@@ -1,7 +1,8 @@
-import {   updateChapterList,
+import {
+  updateChapterList,
   updateChapterNowIndex,
   updateChapters,
-updateRead ,
+  updateRead,
   updateSiteInfo,
   updateTitle,
 } from "@domain/actions/reader";
@@ -35,11 +36,7 @@ describe("readerLocationEpic", () => {
     ["initial chapter resolution", updateChapterNowIndex(1)],
     ["read progress", updateRead(1)],
   ])("syncs the URL after %s", (_scenario, action) => {
-    window.history.replaceState(
-      {},
-      "",
-      "/app.html?site=dm5&chapter=c2",
-    );
+    window.history.replaceState({}, "", "/app.html?site=dm5&chapter=c2");
     document.title = "Demo Chapter 2";
     const state = comics(createReaderState(), action);
     const replaceState = jest.spyOn(window.history, "replaceState");

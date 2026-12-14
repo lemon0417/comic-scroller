@@ -204,10 +204,8 @@ export function getExtensionVersion() {
 export function normalizeChapterRecord(chapter: unknown): ChapterRecord {
   const chapterRecord = toRecord(chapter);
   return {
-    title:
-      typeof chapterRecord.title === "string" ? chapterRecord.title : "",
-    href:
-      typeof chapterRecord.href === "string" ? chapterRecord.href : "",
+    title: typeof chapterRecord.title === "string" ? chapterRecord.title : "",
+    href: typeof chapterRecord.href === "string" ? chapterRecord.href : "",
     ...(typeof chapterRecord.chapter === "string"
       ? { chapter: chapterRecord.chapter }
       : {}),
@@ -225,7 +223,9 @@ export function normalizeSeriesRecord(
     buildSeriesKey(site, comicsID),
   ).comicsID;
   const normalizedChapterList = Array.isArray(source.chapterList)
-    ? source.chapterList.map((item: unknown) => String(item || "")).filter(Boolean)
+    ? source.chapterList
+        .map((item: unknown) => String(item || ""))
+        .filter(Boolean)
     : [];
   const normalizedChapters = Object.entries(toRecord(source.chapters)).reduce<
     Record<string, ChapterRecord>

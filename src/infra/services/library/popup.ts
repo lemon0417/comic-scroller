@@ -17,18 +17,12 @@ export {
   setSeriesSubscription,
   unsubscribeSeriesByKey,
 } from "./mutations";
-export {
-  getPopupFeedSnapshot,
-} from "./queries";
-export {
-  subscribeToLibrarySignal,
-} from "./signal";
+export { getPopupFeedSnapshot } from "./queries";
+export { subscribeToLibrarySignal } from "./signal";
 export {
   getLibrarySyncStatus,
   pushLibrarySyncIfEnabled,
   setLibrarySyncEnabled,
   syncLibraryNow,
 } from "./sync";
-export type {
-  LibrarySyncStatus,
-} from "@domain/library";
+export type { LibrarySyncStatus } from "@domain/library";

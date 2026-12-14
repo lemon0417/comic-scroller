@@ -1,7 +1,4 @@
-export type {
-  ReaderSeriesState,
-  ReaderSeriesSyncState,
-} from "./models";
+export type { ReaderSeriesState, ReaderSeriesSyncState } from "./models";
 export {
   applyReaderSeriesState,
   applyReadProgress,
@@ -16,7 +13,5 @@ export {
   getSeriesSnapshot,
   isSeriesSubscribedByKey,
 } from "./queries";
-export {
-  subscribeToLibrarySignal,
-} from "./signal";
+export { subscribeToLibrarySignal } from "./signal";
 export { pushLibrarySyncIfEnabled } from "./sync";

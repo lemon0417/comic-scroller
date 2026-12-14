@@ -263,7 +263,8 @@ describe("ManageApp", () => {
           storageBytes: 2048,
           pendingPayloadBytes: 1953078,
           pendingStorageBytes: 100000,
-          lastError: "同步資料 1953078 bytes 超過 Chrome Sync 安全配額 92160 bytes。",
+          lastError:
+            "同步資料 1953078 bytes 超過 Chrome Sync 安全配額 92160 bytes。",
           quotaBytes: 92160,
         }}
         update={[]}

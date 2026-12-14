@@ -5,9 +5,8 @@ type ErrorCallback = (_err?: unknown) => void;
 export function storageGetAll<T = Record<string, unknown>>(
   cb?: StorageCallback<T>,
 ) {
-  return chrome.storage.local.get(
-    undefined,
-    (items) => (cb || (() => undefined))(items as T),
+  return chrome.storage.local.get(undefined, (items) =>
+    (cb || (() => undefined))(items as T),
   );
 }
 

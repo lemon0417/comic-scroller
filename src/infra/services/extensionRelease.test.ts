@@ -15,7 +15,8 @@ function createMetadata(
   return {
     version: "4.2.0",
     publishedAt: "2026-04-09T12:00:00.000Z",
-    releaseUrl: "https://github.com/lemon0417/comic-scroller/releases/tag/v4.2.0",
+    releaseUrl:
+      "https://github.com/lemon0417/comic-scroller/releases/tag/v4.2.0",
     ...overrides,
   };
 }
@@ -32,20 +33,27 @@ describe("extension release service", () => {
       },
       storage: {
         local: {
-          get: jest.fn((keys: string[], callback: (items: Record<string, unknown>) => void) =>
-            callback(
-              keys.reduce<Record<string, unknown>>((acc, key) => {
-                acc[key] = storageState[key];
-                return acc;
-              }, {}),
-            )),
-          set: jest.fn((items: Record<string, unknown>, callback?: () => void) => {
-            storageState = {
-              ...storageState,
-              ...items,
-            };
-            callback?.();
-          }),
+          get: jest.fn(
+            (
+              keys: string[],
+              callback: (items: Record<string, unknown>) => void,
+            ) =>
+              callback(
+                keys.reduce<Record<string, unknown>>((acc, key) => {
+                  acc[key] = storageState[key];
+                  return acc;
+                }, {}),
+              ),
+          ),
+          set: jest.fn(
+            (items: Record<string, unknown>, callback?: () => void) => {
+              storageState = {
+                ...storageState,
+                ...items,
+              };
+              callback?.();
+            },
+          ),
         },
         onChanged: {
           addListener: jest.fn(),
@@ -68,7 +76,8 @@ describe("extension release service", () => {
 
     await expect(getExtensionReleaseNotice("4.1.0")).resolves.toEqual({
       latestVersion: "4.2.0",
-      releaseUrl: "https://github.com/lemon0417/comic-scroller/releases/tag/v4.2.0",
+      releaseUrl:
+        "https://github.com/lemon0417/comic-scroller/releases/tag/v4.2.0",
       instructionsUrl: EXTENSION_RELEASE_INSTALL_URL,
       publishedAt: "2026-04-09T12:00:00.000Z",
     });
@@ -107,7 +116,8 @@ describe("extension release service", () => {
       latest: createMetadata(),
       notice: {
         latestVersion: "4.2.0",
-        releaseUrl: "https://github.com/lemon0417/comic-scroller/releases/tag/v4.2.0",
+        releaseUrl:
+          "https://github.com/lemon0417/comic-scroller/releases/tag/v4.2.0",
         instructionsUrl: EXTENSION_RELEASE_INSTALL_URL,
         publishedAt: "2026-04-09T12:00:00.000Z",
       },

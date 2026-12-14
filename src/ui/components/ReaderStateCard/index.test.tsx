@@ -6,10 +6,7 @@ import ReaderStateCard from "./index";
 describe("ReaderStateCard", () => {
   it("renders title, description, and actions", () => {
     render(
-      <ReaderStateCard
-        title="載入失敗"
-        description="請稍後再試。"
-      >
+      <ReaderStateCard title="載入失敗" description="請稍後再試。">
         <Button>重試</Button>
       </ReaderStateCard>,
     );
@@ -23,6 +20,8 @@ describe("ReaderStateCard", () => {
     const { container } = render(<ReaderStateCard title="載入失敗" />);
 
     expect(screen.getByText("載入失敗")).toBeInTheDocument();
-    expect(container.querySelector(".reader-paywall-desc")).not.toBeInTheDocument();
+    expect(
+      container.querySelector(".reader-paywall-desc"),
+    ).not.toBeInTheDocument();
   });
 });

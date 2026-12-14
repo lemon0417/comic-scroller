@@ -20,10 +20,13 @@ describe("CheckboxField", () => {
     const checkbox = screen.getByRole("checkbox", {
       name: "一併清除閱讀紀錄與作品資料",
     });
-    expect(checkbox).toHaveAttribute("aria-describedby", "clear-series-data-desc");
-    expect(screen.getByText("勾選後會額外刪除這部作品的閱讀紀錄與快取。")).toHaveClass(
-      "ds-checkbox-desc",
+    expect(checkbox).toHaveAttribute(
+      "aria-describedby",
+      "clear-series-data-desc",
     );
+    expect(
+      screen.getByText("勾選後會額外刪除這部作品的閱讀紀錄與快取。"),
+    ).toHaveClass("ds-checkbox-desc");
 
     fireEvent.click(checkbox);
 

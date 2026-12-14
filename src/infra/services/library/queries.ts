@@ -1,8 +1,4 @@
-import {
-  openLibraryDb,
-  requestToPromise,
-  transactionDone,
-} from "./db";
+import { openLibraryDb, requestToPromise, transactionDone } from "./db";
 import {
   type BackgroundRefreshCandidate,
   createEmptyPopupFeedSnapshot,
@@ -34,10 +30,7 @@ import {
   type UpdateRow,
   UPDATES_STORE,
 } from "./schema";
-import {
-  ensureLibraryReady,
-  readSeriesSnapshotByKey,
-} from "./shared";
+import { ensureLibraryReady, readSeriesSnapshotByKey } from "./shared";
 
 const SITE_LABELS: Record<string, string> = {
   dm5: "DM5",
@@ -65,8 +58,9 @@ function buildPopupFeedEntry(
   const lastReadChapterID = row.lastRead || "";
   const lastChapterID = row.latestChapterID || "";
   const updateChapter =
-    (chapterID ? updateChaptersByKey[buildUpdateChapterKey(seriesKey, chapterID)] : null) ||
-    null;
+    (chapterID
+      ? updateChaptersByKey[buildUpdateChapterKey(seriesKey, chapterID)]
+      : null) || null;
   const lastReadTitle =
     row.lastReadTitle ||
     (lastReadChapterID && lastReadChapterID === lastChapterID
@@ -262,11 +256,19 @@ async function loadUpdateChapterRows(
   }, {});
 }
 
-export async function getSeriesSnapshot(siteOrSeriesKey: string, comicsID?: string) {
-  return readSeriesSnapshotByKey(resolveSeriesKeyInput(siteOrSeriesKey, comicsID));
+export async function getSeriesSnapshot(
+  siteOrSeriesKey: string,
+  comicsID?: string,
+) {
+  return readSeriesSnapshotByKey(
+    resolveSeriesKeyInput(siteOrSeriesKey, comicsID),
+  );
 }
 
-export async function getSeriesCover(siteOrSeriesKey: string, comicsID?: string) {
+export async function getSeriesCover(
+  siteOrSeriesKey: string,
+  comicsID?: string,
+) {
   await ensureLibraryReady();
   const db = await openLibraryDb();
   const transaction = db.transaction([SERIES_STORE], "readonly");
@@ -293,8 +295,12 @@ export async function getReaderSeriesState(
   const chaptersStore = transaction.objectStore(CHAPTERS_STORE);
   const readsStore = transaction.objectStore(READS_STORE);
   const subscriptionsStore = transaction.objectStore(SUBSCRIPTIONS_STORE);
-  const row = await requestToPromise<SeriesRow | undefined>(seriesStore.get(seriesKey));
-  const subscriptionRow = await requestToPromise(subscriptionsStore.get(seriesKey));
+  const row = await requestToPromise<SeriesRow | undefined>(
+    seriesStore.get(seriesKey),
+  );
+  const subscriptionRow = await requestToPromise(
+    subscriptionsStore.get(seriesKey),
+  );
 
   if (!row) {
     await done;
@@ -307,7 +313,10 @@ export async function getReaderSeriesState(
   const chapterRows = await requestToPromise<ChapterRow[]>(
     chaptersStore.index("seriesKey").getAll(seriesKey),
   );
-  const readChapterIDs = await loadReadChapterIDsInTransaction(readsStore, seriesKey);
+  const readChapterIDs = await loadReadChapterIDsInTransaction(
+    readsStore,
+    seriesKey,
+  );
   await done;
 
   return {
@@ -405,7 +414,13 @@ async function loadPopupFeedSnapshot(updateLimit: number) {
   await ensureLibraryReady();
   const db = await openLibraryDb();
   const transaction = db.transaction(
-    [SERIES_STORE, CHAPTERS_STORE, SUBSCRIPTIONS_STORE, HISTORY_STORE, UPDATES_STORE],
+    [
+      SERIES_STORE,
+      CHAPTERS_STORE,
+      SUBSCRIPTIONS_STORE,
+      HISTORY_STORE,
+      UPDATES_STORE,
+    ],
     "readonly",
   );
   const done = transactionDone(transaction);
@@ -429,11 +444,7 @@ async function loadPopupFeedSnapshot(updateLimit: number) {
     ? loadedUpdates.slice(0, updateLimit)
     : loadedUpdates;
   const updateCount = updatesTruncated
-    ? Number(
-        (
-          await requestToPromise<number>(updatesStore.count())
-        ) || 0,
-      )
+    ? Number((await requestToPromise<number>(updatesStore.count())) || 0)
     : updates.length;
 
   const referencedKeys = Array.from(

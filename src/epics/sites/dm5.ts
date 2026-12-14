@@ -1,12 +1,11 @@
-import { FETCH_IMAGE_SRC, imageLoadFailed ,
+import {
+  FETCH_IMAGE_SRC,
+  imageLoadFailed,
   loadImgSrc,
 } from "@domain/actions/reader";
 import { buildSeriesKey } from "@domain/library";
 import { getSeriesCover } from "@infra/services/library/reader";
-import {
-  parseDm5ChapterPage,
-  resolveDm5ImageUrl,
-} from "@sites/dm5/chapter";
+import { parseDm5ChapterPage, resolveDm5ImageUrl } from "@sites/dm5/chapter";
 import { fetchMeta$ } from "@sites/dm5/meta";
 import { devLog } from "@utils/devLog";
 import { ofType } from "redux-observable";
@@ -77,7 +76,9 @@ function fetchImgs$(chapterID: string) {
 function fetchChapterImages$(chapterID: string) {
   return fetchImgs$(chapterID).pipe(
     mergeMap((payload) => {
-      const canPreloadPreviousChapter = !isDm5PaywalledImageList(payload.imgList);
+      const canPreloadPreviousChapter = !isDm5PaywalledImageList(
+        payload.imgList,
+      );
       const comicUrl = `${baseURL}/${payload.seriesSlug}/`;
       devLog("dm5:fetchChapter:resolvedComic", {
         actionChapterID: chapterID,
@@ -105,10 +106,7 @@ export const fetchImgSrcEpic: AppEpic = (action$, state$) =>
       const { result, entity } = state$.value.comics.imageList;
       return from(getRequestedImageIds({ begin, end, result })).pipe(
         rxFilter((item: number) => {
-          return (
-            entity[item].loading &&
-            entity[item].type !== "end"
-          );
+          return entity[item].loading && entity[item].type !== "end";
         }),
         mergeMap((id: number) => {
           const currentEntity = entity[id];

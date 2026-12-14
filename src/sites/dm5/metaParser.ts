@@ -43,7 +43,10 @@ function parseDm5ChapterLink(rawUrl: string) {
   try {
     const parsedUrl = new URL(rawUrl, baseURL);
     const chapterMatch = dm5ChapterPathRegex.exec(parsedUrl.pathname);
-    if (!dm5ChapterHosts.has(parsedUrl.hostname.toLowerCase()) || !chapterMatch) {
+    if (
+      !dm5ChapterHosts.has(parsedUrl.hostname.toLowerCase()) ||
+      !chapterMatch
+    ) {
       return null;
     }
     return {
@@ -79,11 +82,8 @@ function toRssItems(value: unknown): Array<Record<string, unknown>> {
 }
 
 const parseCoverFromDocument = (doc: Document) =>
-  (
-    doc.querySelector(
-      ".banner_detail .cover > img",
-    ) as HTMLImageElement | null
-  )?.src || "";
+  (doc.querySelector(".banner_detail .cover > img") as HTMLImageElement | null)
+    ?.src || "";
 
 const parseCoverFromHtml = (html: string) => {
   const coverMatch =
@@ -177,7 +177,9 @@ const parseRssMeta = (xml: string) => {
 export function parseDm5RssMetaStrict(xml: string) {
   const meta = parseRssMeta(xml);
   if (meta.chapterList.length === 0) {
-    throw new Error("DM5 RSS metadata did not include any usable chapter links.");
+    throw new Error(
+      "DM5 RSS metadata did not include any usable chapter links.",
+    );
   }
   return meta;
 }

@@ -3,10 +3,8 @@ import type { ExtensionReleaseNotice } from "@domain/extensionRelease";
 export type { ExtensionReleaseNotice } from "@domain/extensionRelease";
 
 export const EXTENSION_RELEASE_STATE_KEY = "extensionReleaseState";
-export const EXTENSION_RELEASE_METADATA_FILENAME =
-  "latest-release.json";
-export const EXTENSION_RELEASE_METADATA_URL =
-  `https://github.com/lemon0417/comic-scroller/releases/latest/download/${EXTENSION_RELEASE_METADATA_FILENAME}`;
+export const EXTENSION_RELEASE_METADATA_FILENAME = "latest-release.json";
+export const EXTENSION_RELEASE_METADATA_URL = `https://github.com/lemon0417/comic-scroller/releases/latest/download/${EXTENSION_RELEASE_METADATA_FILENAME}`;
 export const EXTENSION_RELEASE_INSTALL_URL =
   "https://lemon0417.github.io/comic-scroller/install/";
 export const EXTENSION_RELEASE_CHECK_INTERVAL_MINUTES = 60 * 12;
@@ -82,11 +80,7 @@ function normalizeMetadata(value: unknown): ExtensionReleaseMetadata | null {
   const publishedAt = String(value.publishedAt || "").trim();
   const releaseUrl = String(value.releaseUrl || "").trim();
 
-  if (
-    !parseVersionParts(version) ||
-    !publishedAt ||
-    !releaseUrl
-  ) {
+  if (!parseVersionParts(version) || !publishedAt || !releaseUrl) {
     return null;
   }
 
@@ -270,9 +264,8 @@ export async function refreshStoredExtensionReleaseState(
     };
   }
 
-  const notice = previousState.dismissedVersion === latest.version
-    ? null
-    : toNotice(latest);
+  const notice =
+    previousState.dismissedVersion === latest.version ? null : toNotice(latest);
   const shouldNotify =
     Boolean(notice) && previousState.notifiedVersion !== latest.version;
   const nextState: StoredExtensionReleaseState = {

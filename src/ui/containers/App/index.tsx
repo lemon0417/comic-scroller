@@ -10,7 +10,9 @@ import {
   navigateChapter,
   requestUnsubscribeSeries,
   resetReaderImageScale,
-  setReaderZoomTarget,  toggleSubscribe} from "@domain/actions/reader";
+  setReaderZoomTarget,
+  toggleSubscribe,
+} from "@domain/actions/reader";
 import {
   type ComicsState,
   getReaderZoomScaleForTarget,

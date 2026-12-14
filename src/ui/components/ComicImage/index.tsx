@@ -5,9 +5,7 @@ import {
   type ReaderImageFailureStage,
   retryImage,
 } from "@domain/actions/reader";
-import {
-  updateImgType,
-} from "@domain/actions/reader";
+import { updateImgType } from "@domain/actions/reader";
 import {
   type ComicsImageRecord,
   type ComicsImageType,
@@ -50,10 +48,7 @@ type Props = {
     naturalWidth?: number,
     naturalHeight?: number,
   ) => void;
-  imageLoadFailed?: (
-    index: number,
-    stage: ReaderImageFailureStage,
-  ) => void;
+  imageLoadFailed?: (index: number, stage: ReaderImageFailureStage) => void;
   retryImage?: (index: number) => void;
 };
 
@@ -89,9 +84,7 @@ function ComicImage(props: Props) {
     imageLoadFailed: imageLoadFailedProp,
     updateImgType,
   } = props;
-  const hasResolvedImage = Boolean(
-    !loading && naturalWidth && naturalHeight,
-  );
+  const hasResolvedImage = Boolean(!loading && naturalWidth && naturalHeight);
   const imageMetricsRef = useRef({ width: 0, height: 0 });
   const failureReportedRef = useRef(false);
   const [showImage, setShowImage] = useState(hasResolvedImage);
@@ -104,24 +97,30 @@ function ComicImage(props: Props) {
     failureReportedRef.current = false;
   }, [hasResolvedImage, index, naturalHeight, naturalWidth, src]);
 
-  const reportImageFailure = useCallback((stage: ReaderImageFailureStage) => {
-    if (
-      failureReportedRef.current ||
-      !imageLoadFailedProp ||
-      typeof index !== "number"
-    ) {
-      return;
-    }
-    failureReportedRef.current = true;
-    devLog(stage === "image" ? "reader:image:error" : "reader:image:resolve", {
-      attempt: (autoRetryCount || 0) + 1,
-      chapter,
-      host: getImageHost(src || ""),
-      index,
-      stage,
-    });
-    imageLoadFailedProp(index, stage);
-  }, [autoRetryCount, chapter, imageLoadFailedProp, index, src]);
+  const reportImageFailure = useCallback(
+    (stage: ReaderImageFailureStage) => {
+      if (
+        failureReportedRef.current ||
+        !imageLoadFailedProp ||
+        typeof index !== "number"
+      ) {
+        return;
+      }
+      failureReportedRef.current = true;
+      devLog(
+        stage === "image" ? "reader:image:error" : "reader:image:resolve",
+        {
+          attempt: (autoRetryCount || 0) + 1,
+          chapter,
+          host: getImageHost(src || ""),
+          index,
+          stage,
+        },
+      );
+      imageLoadFailedProp(index, stage);
+    },
+    [autoRetryCount, chapter, imageLoadFailedProp, index, src],
+  );
 
   useEffect(() => {
     if (
@@ -160,61 +159,65 @@ function ComicImage(props: Props) {
     type,
   ]);
 
-  const imgLoadHandler = useCallback((event: SyntheticEvent<HTMLImageElement>) => {
-    if (event.currentTarget) {
-      const target = event.currentTarget;
-      if (type === "image") {
-        imageMetricsRef.current = {
-          width: target.naturalWidth,
-          height: target.naturalHeight,
-        };
-        const layout = getImageRenderMetrics({
-          type: target.naturalWidth > target.naturalHeight ? "wide" : "natural",
-          height: imageMetricsRef.current.height,
-          naturalWidth: imageMetricsRef.current.width,
-          naturalHeight: imageMetricsRef.current.height,
-          innerWidth,
-          innerHeight,
-          imageScale,
-        });
-        if (updateImgType && typeof index === "number") {
+  const imgLoadHandler = useCallback(
+    (event: SyntheticEvent<HTMLImageElement>) => {
+      if (event.currentTarget) {
+        const target = event.currentTarget;
+        if (type === "image") {
+          imageMetricsRef.current = {
+            width: target.naturalWidth,
+            height: target.naturalHeight,
+          };
+          const layout = getImageRenderMetrics({
+            type:
+              target.naturalWidth > target.naturalHeight ? "wide" : "natural",
+            height: imageMetricsRef.current.height,
+            naturalWidth: imageMetricsRef.current.width,
+            naturalHeight: imageMetricsRef.current.height,
+            innerWidth,
+            innerHeight,
+            imageScale,
+          });
+          if (updateImgType && typeof index === "number") {
+            updateImgType(
+              layout.height,
+              index,
+              layout.type,
+              imageMetricsRef.current.width,
+              imageMetricsRef.current.height,
+            );
+          }
+        } else if (
+          updateImgType &&
+          typeof index === "number" &&
+          type &&
+          type !== "end" &&
+          type !== "paywall"
+        ) {
           updateImgType(
-            layout.height,
+            typeof height === "number" ? height : 0,
             index,
-            layout.type,
-            imageMetricsRef.current.width,
-            imageMetricsRef.current.height,
+            type,
+            naturalWidth,
+            naturalHeight,
           );
         }
-      } else if (
-        updateImgType &&
-        typeof index === "number" &&
-        type &&
-        type !== "end" &&
-        type !== "paywall"
-      ) {
-        updateImgType(
-          typeof height === "number" ? height : 0,
-          index,
-          type,
-          naturalWidth,
-          naturalHeight,
-        );
       }
-    }
-    failureReportedRef.current = true;
-    setShowImage(true);
-  }, [
-    height,
-    index,
-    innerHeight,
-    innerWidth,
-    imageScale,
-    naturalHeight,
-    naturalWidth,
-    type,
-    updateImgType,
-  ]);
+      failureReportedRef.current = true;
+      setShowImage(true);
+    },
+    [
+      height,
+      index,
+      innerHeight,
+      innerWidth,
+      imageScale,
+      naturalHeight,
+      naturalWidth,
+      type,
+      updateImgType,
+    ],
+  );
 
   const imgErrorHandler = useCallback(() => {
     reportImageFailure("image");
@@ -236,14 +239,14 @@ function ComicImage(props: Props) {
   const paywallHref = href || "";
   const isEnd = type === "end";
   const isPaywall = type === "paywall";
-  const isTerminalError = Boolean(loadError) && !loading && !isEnd && !isPaywall;
-  const pageStyle =
-    isEnd
-      ? undefined
-      : {
-          width: renderWidth,
-          height: renderHeight,
-        };
+  const isTerminalError =
+    Boolean(loadError) && !loading && !isEnd && !isPaywall;
+  const pageStyle = isEnd
+    ? undefined
+    : {
+        width: renderWidth,
+        height: renderHeight,
+      };
 
   return (
     <div
@@ -270,28 +273,19 @@ function ComicImage(props: Props) {
       ) : undefined}
       {isTerminalError ? (
         <ReaderStateCard title="載入失敗">
-          <Button
-            variant="secondary"
-            onClick={retryHandler}
-          >
+          <Button variant="secondary" onClick={retryHandler}>
             重試
           </Button>
         </ReaderStateCard>
       ) : undefined}
-      {!showImage &&
-      !isEnd &&
-      !isPaywall &&
-      !isTerminalError ? (
+      {!showImage && !isEnd && !isPaywall && !isTerminalError ? (
         <div className="reader-page-loading">
           <span className="text-sm font-medium text-comic-ink/50">
             Loading...
           </span>
         </div>
       ) : undefined}
-      {!loading &&
-      !isEnd &&
-      !isPaywall &&
-      !isTerminalError ? (
+      {!loading && !isEnd && !isPaywall && !isTerminalError ? (
         <img
           style={showImage ? undefined : { display: "none" }}
           className="block h-full w-full object-contain"

@@ -117,7 +117,11 @@ export function snapshotToDbRows(
   const reads: ReadRow[] = [];
 
   Object.entries(snapshot.seriesByKey || {}).forEach(([seriesKey, record]) => {
-    const normalized = normalizeSeriesRecord(record.site, record.comicsID, record);
+    const normalized = normalizeSeriesRecord(
+      record.site,
+      record.comicsID,
+      record,
+    );
     series.push(createSeriesRow(seriesKey, normalized));
     chapters.push(...createChapterRows(seriesKey, normalized));
     reads.push(...createReadRows(seriesKey, normalized));
@@ -127,20 +131,26 @@ export function snapshotToDbRows(
     series,
     chapters,
     reads,
-    subscriptions: uniqueStrings(snapshot.subscriptions).map((seriesKey, position) => ({
-      seriesKey,
-      position,
-      checkedAt: normalizeCheckedAt(subscriptionCheckedAtByKey[seriesKey]),
-    })),
-    history: uniqueStrings(snapshot.history, HISTORY_LIMIT).map((seriesKey, position) => ({
-      seriesKey,
-      position,
-    })),
-    updates: (Array.isArray(snapshot.updates) ? snapshot.updates : []).map((item, position) => ({
-      seriesKey: String(item?.seriesKey || ""),
-      chapterID: String(item?.chapterID || ""),
-      position,
-    })),
+    subscriptions: uniqueStrings(snapshot.subscriptions).map(
+      (seriesKey, position) => ({
+        seriesKey,
+        position,
+        checkedAt: normalizeCheckedAt(subscriptionCheckedAtByKey[seriesKey]),
+      }),
+    ),
+    history: uniqueStrings(snapshot.history, HISTORY_LIMIT).map(
+      (seriesKey, position) => ({
+        seriesKey,
+        position,
+      }),
+    ),
+    updates: (Array.isArray(snapshot.updates) ? snapshot.updates : []).map(
+      (item, position) => ({
+        seriesKey: String(item?.seriesKey || ""),
+        chapterID: String(item?.chapterID || ""),
+        position,
+      }),
+    ),
   };
 }
 
@@ -149,7 +159,10 @@ export function groupReadRowsBySeriesKey(reads: ReadRow[]) {
     if (!row.seriesKey || !row.chapterID) {
       return acc;
     }
-    acc[row.seriesKey] = uniqueStrings([...(acc[row.seriesKey] || []), row.chapterID]);
+    acc[row.seriesKey] = uniqueStrings([
+      ...(acc[row.seriesKey] || []),
+      row.chapterID,
+    ]);
     return acc;
   }, {});
 }
@@ -185,7 +198,9 @@ export function rowsToSnapshot(input: {
     };
   }
 
-  const chapterRows = [...input.chapters].sort((a, b) => a.orderIndex - b.orderIndex);
+  const chapterRows = [...input.chapters].sort(
+    (a, b) => a.orderIndex - b.orderIndex,
+  );
   for (const row of chapterRows) {
     const record = snapshot.seriesByKey[row.seriesKey];
     if (!record) continue;
@@ -295,7 +310,14 @@ async function writeRowsToDb(
 export async function readRowsFromDb() {
   const db = await openLibraryDb();
   const transaction = db.transaction(
-    [SERIES_STORE, CHAPTERS_STORE, READS_STORE, SUBSCRIPTIONS_STORE, HISTORY_STORE, UPDATES_STORE],
+    [
+      SERIES_STORE,
+      CHAPTERS_STORE,
+      READS_STORE,
+      SUBSCRIPTIONS_STORE,
+      HISTORY_STORE,
+      UPDATES_STORE,
+    ],
     "readonly",
   );
   const done = transactionDone(transaction);
@@ -306,14 +328,15 @@ export async function readRowsFromDb() {
   const historyStore = transaction.objectStore(HISTORY_STORE);
   const updatesStore = transaction.objectStore(UPDATES_STORE);
 
-  const [series, chapters, reads, subscriptions, history, updates] = await Promise.all([
-    requestToPromise<SeriesRow[]>(seriesStore.getAll()),
-    requestToPromise<ChapterRow[]>(chaptersStore.getAll()),
-    requestToPromise<ReadRow[]>(readsStore.getAll()),
-    requestToPromise<SubscriptionRow[]>(subscriptionsStore.getAll()),
-    requestToPromise<HistoryRow[]>(historyStore.getAll()),
-    requestToPromise<UpdateRow[]>(updatesStore.getAll()),
-  ]);
+  const [series, chapters, reads, subscriptions, history, updates] =
+    await Promise.all([
+      requestToPromise<SeriesRow[]>(seriesStore.getAll()),
+      requestToPromise<ChapterRow[]>(chaptersStore.getAll()),
+      requestToPromise<ReadRow[]>(readsStore.getAll()),
+      requestToPromise<SubscriptionRow[]>(subscriptionsStore.getAll()),
+      requestToPromise<HistoryRow[]>(historyStore.getAll()),
+      requestToPromise<UpdateRow[]>(updatesStore.getAll()),
+    ]);
   await done;
 
   return { series, chapters, reads, subscriptions, history, updates };
@@ -557,9 +580,9 @@ function migrateV2(raw: LegacyStore): LibrarySnapshotV2 {
   next.subscriptions = uniqueStrings(raw.subscriptions).filter(
     (seriesKey) => !!next.seriesByKey[seriesKey],
   );
-  next.history = uniqueStrings(raw.history).filter(
-    (seriesKey) => !!next.seriesByKey[seriesKey],
-  ).slice(0, HISTORY_LIMIT);
+  next.history = uniqueStrings(raw.history)
+    .filter((seriesKey) => !!next.seriesByKey[seriesKey])
+    .slice(0, HISTORY_LIMIT);
   next.updates = (Array.isArray(raw.updates) ? raw.updates : [])
     .map((item) => ({
       seriesKey: String(item?.seriesKey || ""),
@@ -591,9 +614,14 @@ function migrateLegacy(raw: LegacyStore): LibrarySnapshotV2 {
     (raw.history || []).map((item) =>
       typeof item === "string"
         ? item
-        : buildSeriesKey(String(item?.site || ""), String(item?.comicsID || "")),
+        : buildSeriesKey(
+            String(item?.site || ""),
+            String(item?.comicsID || ""),
+          ),
     ),
-  ).filter((seriesKey) => !!seriesByKey[seriesKey]).slice(0, HISTORY_LIMIT);
+  )
+    .filter((seriesKey) => !!seriesByKey[seriesKey])
+    .slice(0, HISTORY_LIMIT);
 
   const subscriptions = uniqueStrings(
     (raw.subscribe || []).map((item) =>
@@ -611,9 +639,7 @@ function migrateLegacy(raw: LegacyStore): LibrarySnapshotV2 {
     }))
     .filter(
       (item) =>
-        !!item.seriesKey &&
-        !!item.chapterID &&
-        !!seriesByKey[item.seriesKey],
+        !!item.seriesKey && !!item.chapterID && !!seriesByKey[item.seriesKey],
     );
 
   return {
@@ -641,12 +667,17 @@ export function migrateLibrary(raw: unknown) {
 export async function readSeriesSnapshotByKey(seriesKey: string) {
   await ensureLibraryReady();
   const db = await openLibraryDb();
-  const transaction = db.transaction([SERIES_STORE, CHAPTERS_STORE, READS_STORE], "readonly");
+  const transaction = db.transaction(
+    [SERIES_STORE, CHAPTERS_STORE, READS_STORE],
+    "readonly",
+  );
   const done = transactionDone(transaction);
   const seriesStore = transaction.objectStore(SERIES_STORE);
   const chaptersStore = transaction.objectStore(CHAPTERS_STORE);
   const readsStore = transaction.objectStore(READS_STORE);
-  const row = await requestToPromise<SeriesRow | undefined>(seriesStore.get(seriesKey));
+  const row = await requestToPromise<SeriesRow | undefined>(
+    seriesStore.get(seriesKey),
+  );
   if (!row) {
     await done;
     return null;
@@ -654,7 +685,10 @@ export async function readSeriesSnapshotByKey(seriesKey: string) {
   const chapterRows = await requestToPromise<ChapterRow[]>(
     chaptersStore.index("seriesKey").getAll(seriesKey),
   );
-  const readChapterIDs = await loadReadChapterIDsInTransaction(readsStore, seriesKey);
+  const readChapterIDs = await loadReadChapterIDsInTransaction(
+    readsStore,
+    seriesKey,
+  );
   await done;
   return composeSeriesRecord(row, chapterRows, readChapterIDs);
 }

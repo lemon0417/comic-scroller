@@ -1,4 +1,5 @@
-import { requestDismissExtensionReleaseNotice ,
+import {
+  requestDismissExtensionReleaseNotice,
   setExtensionReleaseNotice,
 } from "@domain/actions/popup";
 import { lastValueFrom, of } from "rxjs";
@@ -24,10 +25,9 @@ describe("releaseNoticeEpic", () => {
     getExtensionReleaseNotice.mockResolvedValue(null);
 
     const actions = await lastValueFrom(
-      releaseNoticeEpic(
-        of(requestDismissExtensionReleaseNotice("4.2.0")),
-        { value: undefined as never },
-      ).pipe(toArray()),
+      releaseNoticeEpic(of(requestDismissExtensionReleaseNotice("4.2.0")), {
+        value: undefined as never,
+      }).pipe(toArray()),
     );
 
     expect(dismissExtensionReleaseNotice).toHaveBeenCalledWith("4.2.0");

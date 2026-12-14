@@ -4,7 +4,8 @@ import {
   requestCleanupUnsubscribedSeries,
   requestRemoveCard,
   setLibrarySyncStatus,
-  setPopupNotice} from "@domain/actions/popup";
+  setPopupNotice,
+} from "@domain/actions/popup";
 import type { PopupFeedSnapshot } from "@infra/services/library/models";
 import { lastValueFrom, of } from "rxjs";
 import { toArray } from "rxjs/operators";

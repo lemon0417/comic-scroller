@@ -163,12 +163,15 @@ function resolveSeriesRowSummary(
 
   const lastReadChapterID = record.lastRead || "";
   const readChapter =
-    (input.readChapterRow ? normalizeChapterRecord(input.readChapterRow) : null) ||
+    (input.readChapterRow
+      ? normalizeChapterRecord(input.readChapterRow)
+      : null) ||
     (lastReadChapterID ? record.chapters[lastReadChapterID] : null) ||
     (lastReadChapterID && lastReadChapterID === latestChapterID
       ? { title: latestChapterTitle, href: latestChapterHref }
       : null);
-  const canReusePreviousLastRead = lastReadChapterID === input.previousRow?.lastRead;
+  const canReusePreviousLastRead =
+    lastReadChapterID === input.previousRow?.lastRead;
   const lastReadTitle = lastReadChapterID
     ? readChapter?.title ||
       (canReusePreviousLastRead ? input.previousRow?.lastReadTitle || "" : "")
@@ -216,18 +219,16 @@ export function createChapterRows(
   seriesKey: string,
   record: SeriesRecord,
 ): ChapterRow[] {
-  return record.chapterList
-    .filter(Boolean)
-    .map((chapterID, orderIndex) => {
-      const chapter = record.chapters[chapterID];
-      return {
-        seriesKey,
-        chapterID,
-        title: chapter?.title || "",
-        href: chapter?.href || "",
-        orderIndex,
-      };
-    });
+  return record.chapterList.filter(Boolean).map((chapterID, orderIndex) => {
+    const chapter = record.chapters[chapterID];
+    return {
+      seriesKey,
+      chapterID,
+      title: chapter?.title || "",
+      href: chapter?.href || "",
+      orderIndex,
+    };
+  });
 }
 
 function sortChapterRowsByOrderIndex(rows: ChapterRow[]) {
@@ -284,7 +285,9 @@ export async function replaceSeriesChaptersInTransaction(
     return false;
   }
   for (const row of existingRows) {
-    await requestToPromise(chaptersStore.delete([row.seriesKey, row.chapterID]));
+    await requestToPromise(
+      chaptersStore.delete([row.seriesKey, row.chapterID]),
+    );
   }
   for (const row of nextRows) {
     await requestToPromise(chaptersStore.put(row));
@@ -341,7 +344,9 @@ export async function addReadChapterInTransaction(
   );
 }
 
-export async function loadOrderedSeriesKeysInTransaction(store: IDBObjectStore) {
+export async function loadOrderedSeriesKeysInTransaction(
+  store: IDBObjectStore,
+) {
   const rows = await loadRowsByPositionInTransaction<{
     seriesKey: string;
     position: number;

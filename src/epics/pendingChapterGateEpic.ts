@@ -1,5 +1,6 @@
-import {   appendPendingChapterGate,
-IMAGE_LOAD_FAILED ,
+import {
+  appendPendingChapterGate,
+  IMAGE_LOAD_FAILED,
   UPDATE_IMAGE_TYPE,
 } from "@domain/actions/reader";
 import { ofType } from "redux-observable";

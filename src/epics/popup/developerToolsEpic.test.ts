@@ -4,9 +4,7 @@ import {
   requestSetDevLogEnabled,
 } from "@domain/actions/developerTools";
 import type { PopupAction } from "@domain/actions/popup";
-import {
-  hydratePopupFeed,
-} from "@domain/actions/popup";
+import { hydratePopupFeed } from "@domain/actions/popup";
 import developerTools, {
   initialDeveloperToolsState,
 } from "@domain/reducers/developerTools";

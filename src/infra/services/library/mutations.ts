@@ -42,10 +42,7 @@ import {
   uniqueStrings,
   UPDATES_STORE,
 } from "./schema";
-import {
-  emitLibrarySignal,
-  ensureLibraryReady,
-} from "./shared";
+import { emitLibrarySignal, ensureLibraryReady } from "./shared";
 
 async function persistSeriesRecordState(
   site: SiteKey,
@@ -63,15 +60,20 @@ async function persistSeriesRecordState(
   await ensureLibraryReady();
   const seriesKey = buildSeriesKey(site, comicsID);
   const shouldPersistChapterCache = Boolean(
-    input.record && ("chapterList" in input.record || "chapters" in input.record),
+    input.record &&
+      ("chapterList" in input.record || "chapters" in input.record),
   );
-  const shouldLoadReadChapter = Boolean(input.readChapterID && !shouldPersistChapterCache);
+  const shouldLoadReadChapter = Boolean(
+    input.readChapterID && !shouldPersistChapterCache,
+  );
   const shouldLoadReads = Boolean(
     input.readChapterID || (input.record && "read" in input.record),
   );
   const storeNames = [
     SERIES_STORE,
-    ...(shouldPersistChapterCache || shouldLoadReadChapter ? [CHAPTERS_STORE] : []),
+    ...(shouldPersistChapterCache || shouldLoadReadChapter
+      ? [CHAPTERS_STORE]
+      : []),
     ...(shouldLoadReads ? [READS_STORE] : []),
     ...(input.addHistory ? [HISTORY_STORE] : []),
     UPDATES_STORE,
@@ -81,10 +83,13 @@ async function persistSeriesRecordState(
   const transaction = db.transaction(storeNames, "readwrite");
   const done = transactionDone(transaction);
   const seriesStore = transaction.objectStore(SERIES_STORE);
-  const chaptersStore = shouldPersistChapterCache || shouldLoadReadChapter
-    ? transaction.objectStore(CHAPTERS_STORE)
+  const chaptersStore =
+    shouldPersistChapterCache || shouldLoadReadChapter
+      ? transaction.objectStore(CHAPTERS_STORE)
+      : null;
+  const readsStore = shouldLoadReads
+    ? transaction.objectStore(READS_STORE)
     : null;
-  const readsStore = shouldLoadReads ? transaction.objectStore(READS_STORE) : null;
   const historyStore = input.addHistory
     ? transaction.objectStore(HISTORY_STORE)
     : null;
@@ -102,11 +107,12 @@ async function persistSeriesRecordState(
     await done;
     return { seriesKey, readChapterIDs: [], subscribed: false, updatesCount };
   }
-  const previousChapters = previousRow && shouldPersistChapterCache && chaptersStore
-    ? await requestToPromise<ChapterRow[]>(
-        chaptersStore.index("seriesKey").getAll(seriesKey),
-      )
-    : [];
+  const previousChapters =
+    previousRow && shouldPersistChapterCache && chaptersStore
+      ? await requestToPromise<ChapterRow[]>(
+          chaptersStore.index("seriesKey").getAll(seriesKey),
+        )
+      : [];
   const previousReadChapterIDs =
     previousRow && readsStore
       ? await loadReadChapterIDsInTransaction(readsStore, seriesKey)
@@ -133,7 +139,10 @@ async function persistSeriesRecordState(
 
   if (input.readChapterID) {
     mergedRecord.lastRead = input.readChapterID;
-    mergedRecord.read = uniqueStrings([...(mergedRecord.read || []), input.readChapterID]);
+    mergedRecord.read = uniqueStrings([
+      ...(mergedRecord.read || []),
+      input.readChapterID,
+    ]);
   }
 
   await requestToPromise(
@@ -152,13 +161,25 @@ async function persistSeriesRecordState(
     ),
   );
   if (shouldPersistChapterCache && chaptersStore) {
-    await replaceSeriesChaptersInTransaction(chaptersStore, seriesKey, mergedRecord);
+    await replaceSeriesChaptersInTransaction(
+      chaptersStore,
+      seriesKey,
+      mergedRecord,
+    );
   }
   if (readsStore) {
     if (input.readChapterID) {
-      await addReadChapterInTransaction(readsStore, seriesKey, input.readChapterID);
+      await addReadChapterInTransaction(
+        readsStore,
+        seriesKey,
+        input.readChapterID,
+      );
     } else if (input.record && "read" in input.record) {
-      await replaceSeriesReadsInTransaction(readsStore, seriesKey, mergedRecord);
+      await replaceSeriesReadsInTransaction(
+        readsStore,
+        seriesKey,
+        mergedRecord,
+      );
     }
   }
 
@@ -262,7 +283,9 @@ async function deleteSeriesUpdatesInTransaction(
   const updates = await loadUpdatesInTransaction(updatesStore);
   for (const item of updates) {
     if (item.seriesKey !== seriesKey) continue;
-    await requestToPromise(updatesStore.delete([item.seriesKey, item.chapterID]));
+    await requestToPromise(
+      updatesStore.delete([item.seriesKey, item.chapterID]),
+    );
   }
 }
 
@@ -282,12 +305,20 @@ async function prependOrderedSeriesKeyInTransaction(
   store: IDBObjectStore,
   seriesKey: string,
   input: {
-    currentRows: Array<{ seriesKey: string; position: number; checkedAt?: number }>;
+    currentRows: Array<{
+      seriesKey: string;
+      position: number;
+      checkedAt?: number;
+    }>;
     limit?: number;
     resolveRowData?: (row?: { checkedAt?: number }) => Record<string, unknown>;
   },
 ) {
-  const { currentRows, limit = Number.POSITIVE_INFINITY, resolveRowData } = input;
+  const {
+    currentRows,
+    limit = Number.POSITIVE_INFINITY,
+    resolveRowData,
+  } = input;
   const existingRow = currentRows.find((row) => row.seriesKey === seriesKey);
   const nextKeys = uniqueStrings(
     [seriesKey, ...currentRows.map((row) => row.seriesKey)],
@@ -384,7 +415,9 @@ async function hasSeriesUpdatesInTransaction(
     return Number(count || 0) > 0;
   }
 
-  const updates = await requestToPromise<LibraryUpdateRecord[]>(updatesStore.getAll());
+  const updates = await requestToPromise<LibraryUpdateRecord[]>(
+    updatesStore.getAll(),
+  );
   return updates.some((item) => item.seriesKey === seriesKey);
 }
 
@@ -407,19 +440,17 @@ async function pruneSeriesCacheIfOrphanedInTransaction(
     historyStore,
     updatesStore,
   } = stores;
-  const [seriesRow, subscriptionRow, historyRow, hasSeriesUpdates] = await Promise.all([
-    requestToPromise<SeriesRow | undefined>(seriesStore.get(seriesKey)),
-    requestToPromise<SubscriptionRow | undefined>(subscriptionsStore.get(seriesKey)),
-    requestToPromise(historyStore.get(seriesKey)),
-    hasSeriesUpdatesInTransaction(updatesStore, seriesKey),
-  ]);
+  const [seriesRow, subscriptionRow, historyRow, hasSeriesUpdates] =
+    await Promise.all([
+      requestToPromise<SeriesRow | undefined>(seriesStore.get(seriesKey)),
+      requestToPromise<SubscriptionRow | undefined>(
+        subscriptionsStore.get(seriesKey),
+      ),
+      requestToPromise(historyStore.get(seriesKey)),
+      hasSeriesUpdatesInTransaction(updatesStore, seriesKey),
+    ]);
 
-  if (
-    !seriesRow ||
-    subscriptionRow ||
-    historyRow ||
-    hasSeriesUpdates
-  ) {
+  if (!seriesRow || subscriptionRow || historyRow || hasSeriesUpdates) {
     return false;
   }
 
@@ -448,7 +479,13 @@ async function mutateSeriesUpdates(
   const storeNames = [
     UPDATES_STORE,
     ...(options.pruneIfOrphaned
-      ? [SERIES_STORE, CHAPTERS_STORE, READS_STORE, SUBSCRIPTIONS_STORE, HISTORY_STORE]
+      ? [
+          SERIES_STORE,
+          CHAPTERS_STORE,
+          READS_STORE,
+          SUBSCRIPTIONS_STORE,
+          HISTORY_STORE,
+        ]
       : []),
   ] as const;
   const db = await openLibraryDb();
@@ -472,19 +509,25 @@ async function mutateSeriesUpdates(
     : null;
   await mutator(updatesStore, seriesKey);
   const updatesCount = await requestToPromise<number>(updatesStore.count());
-  const pruned = options.pruneIfOrphaned && seriesStore && chaptersStore && readsStore && subscriptionsStore && historyStore
-    ? await pruneSeriesCacheIfOrphanedInTransaction(
-        {
-          seriesStore,
-          chaptersStore,
-          readsStore,
-          subscriptionsStore,
-          historyStore,
-          updatesStore,
-        },
-        seriesKey,
-      )
-    : false;
+  const pruned =
+    options.pruneIfOrphaned &&
+    seriesStore &&
+    chaptersStore &&
+    readsStore &&
+    subscriptionsStore &&
+    historyStore
+      ? await pruneSeriesCacheIfOrphanedInTransaction(
+          {
+            seriesStore,
+            chaptersStore,
+            readsStore,
+            subscriptionsStore,
+            historyStore,
+            updatesStore,
+          },
+          seriesKey,
+        )
+      : false;
   await done;
   await emitLibrarySignal(
     source,
@@ -541,7 +584,8 @@ async function rewriteHistoryStore(
   }>(store);
   const currentKeys = currentRows.map((row) => row.seriesKey);
   const nextKeys = updater(currentKeys);
-  const removed = currentKeys.includes(seriesKey) && !nextKeys.includes(seriesKey);
+  const removed =
+    currentKeys.includes(seriesKey) && !nextKeys.includes(seriesKey);
   const prepended = nextKeys[0] === seriesKey;
 
   if (removed) {
@@ -554,19 +598,26 @@ async function rewriteHistoryStore(
   } else {
     await writeOrderedSeriesKeysInTransaction(store, nextKeys);
   }
-  const pruned = options.pruneIfOrphaned && seriesStore && chaptersStore && readsStore && subscriptionsStore && historyStore && updatesStore
-    ? await pruneSeriesCacheIfOrphanedInTransaction(
-        {
-          seriesStore,
-          chaptersStore,
-          readsStore,
-          subscriptionsStore,
-          historyStore,
-          updatesStore,
-        },
-        seriesKey,
-      )
-    : false;
+  const pruned =
+    options.pruneIfOrphaned &&
+    seriesStore &&
+    chaptersStore &&
+    readsStore &&
+    subscriptionsStore &&
+    historyStore &&
+    updatesStore
+      ? await pruneSeriesCacheIfOrphanedInTransaction(
+          {
+            seriesStore,
+            chaptersStore,
+            readsStore,
+            subscriptionsStore,
+            historyStore,
+            updatesStore,
+          },
+          seriesKey,
+        )
+      : false;
   await done;
   await emitLibrarySignal(
     source,
@@ -575,7 +626,10 @@ async function rewriteHistoryStore(
   );
 }
 
-export async function setSeriesSubscriptionByKey(seriesKey: string, subscribed: boolean) {
+export async function setSeriesSubscriptionByKey(
+  seriesKey: string,
+  subscribed: boolean,
+) {
   await ensureLibraryReady();
   const storeNames = subscribed
     ? [SERIES_STORE, SUBSCRIPTIONS_STORE]
@@ -652,7 +706,14 @@ export async function toggleSeriesSubscriptionByKey(seriesKey: string) {
   await ensureLibraryReady();
   const db = await openLibraryDb();
   const transaction = db.transaction(
-    [SERIES_STORE, CHAPTERS_STORE, READS_STORE, SUBSCRIPTIONS_STORE, HISTORY_STORE, UPDATES_STORE],
+    [
+      SERIES_STORE,
+      CHAPTERS_STORE,
+      READS_STORE,
+      SUBSCRIPTIONS_STORE,
+      HISTORY_STORE,
+      UPDATES_STORE,
+    ],
     "readwrite",
   );
   const done = transactionDone(transaction);
@@ -662,10 +723,11 @@ export async function toggleSeriesSubscriptionByKey(seriesKey: string) {
   const subscriptionsStore = transaction.objectStore(SUBSCRIPTIONS_STORE);
   const historyStore = transaction.objectStore(HISTORY_STORE);
   const updatesStore = transaction.objectStore(UPDATES_STORE);
-  const subscriptionRows = await loadOrderedSubscriptionRowsInTransaction(
-    subscriptionsStore,
+  const subscriptionRows =
+    await loadOrderedSubscriptionRowsInTransaction(subscriptionsStore);
+  const nextSubscribed = !subscriptionRows.some(
+    (row) => row.seriesKey === seriesKey,
   );
-  const nextSubscribed = !subscriptionRows.some((row) => row.seriesKey === seriesKey);
   if (
     nextSubscribed &&
     !(await requestToPromise<SeriesRow | undefined>(seriesStore.get(seriesKey)))
@@ -987,7 +1049,13 @@ export async function applyBackgroundSeriesRefresh(
   const seriesKey = buildSeriesKey(site, comicsID);
   const db = await openLibraryDb();
   const transaction = db.transaction(
-    [SERIES_STORE, CHAPTERS_STORE, READS_STORE, UPDATES_STORE, SUBSCRIPTIONS_STORE],
+    [
+      SERIES_STORE,
+      CHAPTERS_STORE,
+      READS_STORE,
+      UPDATES_STORE,
+      SUBSCRIPTIONS_STORE,
+    ],
     "readwrite",
   );
   const done = transactionDone(transaction);
@@ -1030,8 +1098,16 @@ export async function applyBackgroundSeriesRefresh(
       }),
     ),
   );
-  await replaceSeriesChaptersInTransaction(chaptersStore, seriesKey, mergedRecord);
-  await prependSeriesUpdatesInTransaction(updatesStore, seriesKey, newChapterIDs);
+  await replaceSeriesChaptersInTransaction(
+    chaptersStore,
+    seriesKey,
+    mergedRecord,
+  );
+  await prependSeriesUpdatesInTransaction(
+    updatesStore,
+    seriesKey,
+    newChapterIDs,
+  );
   const updatesCount = await requestToPromise<number>(updatesStore.count());
   await done;
   await emitLibrarySignal(

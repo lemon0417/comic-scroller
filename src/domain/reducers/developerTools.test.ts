@@ -1,16 +1,13 @@
 import {
   finishBackgroundCheck,
-  finishDevLogSetting,  requestBackgroundCheck,
-  requestSetDevLogEnabled} from "@domain/actions/developerTools";
-import {
-  hydratePopupFeed,
-  setPopupNotice,
-} from "@domain/actions/popup";
+  finishDevLogSetting,
+  requestBackgroundCheck,
+  requestSetDevLogEnabled,
+} from "@domain/actions/developerTools";
+import { hydratePopupFeed, setPopupNotice } from "@domain/actions/popup";
 import { createEmptyPopupFeedSnapshot } from "@domain/library";
 
-import developerTools, {
-  initialDeveloperToolsState,
-} from "./developerTools";
+import developerTools, { initialDeveloperToolsState } from "./developerTools";
 
 describe("developer state", () => {
   it("keeps the scan running through feed refreshes, notices and repeated requests", () => {

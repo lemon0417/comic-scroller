@@ -1,8 +1,4 @@
-import {
-  storageGetAll,
-  storageRemove,
-  storageSet,
-} from "./storage";
+import { storageGetAll, storageRemove, storageSet } from "./storage";
 
 describe("storage service", () => {
   beforeEach(() => {

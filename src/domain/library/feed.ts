@@ -66,7 +66,10 @@ export function createEmptyPopupFeedSnapshot(): PopupFeedSnapshot {
 export function getPopupUpdateCount(
   feed: Pick<PopupFeedSnapshot, "update" | "updateCount"> | null | undefined,
 ) {
-  if (typeof feed?.updateCount === "number" && Number.isFinite(feed.updateCount)) {
+  if (
+    typeof feed?.updateCount === "number" &&
+    Number.isFinite(feed.updateCount)
+  ) {
     return Math.max(0, feed.updateCount);
   }
   return Array.isArray(feed?.update) ? feed.update.length : 0;

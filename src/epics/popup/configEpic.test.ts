@@ -10,7 +10,8 @@ import {
   setExportConfig,
   setExtensionReleaseNotice,
   setLibrarySyncStatus,
-  setPopupNotice} from "@domain/actions/popup";
+  setPopupNotice,
+} from "@domain/actions/popup";
 import type { ExtensionReleaseNotice } from "@infra/services/extensionRelease";
 import type {
   PopupFeedEntry,

@@ -8,6 +8,8 @@ describe("LoadingRows", () => {
 
     expect(screen.getByLabelText("載入中")).toBeInTheDocument();
     expect(container.querySelectorAll(".loading-series-row")).toHaveLength(2);
-    expect(container.querySelector(".series-row--manage")).not.toBeInTheDocument();
+    expect(
+      container.querySelector(".series-row--manage"),
+    ).not.toBeInTheDocument();
   });
 });

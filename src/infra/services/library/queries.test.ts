@@ -85,7 +85,8 @@ describe("library queries", () => {
         lastReadHref: "",
         latestChapterID: "c1",
         latestChapterTitle: "Extra Chapter",
-        latestChapterHref: "https://articles.onemoreplace.tw/online/new-77.html?ch=1",
+        latestChapterHref:
+          "https://articles.onemoreplace.tw/online/new-77.html?ch=1",
       },
     };
 
@@ -424,10 +425,7 @@ describe("library queries", () => {
     expect(result.updatesTruncated).toBe(true);
     expect(result.updateCount).toBe(3);
     expect(result.update).toHaveLength(2);
-    expect(result.update.map((entry) => entry.chapterID)).toEqual([
-      "m3",
-      "m2",
-    ]);
+    expect(result.update.map((entry) => entry.chapterID)).toEqual(["m3", "m2"]);
     expect(stores[UPDATES_STORE].count).toHaveBeenCalled();
     expect(stores[CHAPTERS_STORE].get).toHaveBeenNthCalledWith(1, [
       "dm5:m123",
@@ -654,10 +652,9 @@ describe("library queries", () => {
       [SUBSCRIPTIONS_STORE, SERIES_STORE],
       "readonly",
     );
-    expect(rows.loadSubscriptionKeysByCheckedAtInTransaction).toHaveBeenCalledWith(
-      subscriptionsStore,
-      2,
-    );
+    expect(
+      rows.loadSubscriptionKeysByCheckedAtInTransaction,
+    ).toHaveBeenCalledWith(subscriptionsStore, 2);
     expect(seriesStore.getAll).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,9 +1,11 @@
 import type { ReaderAction } from "@domain/actions/reader";
 import {
-  evictLeadingImageChapters,  fetchImgList,
+  evictLeadingImageChapters,
+  fetchImgList,
   fetchImgSrc,
   UPDATE_VISIBLE_IMAGE_RANGE,
-  updateRead} from "@domain/actions/reader";
+  updateRead,
+} from "@domain/actions/reader";
 import type { RootState } from "@domain/reducers";
 import { ofType } from "redux-observable";
 import { merge, type Observable, timer } from "rxjs";
@@ -17,11 +19,7 @@ type VisibleImageRangeAction = {
 export const READER_CHAPTER_EVICTION_BUFFER = 2;
 export const READER_CHAPTER_STABILIZE_MS = 120;
 
-function getFocusedImageIndex(
-  begin: number,
-  end: number,
-  imageCount: number,
-) {
+function getFocusedImageIndex(begin: number, end: number, imageCount: number) {
   return Math.max(0, Math.min(imageCount - 1, end >= 0 ? end : begin));
 }
 
@@ -44,9 +42,7 @@ function isSettledChapterAnchor(input: {
   imageID?: number;
 }) {
   const imageRecord =
-    typeof input.imageID === "number"
-      ? input.entity[input.imageID]
-      : undefined;
+    typeof input.imageID === "number" ? input.entity[input.imageID] : undefined;
   if (!imageRecord) {
     return false;
   }
@@ -103,7 +99,10 @@ export default function scrollEpic(
   state$: { value: RootState },
 ) {
   let committedChapterIndex: number | null = null;
-  const visibleRange$ = action$.pipe(ofType(UPDATE_VISIBLE_IMAGE_RANGE), share());
+  const visibleRange$ = action$.pipe(
+    ofType(UPDATE_VISIBLE_IMAGE_RANGE),
+    share(),
+  );
 
   const immediate$ = visibleRange$.pipe(
     mergeMap((action) => {
@@ -121,9 +120,7 @@ export default function scrollEpic(
 
       const fetchBegin = begin - 6;
       const fetchEnd = end + 6;
-      const result$: ReaderAction[] = [
-        fetchImgSrc(fetchBegin, fetchEnd),
-      ];
+      const result$: ReaderAction[] = [fetchImgSrc(fetchBegin, fetchEnd)];
 
       if (context.imgChapterIndex < 0) {
         return result$;

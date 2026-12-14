@@ -1,5 +1,7 @@
-import {   clearPendingChapterGate,
-fetchChapter, fetchImgList ,
+import {
+  clearPendingChapterGate,
+  fetchChapter,
+  fetchImgList,
   setChapterLoadFailed,
   updateChapterLatestIndex,
   updateSiteInfo,

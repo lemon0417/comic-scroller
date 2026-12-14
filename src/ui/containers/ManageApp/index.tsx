@@ -4,7 +4,8 @@ import ReleaseNoticeBanner from "@components/ReleaseNoticeBanner";
 import Tabs from "@components/Tabs";
 import {
   clearExportConfig,
-  clearPopupNotice,  requestCleanupUnsubscribedSeries,
+  clearPopupNotice,
+  requestCleanupUnsubscribedSeries,
   requestDismissExtensionReleaseNotice,
   requestExportConfig,
   requestImportConfig,
@@ -12,7 +13,8 @@ import {
   requestRemoveCard,
   requestResetConfig,
   requestSetLibrarySyncEnabled,
-  requestSyncLibraryNow} from "@domain/actions/popup";
+  requestSyncLibraryNow,
+} from "@domain/actions/popup";
 import {
   createEmptyLibrarySyncStatus,
   type PopupFeedEntry,

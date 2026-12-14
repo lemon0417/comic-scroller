@@ -1,7 +1,4 @@
-import {
-  emitLibrarySignal,
-  withBatchedLibrarySignals,
-} from "./shared";
+import { emitLibrarySignal, withBatchedLibrarySignals } from "./shared";
 import { subscribeToLibrarySignal } from "./signal";
 
 describe("library signal", () => {

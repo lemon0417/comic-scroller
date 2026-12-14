@@ -3,7 +3,8 @@ import {
   hydratePopupFeed,
   requestCleanupUnsubscribedSeries,
   requestRemoveCard,
-  setPopupNotice} from "@domain/actions/popup";
+  setPopupNotice,
+} from "@domain/actions/popup";
 import { createEmptyPopupFeedSnapshot } from "@domain/library";
 
 import popupState from "./popupState";

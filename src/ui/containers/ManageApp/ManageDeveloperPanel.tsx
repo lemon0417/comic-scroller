@@ -6,9 +6,7 @@ import {
   requestInitializeDeveloperTools,
   requestSetDevLogEnabled,
 } from "@domain/actions/developerTools";
-import {
-  initialDeveloperToolsState,
-} from "@domain/reducers/developerTools";
+import { initialDeveloperToolsState } from "@domain/reducers/developerTools";
 import type { PopupRootState } from "@epics/types";
 import { IS_DEVELOPMENT_BUILD } from "@utils/buildMode";
 import { useEffect } from "react";

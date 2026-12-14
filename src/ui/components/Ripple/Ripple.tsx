@@ -69,10 +69,7 @@ const ripple = <T extends object>(WrapComponent: ComponentType<T>) => {
     }, []);
 
     return (
-      <WrapComponent
-        {...(others as T)}
-        onMouseDownHandler={handleMouseDown}
-      >
+      <WrapComponent {...(others as T)} onMouseDownHandler={handleMouseDown}>
         {ripples.map((item) => (
           <RippleCircle
             key={item.id}

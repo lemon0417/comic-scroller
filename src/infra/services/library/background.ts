@@ -1,7 +1,4 @@
-export {
-  resetLibrary,
-  setLibraryVersion,
-} from "./compat";
+export { resetLibrary, setLibraryVersion } from "./compat";
 export {
   applyBackgroundSeriesRefresh,
   markSubscriptionCheckedByKey,
@@ -11,6 +8,4 @@ export {
   getUpdateCount,
   listBackgroundRefreshCandidates,
 } from "./queries";
-export {
-  withBatchedLibrarySignals,
-} from "./shared";
+export { withBatchedLibrarySignals } from "./shared";

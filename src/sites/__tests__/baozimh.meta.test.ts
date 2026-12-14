@@ -113,16 +113,14 @@ describe("Baozimh metadata", () => {
   });
 
   it("fetches through twmanga and projects grouped snapshots without cover validation", async () => {
-    globalThis.fetch = jest
-      .fn()
-      .mockResolvedValue({
-        ok: true,
-        text: async () =>
-          fixture().replace(
-            "https://static-tw.baozimh.com/cover/",
-            "https://evil.test/cover/",
-          ),
-      });
+    globalThis.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      text: async () =>
+        fixture().replace(
+          "https://static-tw.baozimh.com/cover/",
+          "https://evil.test/cover/",
+        ),
+    });
     const snapshot = await firstValueFrom(
       getSiteChapterFetcher("baozimh")!(
         `https://www.baozimh.com/comic/${slug}`,

@@ -12,8 +12,7 @@ const { openExternalUrl } = jest.requireMock("@utils/navigation") as {
 
 const releaseNotice = {
   latestVersion: "4.2.0",
-  releaseUrl:
-    "https://github.com/lemon0417/comic-scroller/releases/tag/v4.2.0",
+  releaseUrl: "https://github.com/lemon0417/comic-scroller/releases/tag/v4.2.0",
   instructionsUrl: "https://lemon0417.github.io/comic-scroller/install/",
   publishedAt: "2026-04-09T12:00:00.000Z",
 };
@@ -71,7 +70,9 @@ describe("ReleaseNoticeBanner", () => {
       />,
     );
 
-    expect(screen.getByText("Comics Scroller 4.2.0 已發布")).toBeInTheDocument();
+    expect(
+      screen.getByText("Comics Scroller 4.2.0 已發布"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         "目前需手動更新，請前往更新說明或 GitHub Release 重新安裝最新版。",

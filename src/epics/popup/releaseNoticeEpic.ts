@@ -1,4 +1,7 @@
-import { REQUEST_DISMISS_EXTENSION_RELEASE_NOTICE , setExtensionReleaseNotice } from "@domain/actions/popup";
+import {
+  REQUEST_DISMISS_EXTENSION_RELEASE_NOTICE,
+  setExtensionReleaseNotice,
+} from "@domain/actions/popup";
 import {
   dismissExtensionReleaseNotice,
   getExtensionReleaseNotice,

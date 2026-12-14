@@ -2,7 +2,9 @@ import {
   fetchImgList,
   NAVIGATE_CHAPTER,
   resetImg,
-  updateChapterLatestIndex,  updateRead} from "@domain/actions/reader";
+  updateChapterLatestIndex,
+  updateRead,
+} from "@domain/actions/reader";
 import { ofType } from "redux-observable";
 import { mergeMap } from "rxjs/operators";
 

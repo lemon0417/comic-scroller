@@ -29,11 +29,7 @@ type TabsListProps = {
   variant?: "default" | "manage";
 };
 
-function TabsList({
-  children,
-  className,
-  variant = "default",
-}: TabsListProps) {
+function TabsList({ children, className, variant = "default" }: TabsListProps) {
   return (
     <div
       role="tablist"
@@ -55,12 +51,7 @@ type TabProps = {
   variant?: "default" | "manage";
 };
 
-function Tab({
-  value,
-  children,
-  className,
-  variant = "default",
-}: TabProps) {
+function Tab({ value, children, className, variant = "default" }: TabProps) {
   const context = useContext(TabsContext);
   if (!context) {
     throw new Error("Tab must be used within <Tabs>.");

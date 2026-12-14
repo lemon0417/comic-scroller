@@ -25,14 +25,17 @@ function IconButton({
 }: IconButtonProps) {
   const nodeRef = useRef<HTMLButtonElement | null>(null);
 
-  const handleMouseDown = useCallback((event: MouseEvent<HTMLButtonElement>) => {
-    if (disabled) {
-      return;
-    }
-    if (onMouseDownHandler) {
-      onMouseDownHandler(event, nodeRef.current);
-    }
-  }, [disabled, onMouseDownHandler]);
+  const handleMouseDown = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      if (disabled) {
+        return;
+      }
+      if (onMouseDownHandler) {
+        onMouseDownHandler(event, nodeRef.current);
+      }
+    },
+    [disabled, onMouseDownHandler],
+  );
 
   const handleClick = useCallback(() => {
     if (disabled) {

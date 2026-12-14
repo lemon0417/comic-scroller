@@ -12,6 +12,8 @@ export function matchesManageSearchQuery(
     return true;
   }
   return [item.title, item.comicsID].some((value) =>
-    String(value || "").toLowerCase().includes(normalizedQuery),
+    String(value || "")
+      .toLowerCase()
+      .includes(normalizedQuery),
   );
 }

@@ -68,13 +68,17 @@ export function ManageDataPanel({
           {librarySyncStatus.pendingPayloadBytes !== undefined ? (
             <>
               <dt>本次失敗的原始資料大小</dt>
-              <dd>{formatPayloadSize(librarySyncStatus.pendingPayloadBytes)}</dd>
+              <dd>
+                {formatPayloadSize(librarySyncStatus.pendingPayloadBytes)}
+              </dd>
             </>
           ) : null}
           {librarySyncStatus.pendingStorageBytes !== undefined ? (
             <>
               <dt>本次失敗的同步儲存大小</dt>
-              <dd>{formatPayloadSize(librarySyncStatus.pendingStorageBytes)}</dd>
+              <dd>
+                {formatPayloadSize(librarySyncStatus.pendingStorageBytes)}
+              </dd>
             </>
           ) : null}
           {librarySyncStatus.quotaBytes !== undefined ? (

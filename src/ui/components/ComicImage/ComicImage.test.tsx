@@ -7,9 +7,7 @@ jest.mock("react-redux", () => ({
   connect: () => (Component: unknown) => Component,
 }));
 
-import ComicImage, {
-  IMAGE_LOAD_TIMEOUT_MS,
-} from ".";
+import ComicImage, { IMAGE_LOAD_TIMEOUT_MS } from ".";
 
 type ComicImageTestProps = {
   autoRetryCount: number;
@@ -47,7 +45,8 @@ const defaultProps: ComicImageTestProps = {
   updateImgType: jest.fn(),
 };
 
-const TestComicImage = ComicImage as unknown as ComponentType<ComicImageTestProps>;
+const TestComicImage =
+  ComicImage as unknown as ComponentType<ComicImageTestProps>;
 
 function renderComicImage(overrideProps: Partial<ComicImageTestProps> = {}) {
   const props = { ...defaultProps, ...overrideProps };
@@ -235,12 +234,13 @@ describe("ComicImage shows Image", () => {
 
 describe("ComicImage shows Paywall", () => {
   it("renders a paywall card without loading state or image", () => {
-    const { getByRole, getByText, queryByRole, queryByText } =
-      renderComicImage({
+    const { getByRole, getByText, queryByRole, queryByText } = renderComicImage(
+      {
         type: "paywall",
         loading: false,
         href: "https://www.dm5.com/m1655813/",
-      });
+      },
+    );
 
     expect(queryByText("Loading...")).not.toBeInTheDocument();
     expect(queryByRole("img")).not.toBeInTheDocument();
@@ -254,11 +254,12 @@ describe("ComicImage shows Paywall", () => {
 
 describe("ComicImage shows retry state", () => {
   it("renders a retry card when terminal image errors are reached", () => {
-    const { getByRole, getByText, queryByRole, queryByText } =
-      renderComicImage({
+    const { getByRole, getByText, queryByRole, queryByText } = renderComicImage(
+      {
         loadError: "image",
         loading: false,
-      });
+      },
+    );
 
     expect(queryByText("Loading...")).not.toBeInTheDocument();
     expect(queryByRole("img")).not.toBeInTheDocument();

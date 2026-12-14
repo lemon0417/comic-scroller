@@ -32,12 +32,7 @@ function getButtonClass(variant: ButtonVariant) {
 }
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  {
-    className,
-    type = "button",
-    variant = "secondary",
-    ...rest
-  },
+  { className, type = "button", variant = "secondary", ...rest },
   ref,
 ) {
   return (
@@ -52,20 +47,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
 
 const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(
   function ButtonLink(
-    {
-      children,
-      className,
-      variant = "secondary",
-      ...rest
-    },
+    { children, className, variant = "secondary", ...rest },
     ref,
   ) {
     return (
-      <a
-        ref={ref}
-        className={cn(getButtonClass(variant), className)}
-        {...rest}
-      >
+      <a ref={ref} className={cn(getButtonClass(variant), className)} {...rest}>
         {children}
       </a>
     );

@@ -1,9 +1,6 @@
 import Button from "@components/Button";
 import { navigateChapter } from "@domain/actions/reader";
-import type {
-  ComicsChapterRecord,
-  ComicsState,
-} from "@domain/reducers/comics";
+import type { ComicsChapterRecord, ComicsState } from "@domain/reducers/comics";
 import useDialogFocus from "@ui/hooks/useDialogFocus";
 import { type MouseEvent, useCallback, useRef } from "react";
 import { connect } from "react-redux";
@@ -17,7 +14,10 @@ import {
   getChapterGridWidth,
   useChapterGridLayout,
 } from "./layout";
-import { getChapterColumnWidth, VirtualChapterCell } from "./VirtualChapterCell";
+import {
+  getChapterColumnWidth,
+  VirtualChapterCell,
+} from "./VirtualChapterCell";
 
 type ChapterListStateProps = {
   chapterList: string[];
@@ -124,11 +124,7 @@ function ChapterList(props: ChapterListProps) {
           >
             章節
           </h2>
-          <Button
-            ref={closeButtonRef}
-            variant="secondary"
-            onClick={onClose}
-          >
+          <Button ref={closeButtonRef} variant="secondary" onClick={onClose}>
             關閉
           </Button>
         </div>

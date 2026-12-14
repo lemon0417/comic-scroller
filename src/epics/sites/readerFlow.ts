@@ -21,12 +21,9 @@ import {
   updateReadChapters,
   updateSiteInfo,
   updateSubscribe,
-  updateTitle} from "@domain/actions/reader";
-import {
-  buildSeriesKey,
-  type SiteKey,
-  uniqueStrings,
-} from "@domain/library";
+  updateTitle,
+} from "@domain/actions/reader";
+import { buildSeriesKey, type SiteKey, uniqueStrings } from "@domain/library";
 import type { RootState } from "@domain/reducers";
 import {
   type ComicsChapterRecord,
@@ -36,11 +33,7 @@ import {
   applyReaderSeriesState,
   applyReadProgress,
 } from "@infra/services/library/reader";
-import type {
-  FetchMetaOptions,
-  SiteMeta,
-  SiteMetaFetcher,
-} from "@sites/types";
+import type { FetchMetaOptions, SiteMeta, SiteMetaFetcher } from "@sites/types";
 import { devLog } from "@utils/devLog";
 import { ofType } from "redux-observable";
 import { defer, EMPTY, from, merge, type Observable, of } from "rxjs";
@@ -67,9 +60,7 @@ type ReaderChapterPayload = {
 type ReaderFlowConfig = {
   site: SiteKey;
   baseURL: string;
-  fetchChapterImages$: (
-    chapterID: string,
-  ) => Observable<ReaderChapterPayload>;
+  fetchChapterImages$: (chapterID: string) => Observable<ReaderChapterPayload>;
   fetchMeta$: SiteMetaFetcher;
   onMetaLoaded?: (payload: ReaderChapterPayload, meta: SiteMeta) => void;
   resolveFetchMetaOptions$?: (
@@ -154,21 +145,22 @@ function getTailChapterID(input: {
 function toReaderChapterTitles(
   chapters: SiteMeta["chapters"],
 ): Record<string, ComicsChapterRecord> {
-  return Object.entries(chapters || {}).reduce<Record<string, ComicsChapterRecord>>(
-    (acc, [chapterID, chapter]) => {
-      if (!chapterID) {
-        return acc;
-      }
-      acc[chapterID] = {
-        title: chapter?.title || "",
-      };
+  return Object.entries(chapters || {}).reduce<
+    Record<string, ComicsChapterRecord>
+  >((acc, [chapterID, chapter]) => {
+    if (!chapterID) {
       return acc;
-    },
-    {},
-  );
+    }
+    acc[chapterID] = {
+      title: chapter?.title || "",
+    };
+    return acc;
+  }, {});
 }
 
-function buildInitialChapterActions(payload: ReaderChapterPayload): ReaderAction[] {
+function buildInitialChapterActions(
+  payload: ReaderChapterPayload,
+): ReaderAction[] {
   return [
     updateComicsID(payload.seriesID),
     concatImageList(payload.imgList),
@@ -220,9 +212,7 @@ export function createDirectFetchImgSrcEpic(): AppEpic {
         const { result, entity } = state$.value.comics.imageList;
         return from(getRequestedImageIds({ begin, end, result })).pipe(
           rxFilter(
-            (item) =>
-              entity[item].loading &&
-              entity[item].type !== "end",
+            (item) => entity[item].loading && entity[item].type !== "end",
           ),
           rxMap((id) => loadImgSrc(entity[id].requestSrc, id)),
         );
@@ -240,11 +230,8 @@ export function createFetchImgListEpic(
       ofType(FETCH_IMG_LIST),
       mergeMap((action) => {
         const { index } = action;
-        const {
-          chapterList,
-          imageList,
-          pendingChapterGate,
-        } = state$.value.comics;
+        const { chapterList, imageList, pendingChapterGate } =
+          state$.value.comics;
         const readerGeneration = getReaderGeneration(state$);
         const chapterID = String(chapterList[index] || "");
         const requestKey = `${readerGeneration}:${chapterID}`;
@@ -283,9 +270,8 @@ export function createFetchImgListEpic(
             }
             const latestComics = state$.value.comics;
             const latestImageList = latestComics.imageList;
-            const resolvedChapterIndex = latestComics.chapterList.indexOf(
-              chapterID,
-            );
+            const resolvedChapterIndex =
+              latestComics.chapterList.indexOf(chapterID);
             if (resolvedChapterIndex < 0) {
               return pendingGate ? [clearPendingChapterGate()] : [];
             }

@@ -27,11 +27,7 @@ describe("NoticeBanner", () => {
     const onDismiss = jest.fn();
 
     render(
-      <NoticeBanner
-        tone="info"
-        message="目前沒有更新"
-        onDismiss={onDismiss}
-      />,
+      <NoticeBanner tone="info" message="目前沒有更新" onDismiss={onDismiss} />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "關閉" }));

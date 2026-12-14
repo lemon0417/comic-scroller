@@ -12,7 +12,8 @@ import {
   updateChapterList,
   updateChapterNowIndex,
   updateRead,
-  updateSiteInfo} from "@domain/actions/reader";
+  updateSiteInfo,
+} from "@domain/actions/reader";
 import comicsReducer from "@domain/reducers/comics";
 import {
   applyReaderSeriesState,
@@ -140,10 +141,7 @@ describe("readerFlow", () => {
     async (site, baseURL, chapterID) => {
       const fetchChapterImages$ = jest.fn(() => of());
       const fetchMeta$ = jest.fn();
-      const initialState = comicsReducer(
-        undefined,
-        fetchChapter(chapterID),
-      );
+      const initialState = comicsReducer(undefined, fetchChapter(chapterID));
 
       const output = await lastValueFrom(
         createFetchChapterEpic({
@@ -551,9 +549,9 @@ describe("readerFlow", () => {
         },
       };
 
-    const output = await lastValueFrom(
-      epic(of(fetchImgList(1)), state$ as any).pipe(toArray()),
-    );
+      const output = await lastValueFrom(
+        epic(of(fetchImgList(1)), state$ as any).pipe(toArray()),
+      );
 
       expect(output).toEqual([
         startPendingChapterGate({

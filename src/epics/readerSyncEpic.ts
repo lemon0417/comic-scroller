@@ -3,11 +3,10 @@ import {
   fetchImgList,
   invalidateReaderPersistence,
   syncReaderSeriesState,
-  updateSubscribe} from "@domain/actions/reader";
+  updateSubscribe,
+} from "@domain/actions/reader";
 import type { RootState } from "@domain/reducers";
-import {
-  projectReaderSeriesState,
-} from "@domain/reducers/comics";
+import { projectReaderSeriesState } from "@domain/reducers/comics";
 import {
   getReaderSeriesState,
   getReaderSeriesSyncState,
@@ -81,8 +80,7 @@ function getLiveChapterPreloadActions(
   const preloadIndex = nextFrontierIndex - 1;
   const preloadChapterID = projectedComics.chapterList[preloadIndex] || "";
   const alreadyLoaded = comics.imageList.result.some(
-    (imageID) =>
-      comics.imageList.entity[imageID]?.chapter === preloadChapterID,
+    (imageID) => comics.imageList.entity[imageID]?.chapter === preloadChapterID,
   );
   if (!preloadChapterID || alreadyLoaded) {
     return [];

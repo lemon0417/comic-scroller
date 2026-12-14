@@ -68,6 +68,8 @@ describe("SeriesRow", () => {
       />,
     );
 
-    expect(container.querySelector(".series-row")).toHaveClass("series-row--popup");
+    expect(container.querySelector(".series-row")).toHaveClass(
+      "series-row--popup",
+    );
   });
 });

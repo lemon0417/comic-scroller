@@ -72,7 +72,9 @@ export default function ConfirmDialog({
           <p id={descriptionId} className="ds-dialog__desc">
             {description}
           </p>
-          {children ? <div className="ds-dialog__content">{children}</div> : null}
+          {children ? (
+            <div className="ds-dialog__content">{children}</div>
+          ) : null}
         </div>
         <div className="ds-dialog__footer">
           <Button
@@ -83,11 +85,7 @@ export default function ConfirmDialog({
           >
             {cancelLabel}
           </Button>
-          <Button
-            variant={confirmVariant}
-            disabled={busy}
-            onClick={onConfirm}
-          >
+          <Button variant={confirmVariant} disabled={busy} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </div>

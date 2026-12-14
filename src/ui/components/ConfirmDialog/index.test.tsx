@@ -3,11 +3,7 @@ import { useState } from "react";
 
 import ConfirmDialog from "./index";
 
-function DialogHarness({
-  busy = false,
-}: {
-  busy?: boolean;
-}) {
+function DialogHarness({ busy = false }: { busy?: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -40,7 +36,9 @@ describe("ConfirmDialog", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "開啟對話框" }));
 
-    expect(screen.getByRole("dialog", { name: "刪除作品" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "刪除作品" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "取消" })).toHaveFocus();
     expect(container).not.toContainElement(
       screen.getByRole("dialog", { name: "刪除作品" }),
@@ -72,7 +70,9 @@ describe("ConfirmDialog", () => {
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
 
-    expect(screen.queryByRole("dialog", { name: "刪除作品" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "刪除作品" }),
+    ).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
 
@@ -81,11 +81,15 @@ describe("ConfirmDialog", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "開啟對話框" }));
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "刪除作品" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "刪除作品" }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "開啟對話框" }));
     fireEvent.click(screen.getByRole("presentation"));
-    expect(screen.queryByRole("dialog", { name: "刪除作品" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "刪除作品" }),
+    ).not.toBeInTheDocument();
   });
 
   it("does not close on Escape or backdrop clicks while busy", () => {
@@ -93,9 +97,13 @@ describe("ConfirmDialog", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "開啟對話框" }));
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.getByRole("dialog", { name: "刪除作品" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "刪除作品" }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("presentation"));
-    expect(screen.getByRole("dialog", { name: "刪除作品" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "刪除作品" }),
+    ).toBeInTheDocument();
   });
 });

@@ -1,8 +1,4 @@
-import {
-  openLibraryDb,
-  requestToPromise,
-  transactionDone,
-} from "./db";
+import { openLibraryDb, requestToPromise, transactionDone } from "./db";
 import {
   createSeriesRow,
   loadRowsByPositionInTransaction,
@@ -26,10 +22,7 @@ import {
   uniqueStrings,
   UPDATES_STORE,
 } from "./schema";
-import {
-  emitLibrarySignal,
-  ensureLibraryReady,
-} from "./shared";
+import { emitLibrarySignal, ensureLibraryReady } from "./shared";
 import type {
   LibrarySyncChapterSummary,
   LibrarySyncSeriesStateV1,
@@ -76,9 +69,8 @@ function createProjectedSeries(
     chapterSummaries: chapterIDs.reduce<
       Record<string, LibrarySyncChapterSummary>
     >((acc, chapterID) => {
-      const chapter = chaptersByKey[
-        buildChapterLookupKey(row.seriesKey, chapterID)
-      ];
+      const chapter =
+        chaptersByKey[buildChapterLookupKey(row.seriesKey, chapterID)];
       const isLatest = chapterID === row.latestChapterID;
       const isLastRead = chapterID === row.lastRead;
       acc[chapterID] = {
@@ -249,7 +241,14 @@ export async function applyLibrarySyncState(
   await ensureLibraryReady();
   const db = await openLibraryDb();
   const transaction = db.transaction(
-    [SERIES_STORE, CHAPTERS_STORE, READS_STORE, SUBSCRIPTIONS_STORE, HISTORY_STORE, UPDATES_STORE],
+    [
+      SERIES_STORE,
+      CHAPTERS_STORE,
+      READS_STORE,
+      SUBSCRIPTIONS_STORE,
+      HISTORY_STORE,
+      UPDATES_STORE,
+    ],
     "readwrite",
   );
   const done = transactionDone(transaction);

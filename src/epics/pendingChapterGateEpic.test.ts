@@ -4,7 +4,10 @@ import pendingChapterGateEpic from "./pendingChapterGateEpic";
 
 describe("pendingChapterGateEpic", () => {
   it("appends a queued chapter after the blocking chapter becomes ready", (done) => {
-    const { appendPendingChapterGate, updateImgType } = require("@domain/actions/reader");
+    const {
+      appendPendingChapterGate,
+      updateImgType,
+    } = require("@domain/actions/reader");
     const actions: any[] = [];
     const state$ = {
       value: {

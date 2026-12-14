@@ -1,4 +1,8 @@
-import { fetchImgSrc,imageLoadFailed, retryImage  } from "@domain/actions/reader";
+import {
+  fetchImgSrc,
+  imageLoadFailed,
+  retryImage,
+} from "@domain/actions/reader";
 import { lastValueFrom, of } from "rxjs";
 import { toArray } from "rxjs/operators";
 

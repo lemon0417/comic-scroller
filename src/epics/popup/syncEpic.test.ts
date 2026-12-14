@@ -1,5 +1,6 @@
-import {   hydratePopupFeed,
-requestPopupData ,
+import {
+  hydratePopupFeed,
+  requestPopupData,
   setPopupNotice,
 } from "@domain/actions/popup";
 import { Subject } from "rxjs";
@@ -55,16 +56,18 @@ describe("popupSyncEpic", () => {
       libraryListener = listener;
       return unsubscribeLibrary;
     });
-    subscribeToExtensionReleaseState.mockImplementation(() => unsubscribeRelease);
+    subscribeToExtensionReleaseState.mockImplementation(
+      () => unsubscribeRelease,
+    );
   });
 
   it("refreshes the popup feed with the popup limit and cleans up listeners", async () => {
     getPopupFeedSnapshot.mockResolvedValue(emptyFeed);
     const action$ = new Subject<any>();
     const actions: unknown[] = [];
-    const subscription = popupSyncEpic(action$, { value: {} as never }).subscribe(
-      (action) => actions.push(action),
-    );
+    const subscription = popupSyncEpic(action$, {
+      value: {} as never,
+    }).subscribe((action) => actions.push(action));
 
     action$.next(requestPopupData("popup"));
     action$.next(requestPopupData("manage"));
@@ -87,9 +90,9 @@ describe("popupSyncEpic", () => {
       .mockResolvedValueOnce(emptyFeed);
     const action$ = new Subject<any>();
     const actions: unknown[] = [];
-    const subscription = popupSyncEpic(action$, { value: {} as never }).subscribe(
-      (action) => actions.push(action),
-    );
+    const subscription = popupSyncEpic(action$, {
+      value: {} as never,
+    }).subscribe((action) => actions.push(action));
 
     action$.next(requestPopupData("manage"));
     libraryListener?.();
@@ -113,9 +116,9 @@ describe("popupSyncEpic", () => {
       .mockImplementationOnce(() => second.promise);
     const action$ = new Subject<any>();
     const actions: unknown[] = [];
-    const subscription = popupSyncEpic(action$, { value: {} as never }).subscribe(
-      (action) => actions.push(action),
-    );
+    const subscription = popupSyncEpic(action$, {
+      value: {} as never,
+    }).subscribe((action) => actions.push(action));
 
     action$.next(requestPopupData("manage"));
     libraryListener?.();

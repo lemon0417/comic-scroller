@@ -5,7 +5,8 @@ import {
   loadImgSrc,
   setChapterLoadFailed,
   updateCanPreloadPreviousChapter,
-  updateSiteInfo} from "@domain/actions/reader";
+  updateSiteInfo,
+} from "@domain/actions/reader";
 import comicsReducer from "@domain/reducers/comics";
 import {
   applyReaderSeriesState,

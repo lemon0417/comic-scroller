@@ -2,7 +2,8 @@ import {
   finishReaderSubscription,
   requestUnsubscribeSeries,
   toggleSubscribe,
-  updateSubscribe} from "@domain/actions/reader";
+  updateSubscribe,
+} from "@domain/actions/reader";
 import { lastValueFrom, of, Subject } from "rxjs";
 import { toArray } from "rxjs/operators";
 
