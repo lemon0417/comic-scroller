@@ -20,7 +20,7 @@
     "typecheck:emit": "tsc -p tsconfig.build.json",
     "crx": "node scripts/crx-release.mjs",
     "zip": "node scripts/zip-release.mjs",
-    "verify": "yarn lint && yarn typecheck && yarn test --runInBand && yarn build && yarn site:check && yarn site:build",
+    "verify": "yarn lint && yarn format:check && yarn typecheck && yarn test --runInBand && yarn build && yarn site:check && yarn site:build",
     "release": "yarn verify:release && yarn lint && yarn typecheck && yarn test --runInBand && yarn build && yarn zip && yarn crx",
     "site:dev": "yarn workspace @comic-scroller/site dev",
     "site:build": "yarn workspace @comic-scroller/site build",
@@ -29,6 +29,7 @@
     "release:metadata": "node scripts/generate-release-metadata.mjs",
     "release:notes": "node scripts/generate-release-notes.mjs",
     "format": "prettier --trailing-comma=all --write 'src/**/*.{js,jsx,ts,tsx}'",
+    "format:check": "prettier --trailing-comma=all --check 'src/**/*.{js,jsx,ts,tsx}'",
     "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\"",
     "lint:fix": "eslint \"src/**/*.{js,jsx,ts,tsx}\" --fix",
     "test": "jest"

@@ -4,7 +4,7 @@
 - `yarn install`：安裝依賴
 - `yarn start`：dev build（watch），輸出至 `dist/`
 - `yarn build`：production build
-- `yarn verify`：CI 等價檢查（lint → typecheck → test → build → site check/build）
+- `yarn verify`：CI 等價檢查（lint → format:check → typecheck → test → build → site check/build）
 - `yarn site:dev`：啟動 `site/` 的 Astro 開發伺服器
 - `yarn site:build`：建置 GitHub Pages 網站
 - `yarn site:preview`：預覽 `site/` build 結果
@@ -13,6 +13,7 @@
 
 ## 品質檢查
 - `yarn lint` / `yarn lint:fix`
+- `yarn format` / `yarn format:check`：Prettier（`src/sites/*/fixtures/` 由 `.prettierignore` 排除）
 - `yarn test`
 - `yarn typecheck`
 
