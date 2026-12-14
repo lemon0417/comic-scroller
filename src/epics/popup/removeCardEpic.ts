@@ -1,11 +1,9 @@
 import {
+  finishLibraryRemoval,
+  hydratePopupFeed,
   type RemoveCardPayload,
   REQUEST_CLEANUP_UNSUBSCRIBED_SERIES,
   REQUEST_REMOVE_CARD,
-} from "@domain/actions/popup";
-import {
-  finishLibraryRemoval,
-  hydratePopupFeed,
   setLibrarySyncStatus,
   setPopupNotice,
 } from "@domain/actions/popup";

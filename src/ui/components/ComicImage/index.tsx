@@ -4,8 +4,8 @@ import {
   imageLoadFailed,
   type ReaderImageFailureStage,
   retryImage,
+  updateImgType,
 } from "@domain/actions/reader";
-import { updateImgType } from "@domain/actions/reader";
 import {
   type ComicsImageRecord,
   type ComicsImageType,

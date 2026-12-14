@@ -1,4 +1,5 @@
 import {
+  hydratePopupFeed,
   POPUP_UPDATE_LIMIT,
   type PopupAction,
   type PopupDataView,
@@ -8,9 +9,6 @@ import {
   REQUEST_RESET_CONFIG,
   REQUEST_SET_LIBRARY_SYNC_ENABLED,
   REQUEST_SYNC_LIBRARY_NOW,
-} from "@domain/actions/popup";
-import {
-  hydratePopupFeed,
   setExportConfig,
   setExtensionReleaseNotice,
   setLibrarySyncStatus,

@@ -1,11 +1,9 @@
 import {
+  hydratePopupFeed,
   POPUP_UPDATE_LIMIT,
   type PopupDataView,
   REQUEST_POPUP_DATA,
   type requestPopupData,
-} from "@domain/actions/popup";
-import {
-  hydratePopupFeed,
   setExtensionReleaseNotice,
   setPopupNotice,
 } from "@domain/actions/popup";
