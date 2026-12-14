@@ -21,8 +21,8 @@ type UseDialogFocusArgs = {
 function isFocusable(element: HTMLElement | null): element is HTMLElement {
   return Boolean(
     element &&
-      !element.hasAttribute("disabled") &&
-      element.getAttribute("aria-disabled") !== "true",
+    !element.hasAttribute("disabled") &&
+    element.getAttribute("aria-disabled") !== "true",
   );
 }
 

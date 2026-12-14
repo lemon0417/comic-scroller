@@ -13,7 +13,7 @@
 
 ## 品質檢查
 - `yarn lint` / `yarn lint:fix`：Oxlint（`oxlint.config.mts`）
-- `yarn format` / `yarn format:check`：Prettier（`src/sites/*/fixtures/` 由 `.prettierignore` 排除）
+- `yarn format` / `yarn format:check`：Oxfmt（含 import 宣告排序；`src/sites/*/fixtures/` 由 `.oxfmtrc.json` 的 `ignorePatterns` 排除）
 - `yarn test`
 - `yarn typecheck`
 

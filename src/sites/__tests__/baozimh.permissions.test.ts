@@ -1,6 +1,7 @@
-import { resolveReaderRedirect } from "@infra/services/background";
 import { readFileSync } from "fs";
 import { join } from "path";
+
+import { resolveReaderRedirect } from "@infra/services/background";
 
 const slug = "zhongjiedechitianshi-jiyingshe";
 const readJSON = (path: string) =>
@@ -68,9 +69,7 @@ describe("Baozimh permissions and navigation", () => {
     ]) {
       expect(
         rules.some(
-          (rule: {
-            condition: { regexFilter?: string; urlFilter?: string };
-          }) =>
+          (rule: { condition: { regexFilter?: string; urlFilter?: string } }) =>
             rule.condition.regexFilter
               ? new RegExp(rule.condition.regexFilter).test(url)
               : url.startsWith(

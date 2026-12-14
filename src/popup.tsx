@@ -1,5 +1,4 @@
 import "@styles/tailwind.css";
-
 import PopupApp from "@containers/PopupApp";
 import configureStore from "@domain/store/configurePopStore";
 import { createRoot } from "react-dom/client";

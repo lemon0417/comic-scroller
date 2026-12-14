@@ -1,5 +1,4 @@
 import "@styles/tailwind.css";
-
 import App from "@containers/App";
 import configureStore from "@domain/store/configureStore";
 import { parseReaderPageSearch } from "@sites/readerRoute";

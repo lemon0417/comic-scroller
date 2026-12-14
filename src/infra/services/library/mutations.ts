@@ -61,7 +61,7 @@ async function persistSeriesRecordState(
   const seriesKey = buildSeriesKey(site, comicsID);
   const shouldPersistChapterCache = Boolean(
     input.record &&
-      ("chapterList" in input.record || "chapters" in input.record),
+    ("chapterList" in input.record || "chapters" in input.record),
   );
   const shouldLoadReadChapter = Boolean(
     input.readChapterID && !shouldPersistChapterCache,

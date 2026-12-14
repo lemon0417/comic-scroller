@@ -1,6 +1,7 @@
-import { resolveReaderRedirect } from "@infra/services/background";
 import { readFileSync } from "fs";
 import { join } from "path";
+
+import { resolveReaderRedirect } from "@infra/services/background";
 
 const readJSON = (path: string) =>
   JSON.parse(readFileSync(join(__dirname, "../../..", path), "utf8"));

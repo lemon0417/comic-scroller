@@ -373,17 +373,15 @@ function readRemoteSummary(items: Record<string, unknown>) {
 function isLibrarySyncPayloadV1(input: unknown): input is LibrarySyncPayloadV1 {
   const source = toRecord(input);
   const data = toRecord(source.data);
-  if (
-    !(
-      source.format === LIBRARY_SYNC_PAYLOAD_FORMAT &&
-      source.formatVersion === 1 &&
-      typeof source.deviceId === "string" &&
-      typeof source.updatedAt === "number" &&
-      [data.series, data.subscriptions, data.history, data.updates].every(
-        Array.isArray,
-      )
+  if (!(
+    source.format === LIBRARY_SYNC_PAYLOAD_FORMAT &&
+    source.formatVersion === 1 &&
+    typeof source.deviceId === "string" &&
+    typeof source.updatedAt === "number" &&
+    [data.series, data.subscriptions, data.history, data.updates].every(
+      Array.isArray,
     )
-  )
+  ))
     return false;
   return (
     (data.series as unknown[]).every((item) => {
@@ -620,7 +618,7 @@ export async function syncLibraryNow() {
     const remotePayload = await readRemotePayload();
     const remoteIsNewer = Boolean(
       remotePayload?.manifest.updatedAt &&
-        remotePayload.manifest.updatedAt > (state.lastRemoteUpdatedAt || 0),
+      remotePayload.manifest.updatedAt > (state.lastRemoteUpdatedAt || 0),
     );
     const mergedState = compactLibrarySyncState(
       remotePayload

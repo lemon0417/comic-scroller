@@ -16,7 +16,7 @@
 - Vite：`7.3.1`
 - TypeScript：`5.9.2`
 - Oxlint：`1.98.0`（設定檔 `oxlint.config.mts`）
-- Prettier：`3.6.2`
+- Oxfmt：`0.83.0`（設定檔 `.oxfmtrc.json`；Prettier 相容，`printWidth: 80`、`trailingComma: "all"`、`sortImports` 開啟，`src/sites/*/fixtures/` 由 `ignorePatterns` 排除）
 - Jest：`29.7.0`
 - Tailwind CSS：`^3.4.0`
 - PostCSS：`^8.4.0`（`tailwindcss` / `postcss-nested` / `autoprefixer`）

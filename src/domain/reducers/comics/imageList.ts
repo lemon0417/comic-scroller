@@ -66,10 +66,10 @@ function canAppendPendingChapter(
 ) {
   return Boolean(
     gate &&
-      gate.status === "queued" &&
-      gate.imgList?.length &&
-      gate.readerGeneration === state.readerGeneration &&
-      state.readyChapters[gate.blockingChapterId],
+    gate.status === "queued" &&
+    gate.imgList?.length &&
+    gate.readerGeneration === state.readerGeneration &&
+    state.readyChapters[gate.blockingChapterId],
   );
 }
 

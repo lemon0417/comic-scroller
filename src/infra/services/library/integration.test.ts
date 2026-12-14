@@ -1,5 +1,4 @@
 import "fake-indexeddb/auto";
-
 import { of } from "rxjs";
 
 import {
@@ -751,9 +750,8 @@ describe("library integration", () => {
         },
       }[site];
       const { runBackgroundUpdateSummary } = await import("../background");
-      const { buildSeriesKey, getChapterGroupCheckpoints } = await import(
-        "@domain/library"
-      );
+      const { buildSeriesKey, getChapterGroupCheckpoints } =
+        await import("@domain/library");
       const seriesKey = buildSeriesKey(site, comicsID);
       const makeSnapshot = (newChapters: boolean) => {
         const chapterGroups = groupIDs.map((id, index) => ({
