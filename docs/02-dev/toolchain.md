@@ -19,7 +19,7 @@
 - Oxfmt：`0.83.0`（設定檔 `.oxfmtrc.json`；Prettier 相容，`printWidth: 80`、`trailingComma: "all"`、`sortImports` 開啟，`src/sites/*/fixtures/` 由 `ignorePatterns` 排除）
 - Jest：`30.5.2`
 - Tailwind CSS：`^3.4.0`
-- PostCSS：`^8.4.0`（`tailwindcss` / `postcss-nested` / `autoprefixer`）
+- PostCSS：`^8.5.35`（`postcss.config.mjs`：`tailwindcss` / `postcss-nested` / `autoprefixer`）
 
 ### Lint 原則（Oxlint）
 - 使用 Oxlint，設定檔為 `oxlint.config.mts`（TS 設定檔需由 Node 執行，`yarn lint` 已透過 npm 套件的 Node 入口執行）。
