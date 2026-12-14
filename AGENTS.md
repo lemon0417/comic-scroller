@@ -9,7 +9,7 @@
 - **維持既有資料流**：UI → reducers → epics → store。
 - **禁止手改 `dist/`**。
 - **使用 Yarn（不得使用 npm）**。
-- **所有提交必須符合 Conventional Commits**。
+- **所有提交必須符合 Conventional Commits**，格式見 `docs/02-dev/commits.md`。
 
 ## Codex 工作入口
 - 硬性規範以 `docs/01-overview/extension-rules.md` 為準。
