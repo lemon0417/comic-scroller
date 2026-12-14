@@ -14,7 +14,7 @@
 
 ## 建置與工具
 - Vite：`8.4.3`（Rolldown；設定檔 `vite.config.mts`，預設 build target 為 Chrome 111）
-- TypeScript：`5.9.2`
+- TypeScript：`6.0.3`（7.x 尚待 ts-jest 與 `@astrojs/check` 支援）
 - Oxlint：`1.98.0`（設定檔 `oxlint.config.mts`）
 - Oxfmt：`0.83.0`（設定檔 `.oxfmtrc.json`；Prettier 相容，`printWidth: 80`、`trailingComma: "all"`、`sortImports` 開啟，`src/sites/*/fixtures/` 由 `ignorePatterns` 排除）
 - Jest：`30.5.2`

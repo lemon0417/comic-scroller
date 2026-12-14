@@ -18,7 +18,6 @@
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "baseUrl": "src",
     "types": [
       "chrome-types",
       "jest",
@@ -27,19 +26,19 @@
       "vite-plugin-svgr/client"
     ],
     "paths": {
-      "@styles": ["styles"],
-      "@styles/*": ["styles/*"],
-      "@assets": ["assets"],
-      "@assets/*": ["assets/*"],
-      "@imgs/*": ["assets/imgs/*"],
-      "@ui/*": ["ui/*"],
-      "@components/*": ["ui/components/*"],
-      "@containers/*": ["ui/containers/*"],
-      "@domain/*": ["domain/*"],
-      "@epics/*": ["epics/*"],
-      "@sites/*": ["sites/*"],
-      "@infra/*": ["infra/*"],
-      "@utils/*": ["utils/*"]
+      "@styles": ["./src/styles"],
+      "@styles/*": ["./src/styles/*"],
+      "@assets": ["./src/assets"],
+      "@assets/*": ["./src/assets/*"],
+      "@imgs/*": ["./src/assets/imgs/*"],
+      "@ui/*": ["./src/ui/*"],
+      "@components/*": ["./src/ui/components/*"],
+      "@containers/*": ["./src/ui/containers/*"],
+      "@domain/*": ["./src/domain/*"],
+      "@epics/*": ["./src/epics/*"],
+      "@sites/*": ["./src/sites/*"],
+      "@infra/*": ["./src/infra/*"],
+      "@utils/*": ["./src/utils/*"]
     }
   },
   "include": ["src/**/*"],
