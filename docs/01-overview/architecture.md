@@ -114,6 +114,8 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
 - Actions：`src/domain/actions/`
   - reader 的 action type 常數與 creator 全部集中在 `src/domain/actions/reader.ts`，creator 以 `as const` 保留 literal `type`，並匯出 `ReaderAction` discriminated union
   - reader reducer 只在 store 邊界接受 `UnknownAction` 並收斂成 `ReaderAction`；`AppEpic` 以 `Observable<ReaderAction>` 宣告，epic 內以 `ofType()` 收窄，不得再用 `action as XxxAction` 手動轉型
+  - popup / manage 同一模式：`src/domain/actions/popup.ts`（含 `popupState` 的 creator）與 `src/domain/actions/developerTools.ts` 匯出 `PopupAction` / `DeveloperToolsAction`；`PopupEpic` 以 `Observable<PopupAction>` 宣告
+  - reducer 檔不再宣告 action type 常數或 creator；新增 action 一律加在 `src/domain/actions/*` 並納入對應 union
 - Reader reducer：`src/domain/reducers/comics/`
   - `index.ts` 只保留 initial state 與 `switch` 分派；`types.ts` 放 state / record 型別
   - `chapters.ts`（章節列表投影）、`imageList.ts`（圖片窗口與 ready / pending gate）、`eviction.ts`（頭部章節回收）、`zoom.ts`（縮放與可視範圍）皆為純函式

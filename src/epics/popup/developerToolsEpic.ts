@@ -1,12 +1,8 @@
 import {
-  REQUEST_BACKGROUND_CHECK,
-  REQUEST_INITIALIZE_DEVELOPER_TOOLS,
-  REQUEST_SET_DEV_LOG_ENABLED,
-} from "@domain/actions/developerTools";
-import {
   finishBackgroundCheck,
-  finishDevLogSetting,
-} from "@domain/reducers/developerTools";
+  finishDevLogSetting,  REQUEST_BACKGROUND_CHECK,
+  REQUEST_INITIALIZE_DEVELOPER_TOOLS,
+  REQUEST_SET_DEV_LOG_ENABLED} from "@domain/actions/developerTools";
 import { runDeveloperBackgroundCheck } from "@infra/services/developerTools";
 import { IS_DEVELOPMENT_BUILD } from "@utils/buildMode";
 import { isDevLogEnabled, setDevLogEnabled } from "@utils/devLog";
@@ -18,21 +14,13 @@ import {
   exhaustMap,
   merge,
   mergeMap,
-  type Observable,
   of,
 } from "rxjs";
 
-import type { EpicAction, PopupEpic } from "../types";
-
-type DebugSettingAction = EpicAction & {
-  type:
-    | typeof REQUEST_INITIALIZE_DEVELOPER_TOOLS
-    | typeof REQUEST_SET_DEV_LOG_ENABLED;
-  enabled?: boolean;
-};
+import type { PopupEpic } from "../types";
 
 const debugSettingEpic: PopupEpic = (action$) =>
-  (action$ as Observable<DebugSettingAction>).pipe(
+  action$.pipe(
     ofType(REQUEST_INITIALIZE_DEVELOPER_TOOLS, REQUEST_SET_DEV_LOG_ENABLED),
     mergeMap((action) =>
       defer(() => {

@@ -1,4 +1,9 @@
 import {
+  CLEAR_EXPORT_CONFIG,
+  CLEAR_POPUP_NOTICE,
+  FINISH_LIBRARY_REMOVAL,
+  HYDRATE_POPUP_FEED,
+  type PopupAction,
   REQUEST_CLEANUP_UNSUBSCRIBED_SERIES,
   REQUEST_DISMISS_EXTENSION_RELEASE_NOTICE,
   REQUEST_EXPORT_CONFIG,
@@ -8,6 +13,10 @@ import {
   REQUEST_RESET_CONFIG,
   REQUEST_SET_LIBRARY_SYNC_ENABLED,
   REQUEST_SYNC_LIBRARY_NOW,
+  SET_EXPORT_CONFIG,
+  SET_EXTENSION_RELEASE_NOTICE,
+  SET_LIBRARY_SYNC_STATUS,
+  SET_POPUP_NOTICE,
 } from "@domain/actions/popup";
 import type { ExtensionReleaseNotice } from "@domain/extensionRelease";
 import {
@@ -16,8 +25,9 @@ import {
   type LibrarySyncStatus,
   type PopupFeedSnapshot,
 } from "@domain/library";
+import type { UnknownAction } from "redux";
 
-type HydrationSource = "load" | "import" | "reset";
+export type HydrationSource = "load" | "import" | "reset";
 type ActiveAction =
   | "import"
   | "export"
@@ -27,7 +37,7 @@ type ActiveAction =
   | "sync"
   | null;
 
-type Notice = {
+export type Notice = {
   tone: "success" | "error" | "info";
   message: string;
 };
@@ -42,27 +52,6 @@ export type PopupState = {
   exportFilename: string;
   librarySyncStatus: LibrarySyncStatus;
 };
-
-type Action = {
-  type: string;
-  data?: PopupFeedSnapshot;
-  source?: HydrationSource;
-  url?: string;
-  filename?: string;
-  message?: string;
-  notice?: ExtensionReleaseNotice | null;
-  tone?: Notice["tone"];
-  syncStatus?: LibrarySyncStatus;
-};
-
-const HYDRATE_POPUP_FEED = "HYDRATE_POPUP_FEED";
-const SET_EXPORT_CONFIG = "SET_EXPORT_CONFIG";
-const SET_POPUP_NOTICE = "SET_POPUP_NOTICE";
-const SET_EXTENSION_RELEASE_NOTICE = "SET_EXTENSION_RELEASE_NOTICE";
-const SET_LIBRARY_SYNC_STATUS = "SET_LIBRARY_SYNC_STATUS";
-const CLEAR_EXPORT_CONFIG = "CLEAR_EXPORT_CONFIG";
-const CLEAR_POPUP_NOTICE = "CLEAR_POPUP_NOTICE";
-const FINISH_LIBRARY_REMOVAL = "FINISH_LIBRARY_REMOVAL";
 
 const initialState: PopupState = {
   feed: createEmptyPopupFeedSnapshot(),
@@ -93,8 +82,9 @@ function resolveSuccessNotice(source?: HydrationSource) {
 
 export default function popupState(
   state: PopupState = initialState,
-  action: Action,
+  incomingAction: UnknownAction,
 ): PopupState {
+  const action = incomingAction as PopupAction;
   switch (action.type) {
     case REQUEST_CLEANUP_UNSUBSCRIBED_SERIES:
       return { ...state, activeAction: "cleanup", notice: null };
@@ -152,14 +142,14 @@ export default function popupState(
     case SET_EXTENSION_RELEASE_NOTICE:
       return {
         ...state,
-        extensionReleaseNotice: (action.notice as ExtensionReleaseNotice) || null,
+        extensionReleaseNotice:
+          (action.notice as ExtensionReleaseNotice) || null,
       };
     case SET_LIBRARY_SYNC_STATUS:
       return {
         ...state,
         activeAction: state.activeAction === "sync" ? null : state.activeAction,
-        librarySyncStatus:
-          action.syncStatus || createEmptyLibrarySyncStatus(),
+        librarySyncStatus: action.syncStatus || createEmptyLibrarySyncStatus(),
       };
     case SET_EXPORT_CONFIG:
       return {
@@ -201,44 +191,4 @@ export default function popupState(
     default:
       return state;
   }
-}
-
-export function hydratePopupFeed(
-  data: PopupFeedSnapshot,
-  source: HydrationSource = "load",
-) {
-  return { type: HYDRATE_POPUP_FEED, data, source };
-}
-
-export function setExportConfig(url: string, filename: string) {
-  return { type: SET_EXPORT_CONFIG, url, filename };
-}
-
-export function setPopupNotice(
-  message: string,
-  tone: Notice["tone"] = "error",
-) {
-  return { type: SET_POPUP_NOTICE, message, tone };
-}
-
-export function setExtensionReleaseNotice(
-  notice: ExtensionReleaseNotice | null,
-) {
-  return { type: SET_EXTENSION_RELEASE_NOTICE, notice };
-}
-
-export function setLibrarySyncStatus(syncStatus: LibrarySyncStatus) {
-  return { type: SET_LIBRARY_SYNC_STATUS, syncStatus };
-}
-
-export function clearExportConfig() {
-  return { type: CLEAR_EXPORT_CONFIG };
-}
-
-export function clearPopupNotice() {
-  return { type: CLEAR_POPUP_NOTICE };
-}
-
-export function finishLibraryRemoval() {
-  return { type: FINISH_LIBRARY_REMOVAL };
 }

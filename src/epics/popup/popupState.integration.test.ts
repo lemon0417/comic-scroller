@@ -1,10 +1,11 @@
+import type { PopupAction } from "@domain/actions/popup";
 import {
   requestPopupData,
   requestRemoveCard,
 } from "@domain/actions/popup";
 import popupReducer from "@domain/reducers/popup";
 import popupEpic from "@epics/popup";
-import type { EpicAction, PopupRootState } from "@epics/types";
+import type { PopupRootState } from "@epics/types";
 import { configureStore, Tuple } from "@reduxjs/toolkit";
 import { createEpicMiddleware } from "redux-observable";
 
@@ -147,8 +148,8 @@ describe("popup state integration", () => {
     getPopupFeedSnapshot.mockResolvedValue(data);
 
     const epicMiddleware = createEpicMiddleware<
-      EpicAction,
-      EpicAction,
+      PopupAction,
+      PopupAction,
       PopupRootState
     >();
     const store = configureStore({
@@ -178,8 +179,8 @@ describe("popup state integration", () => {
     getPopupFeedSnapshot.mockRejectedValue(new Error("boom"));
 
     const epicMiddleware = createEpicMiddleware<
-      EpicAction,
-      EpicAction,
+      PopupAction,
+      PopupAction,
       PopupRootState
     >();
     const store = configureStore({
@@ -220,8 +221,8 @@ describe("popup state integration", () => {
     removeSeriesFromHistory.mockRejectedValue(new Error("boom"));
 
     const epicMiddleware = createEpicMiddleware<
-      EpicAction,
-      EpicAction,
+      PopupAction,
+      PopupAction,
       PopupRootState
     >();
     const store = configureStore({

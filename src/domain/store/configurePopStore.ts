@@ -1,6 +1,7 @@
+import type { PopupAction } from "@domain/actions/popup";
 import { getDebugLogger } from "@domain/store/debugLogger";
 import popupEpic from "@epics/popup";
-import type { EpicAction, PopupRootState } from "@epics/types";
+import type { PopupRootState } from "@epics/types";
 import {
   configureStore as configureToolkitStore,
   Tuple,
@@ -10,21 +11,17 @@ import { createEpicMiddleware } from "redux-observable";
 
 import rootReducer from "../reducers/popup";
 
-const epicMiddleware = createEpicMiddleware<
-  EpicAction,
-  EpicAction,
-  PopupRootState
->();
-
-const buildMiddleware = () => {
-  const logger = getDebugLogger();
-  return logger ? new Tuple(epicMiddleware, logger) : new Tuple(epicMiddleware);
-};
-
 export default function configureStore(initialState?: Partial<PopupRootState>) {
+  const epicMiddleware = createEpicMiddleware<
+    PopupAction,
+    PopupAction,
+    PopupRootState
+  >();
+  const logger = getDebugLogger();
   const store = configureToolkitStore({
     reducer: rootReducer,
-    middleware: buildMiddleware,
+    middleware: () =>
+      logger ? new Tuple(epicMiddleware, logger) : new Tuple(epicMiddleware),
     preloadedState: initialState,
     devTools: IS_DEVELOPMENT_BUILD,
   });

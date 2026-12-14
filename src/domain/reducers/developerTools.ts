@@ -1,9 +1,13 @@
 import {
+  type DeveloperToolsAction,
+  FINISH_BACKGROUND_CHECK,
+  FINISH_DEV_LOG_SETTING,
   REQUEST_BACKGROUND_CHECK,
   REQUEST_INITIALIZE_DEVELOPER_TOOLS,
   REQUEST_SET_DEV_LOG_ENABLED,
 } from "@domain/actions/developerTools";
 import type { BackgroundCheckResult } from "@domain/developerTools";
+import type { UnknownAction } from "redux";
 
 export type DeveloperToolsState = {
   debugLogEnabled: boolean;
@@ -25,20 +29,11 @@ export const initialDeveloperToolsState: DeveloperToolsState = {
   checkError: "",
 };
 
-const FINISH_DEV_LOG_SETTING = "FINISH_DEV_LOG_SETTING";
-const FINISH_BACKGROUND_CHECK = "FINISH_BACKGROUND_CHECK";
-
-type Action = {
-  type: string;
-  enabled?: boolean;
-  result?: BackgroundCheckResult;
-  error?: string;
-};
-
 export default function developerTools(
   state = initialDeveloperToolsState,
-  action: Action,
+  incomingAction: UnknownAction,
 ): DeveloperToolsState {
+  const action = incomingAction as DeveloperToolsAction;
   switch (action.type) {
     case REQUEST_INITIALIZE_DEVELOPER_TOOLS:
     case REQUEST_SET_DEV_LOG_ENABLED:
@@ -70,15 +65,4 @@ export default function developerTools(
     default:
       return state;
   }
-}
-
-export function finishDevLogSetting(enabled?: boolean, error = "") {
-  return { type: FINISH_DEV_LOG_SETTING, enabled, error };
-}
-
-export function finishBackgroundCheck(
-  result?: BackgroundCheckResult,
-  error = "",
-) {
-  return { type: FINISH_BACKGROUND_CHECK, result, error };
 }

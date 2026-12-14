@@ -3,11 +3,15 @@ import {
   requestInitializeDeveloperTools,
   requestSetDevLogEnabled,
 } from "@domain/actions/developerTools";
+import type { PopupAction } from "@domain/actions/popup";
+import {
+  hydratePopupFeed,
+} from "@domain/actions/popup";
 import developerTools, {
   initialDeveloperToolsState,
 } from "@domain/reducers/developerTools";
-import popupState, { hydratePopupFeed } from "@domain/reducers/popupState";
-import type { EpicAction, PopupRootState } from "@epics/types";
+import popupState from "@domain/reducers/popupState";
+import type { PopupRootState } from "@epics/types";
 import { runDeveloperBackgroundCheck } from "@infra/services/developerTools";
 import * as devLog from "@utils/devLog";
 import { Subject } from "rxjs";
@@ -34,11 +38,11 @@ const result = {
 };
 
 describe("developer tools epic", () => {
-  let action$: Subject<EpicAction>;
+  let action$: Subject<PopupAction>;
   let state$: { value: PopupRootState };
-  let outputs: EpicAction[];
+  let outputs: PopupAction[];
   let stop: () => void;
-  function dispatch(action: EpicAction) {
+  function dispatch(action: PopupAction) {
     state$.value = {
       popup: popupState(state$.value.popup, action),
       developerTools: developerTools(state$.value.developerTools, action),

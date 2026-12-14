@@ -2,12 +2,13 @@ import {
   POPUP_UPDATE_LIMIT,
   type PopupDataView,
   REQUEST_POPUP_DATA,
+  type requestPopupData,
 } from "@domain/actions/popup";
 import {
   hydratePopupFeed,
   setExtensionReleaseNotice,
   setPopupNotice,
-} from "@domain/reducers/popupState";
+} from "@domain/actions/popup";
 import {
   getExtensionReleaseNotice,
   subscribeToExtensionReleaseState,
@@ -57,11 +58,10 @@ function observeExtensionReleaseChanges() {
   );
 }
 
-function resolvePopupView(action: { payload?: unknown }): PopupDataView | undefined {
-  if (!action.payload || typeof action.payload !== "object") {
-    return undefined;
-  }
-  const view = (action.payload as { view?: PopupDataView }).view;
+function resolvePopupView(
+  action: ReturnType<typeof requestPopupData>,
+): PopupDataView | undefined {
+  const view = action.payload?.view;
   return view === "popup" || view === "manage" ? view : undefined;
 }
 
@@ -70,7 +70,7 @@ const popupSyncEpic: PopupEpic = (action$) =>
     ofType(REQUEST_POPUP_DATA),
     exhaustMap((action) =>
       merge(
-        observeLibraryChanges(resolvePopupView(action as { payload?: unknown })),
+        observeLibraryChanges(resolvePopupView(action)),
         observeExtensionReleaseChanges(),
       ),
     ),

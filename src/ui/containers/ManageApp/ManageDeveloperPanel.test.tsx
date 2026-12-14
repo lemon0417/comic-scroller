@@ -1,4 +1,6 @@
-import { initialDeveloperToolsState } from "@domain/reducers/developerTools";
+import {
+  initialDeveloperToolsState,
+} from "@domain/reducers/developerTools";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentType } from "react";
 

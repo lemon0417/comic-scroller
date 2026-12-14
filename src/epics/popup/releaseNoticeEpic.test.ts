@@ -1,5 +1,6 @@
-import { requestDismissExtensionReleaseNotice } from "@domain/actions/popup";
-import { setExtensionReleaseNotice } from "@domain/reducers/popupState";
+import { requestDismissExtensionReleaseNotice ,
+  setExtensionReleaseNotice,
+} from "@domain/actions/popup";
 import { lastValueFrom, of } from "rxjs";
 import { toArray } from "rxjs/operators";
 

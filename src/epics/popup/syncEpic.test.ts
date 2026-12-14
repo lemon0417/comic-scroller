@@ -1,8 +1,7 @@
-import { requestPopupData } from "@domain/actions/popup";
-import {
-  hydratePopupFeed,
+import {   hydratePopupFeed,
+requestPopupData ,
   setPopupNotice,
-} from "@domain/reducers/popupState";
+} from "@domain/actions/popup";
 import { Subject } from "rxjs";
 
 import popupSyncEpic from "./syncEpic";

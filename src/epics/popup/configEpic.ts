@@ -1,5 +1,6 @@
 import {
   POPUP_UPDATE_LIMIT,
+  type PopupAction,
   type PopupDataView,
   REQUEST_EXPORT_CONFIG,
   REQUEST_IMPORT_CONFIG,
@@ -9,17 +10,17 @@ import {
   REQUEST_SYNC_LIBRARY_NOW,
 } from "@domain/actions/popup";
 import {
-  getPopupUpdateCount,
-  type LibrarySyncStatus,
-  type PopupFeedSnapshot,
-} from "@domain/library";
-import {
   hydratePopupFeed,
   setExportConfig,
   setExtensionReleaseNotice,
   setLibrarySyncStatus,
   setPopupNotice,
-} from "@domain/reducers/popupState";
+} from "@domain/actions/popup";
+import {
+  getPopupUpdateCount,
+  type LibrarySyncStatus,
+  type PopupFeedSnapshot,
+} from "@domain/library";
 import { getExtensionReleaseNotice } from "@infra/services/extensionRelease";
 import {
   exportLibraryArchive,
@@ -32,30 +33,24 @@ import {
   syncLibraryNow,
 } from "@infra/services/library/popup";
 import { ofType } from "redux-observable";
-import { from, type Observable, of } from "rxjs";
+import { from, of } from "rxjs";
 import { catchError, mergeMap } from "rxjs/operators";
 
 import type { PopupEpic } from "../types";
 
-type PopupConfigAction = {
-  type:
-    | typeof REQUEST_POPUP_DATA
-    | typeof REQUEST_IMPORT_CONFIG
-    | typeof REQUEST_RESET_CONFIG
-    | typeof REQUEST_EXPORT_CONFIG
-    | typeof REQUEST_SET_LIBRARY_SYNC_ENABLED
-    | typeof REQUEST_SYNC_LIBRARY_NOW;
-  payload?: unknown;
-};
+type PopupConfigActionType =
+  | typeof REQUEST_POPUP_DATA
+  | typeof REQUEST_IMPORT_CONFIG
+  | typeof REQUEST_RESET_CONFIG
+  | typeof REQUEST_EXPORT_CONFIG
+  | typeof REQUEST_SET_LIBRARY_SYNC_ENABLED
+  | typeof REQUEST_SYNC_LIBRARY_NOW;
 
-function resolvePopupView(action: PopupConfigAction): PopupDataView | undefined {
+function resolvePopupView(action: PopupAction): PopupDataView | undefined {
   if (action.type !== REQUEST_POPUP_DATA) {
     return undefined;
   }
-  if (!action.payload || typeof action.payload !== "object") {
-    return undefined;
-  }
-  const view = (action.payload as { view?: PopupDataView }).view;
+  const view = action.payload?.view;
   return view === "popup" || view === "manage" ? view : undefined;
 }
 
@@ -65,7 +60,7 @@ function updateBadge(feed: PopupFeedSnapshot | undefined) {
 }
 
 function getPopupConfigErrorMessage(
-  actionType: PopupConfigAction["type"],
+  actionType: PopupConfigActionType,
   error?: unknown,
 ) {
   if (actionType === REQUEST_IMPORT_CONFIG) {
@@ -133,7 +128,9 @@ function reloadAfterSync(
 function createLoadedActions(
   input: {
     feed: PopupFeedSnapshot;
-    extensionReleaseNotice: Awaited<ReturnType<typeof getExtensionReleaseNotice>> | null;
+    extensionReleaseNotice: Awaited<
+      ReturnType<typeof getExtensionReleaseNotice>
+    > | null;
     librarySyncStatus: LibrarySyncStatus;
   },
   source: "load" | "import" | "reset",
@@ -146,7 +143,7 @@ function createLoadedActions(
 }
 
 const popupConfigEpic: PopupEpic = (action$) =>
-  (action$ as Observable<PopupConfigAction>).pipe(
+  action$.pipe(
     ofType(
       REQUEST_POPUP_DATA,
       REQUEST_IMPORT_CONFIG,
@@ -199,11 +196,7 @@ const popupConfigEpic: PopupEpic = (action$) =>
       }
 
       if (action.type === REQUEST_SET_LIBRARY_SYNC_ENABLED) {
-        const enabled = Boolean(
-          action.payload &&
-            typeof action.payload === "object" &&
-            (action.payload as { enabled?: boolean }).enabled,
-        );
+        const enabled = action.payload.enabled === true;
         return from(setLibrarySyncEnabled(enabled)).pipe(
           mergeMap((status) =>
             from(

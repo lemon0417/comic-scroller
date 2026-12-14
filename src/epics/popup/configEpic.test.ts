@@ -1,4 +1,5 @@
 import {
+  hydratePopupFeed,
   POPUP_UPDATE_LIMIT,
   requestExportConfig,
   requestImportConfig,
@@ -6,14 +7,10 @@ import {
   requestResetConfig,
   requestSetLibrarySyncEnabled,
   requestSyncLibraryNow,
-} from "@domain/actions/popup";
-import {
-  hydratePopupFeed,
   setExportConfig,
   setExtensionReleaseNotice,
   setLibrarySyncStatus,
-  setPopupNotice,
-} from "@domain/reducers/popupState";
+  setPopupNotice} from "@domain/actions/popup";
 import type { ExtensionReleaseNotice } from "@infra/services/extensionRelease";
 import type {
   PopupFeedEntry,

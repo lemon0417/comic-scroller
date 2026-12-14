@@ -1,14 +1,12 @@
 import {
-  requestCleanupUnsubscribedSeries,
-  requestRemoveCard,
-} from "@domain/actions/popup";
-import { createEmptyPopupFeedSnapshot } from "@domain/library";
-
-import popupState, {
   finishLibraryRemoval,
   hydratePopupFeed,
-  setPopupNotice,
-} from "./popupState";
+  requestCleanupUnsubscribedSeries,
+  requestRemoveCard,
+  setPopupNotice} from "@domain/actions/popup";
+import { createEmptyPopupFeedSnapshot } from "@domain/library";
+
+import popupState from "./popupState";
 
 describe("library removal state", () => {
   it.each([

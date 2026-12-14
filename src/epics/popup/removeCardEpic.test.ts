@@ -1,13 +1,10 @@
 import {
-  requestCleanupUnsubscribedSeries,
-  requestRemoveCard,
-} from "@domain/actions/popup";
-import {
   finishLibraryRemoval,
   hydratePopupFeed,
+  requestCleanupUnsubscribedSeries,
+  requestRemoveCard,
   setLibrarySyncStatus,
-  setPopupNotice,
-} from "@domain/reducers/popupState";
+  setPopupNotice} from "@domain/actions/popup";
 import type { PopupFeedSnapshot } from "@infra/services/library/models";
 import { lastValueFrom, of } from "rxjs";
 import { toArray } from "rxjs/operators";

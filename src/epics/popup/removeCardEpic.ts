@@ -4,17 +4,16 @@ import {
   REQUEST_REMOVE_CARD,
 } from "@domain/actions/popup";
 import {
-  buildSeriesKey,
-  createEmptyLibrarySyncStatus,
-  getPopupUpdateCount,
-  type SiteKey,
-} from "@domain/library";
-import {
   finishLibraryRemoval,
   hydratePopupFeed,
   setLibrarySyncStatus,
   setPopupNotice,
-} from "@domain/reducers/popupState";
+} from "@domain/actions/popup";
+import {
+  buildSeriesKey,
+  createEmptyLibrarySyncStatus,
+  getPopupUpdateCount,
+} from "@domain/library";
 import {
   cleanupUnsubscribedSeries,
   dismissSeriesUpdate,
@@ -24,23 +23,16 @@ import {
   unsubscribeSeriesByKey,
 } from "@infra/services/library/popup";
 import { ofType } from "redux-observable";
-import { defer, from, type Observable } from "rxjs";
+import { defer, from } from "rxjs";
 import { catchError, exhaustMap, mergeMap } from "rxjs/operators";
 
 import type { PopupEpic } from "../types";
 
-type RemoveCardAction = {
-  type: typeof REQUEST_REMOVE_CARD | typeof REQUEST_CLEANUP_UNSUBSCRIBED_SERIES;
-  payload?: Partial<RemoveCardPayload> & {
-    site?: SiteKey;
-  };
-};
-
-function getRemoveErrorMessage(payload: RemoveCardAction["payload"]) {
-  if (payload?.category === "history") {
+function getRemoveErrorMessage(payload: RemoveCardPayload) {
+  if (payload.category === "history") {
     return "移除閱讀紀錄失敗，請稍後再試。";
   }
-  if (payload?.category === "subscribe") {
+  if (payload.category === "subscribe") {
     return payload.clearSeriesData
       ? "清除作品資料失敗，請稍後再試。"
       : "取消追蹤失敗，請稍後再試。";
@@ -49,12 +41,14 @@ function getRemoveErrorMessage(payload: RemoveCardAction["payload"]) {
 }
 
 const removeCardEpic: PopupEpic = (action$, state$) =>
-  (action$ as Observable<RemoveCardAction>).pipe(
+  action$.pipe(
     ofType(REQUEST_REMOVE_CARD, REQUEST_CLEANUP_UNSUBSCRIBED_SERIES),
     exhaustMap((action) => {
-      const isCleanup = action.type === REQUEST_CLEANUP_UNSUBSCRIBED_SERIES;
+      const payload =
+        action.type === REQUEST_REMOVE_CARD ? action.payload : null;
+      const isCleanup = payload === null;
       const { category, comicsID, chapterID, clearSeriesData, site } =
-        action.payload || {};
+        payload ?? {};
 
       if (!isCleanup && (!category || !comicsID || !site)) {
         return [finishLibraryRemoval()];
@@ -108,7 +102,7 @@ const removeCardEpic: PopupEpic = (action$, state$) =>
             setPopupNotice(
               isCleanup
                 ? "清理未追蹤作品失敗，請稍後再試。"
-                : getRemoveErrorMessage(action.payload),
+                : getRemoveErrorMessage(payload),
             ),
           ]),
         ),
