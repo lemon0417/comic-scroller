@@ -33,6 +33,9 @@
   - reader / popup / background 必須使用各自的 scene facade
   - `src/domain/**` 不得匯入 `@infra/**`；`src/sites/**` 不得匯入 `@epics/**`；background 不得匯入 `@sites/<site>/*`
   - 多個 override 命中同一檔案時規則選項會被取代而非合併，因此每個 scope 都透過 `restrictImports()` 重述 base 限制
+- CSP guard：`no-eval`、`no-new-func`、`no-implied-eval` 設為 `error`，禁止動態執行字串程式碼。
+- Service worker guard：background 入口（`src/background.ts`、`src/infra/services/background.ts`）以 `no-restricted-globals` 禁用 `window` / `document` / `localStorage` / `sessionStorage`。
+- 不另外導入 ast-grep：結構化檢查優先以 oxlint 內建規則表達；語意層規則（如 `chrome.storage.local` 不承載 library 資料）靠 review 與測試把關。
 
 ## Extension
 - Manifest：MV3

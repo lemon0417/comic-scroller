@@ -98,6 +98,7 @@ export default defineConfig({
     "no-empty-character-class": "error",
     "no-empty-pattern": "error",
     "no-empty-static-block": "error",
+    "no-eval": "error",
     "no-ex-assign": "error",
     "no-extra-boolean-cast": "error",
     "no-fallthrough": "error",
@@ -106,8 +107,10 @@ export default defineConfig({
     "no-import-assign": "error",
     "no-invalid-regexp": "error",
     "no-irregular-whitespace": "error",
+    "no-implied-eval": "error",
     "no-loss-of-precision": "error",
     "no-misleading-character-class": "error",
+    "no-new-func": "error",
     "no-new-native-nonconstructor": "error",
     "no-nonoctal-decimal-escape": "error",
     "no-obj-calls": "error",
@@ -381,27 +384,39 @@ export default defineConfig({
     {
       files: ["src/background.ts", "src/infra/services/background.ts"],
       excludeFiles: testFileGlobs,
-      rules: restrictImports({
-        paths: [
-          {
-            name: "@infra/services/library/reader",
-            message:
-              "Background code must use `@infra/services/library/background` instead of the reader facade.",
-          },
-          {
-            name: "@infra/services/library/popup",
-            message:
-              "Background code must use `@infra/services/library/background` instead of the popup facade.",
-          },
+      rules: {
+        // MV3 service worker has no DOM or Web Storage.
+        "no-restricted-globals": [
+          "error",
+          ...["window", "document", "localStorage", "sessionStorage"].map(
+            (name) => ({
+              name,
+              message: `\`${name}\` is unavailable in the MV3 service worker. Use \`self\` / \`chrome.storage\` / IndexedDB instead.`,
+            }),
+          ),
         ],
-        patterns: [
-          {
-            group: ["@sites/*/**"],
-            message:
-              "Background code must reach sites through `@sites/registry` / `@sites/readerRoute`; put site-specific matching in the adapter.",
-          },
-        ],
-      }),
+        ...restrictImports({
+          paths: [
+            {
+              name: "@infra/services/library/reader",
+              message:
+                "Background code must use `@infra/services/library/background` instead of the reader facade.",
+            },
+            {
+              name: "@infra/services/library/popup",
+              message:
+                "Background code must use `@infra/services/library/background` instead of the popup facade.",
+            },
+          ],
+          patterns: [
+            {
+              group: ["@sites/*/**"],
+              message:
+                "Background code must reach sites through `@sites/registry` / `@sites/readerRoute`; put site-specific matching in the adapter.",
+            },
+          ],
+        }),
+      },
     },
     {
       files: testFileGlobs,
