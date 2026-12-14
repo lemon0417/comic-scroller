@@ -1,9 +1,8 @@
 import {
   fetchImgList,
   NAVIGATE_CHAPTER,
-  updateRead,
-} from "@domain/actions/reader";
-import { resetImg, updateChapterLatestIndex } from "@domain/reducers/comics";
+  resetImg,
+  updateChapterLatestIndex,  updateRead} from "@domain/actions/reader";
 import { ofType } from "redux-observable";
 import { mergeMap } from "rxjs/operators";
 

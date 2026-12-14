@@ -1,26 +1,17 @@
+import type { ReaderAction } from "@domain/actions/reader";
 import {
+  clearPendingChapterGate,
+  concatImageList,
   FETCH_CHAPTER,
   FETCH_IMAGE_SRC,
   FETCH_IMG_LIST,
   fetchImgList,
   fetchImgSrc,
-  UPDATE_READ,
-} from "@domain/actions/reader";
-import {
-  buildSeriesKey,
-  type SiteKey,
-  uniqueStrings,
-} from "@domain/library";
-import type { RootState } from "@domain/reducers";
-import {
-  clearPendingChapterGate,
-  type ComicsChapterRecord,
-  type ComicsImageSource,
-  concatImageList,
   loadImgSrc,
   receivePendingChapterGate,
   setChapterLoadFailed,
   startPendingChapterGate,
+  UPDATE_READ,
   updateCanPreloadPreviousChapter,
   updateChapterLatestIndex,
   updateChapterList,
@@ -30,7 +21,16 @@ import {
   updateReadChapters,
   updateSiteInfo,
   updateSubscribe,
-  updateTitle,
+  updateTitle} from "@domain/actions/reader";
+import {
+  buildSeriesKey,
+  type SiteKey,
+  uniqueStrings,
+} from "@domain/library";
+import type { RootState } from "@domain/reducers";
+import {
+  type ComicsChapterRecord,
+  type ComicsImageSource,
 } from "@domain/reducers/comics";
 import {
   applyReaderSeriesState,
@@ -55,20 +55,7 @@ import {
   switchMap,
 } from "rxjs/operators";
 
-import type { AppEpic, EpicAction } from "../types";
-
-type ReaderChapterAction = {
-  chapter: string;
-};
-
-type ReaderIndexAction = {
-  index: number;
-};
-
-type ReaderRangeAction = {
-  begin: number;
-  end: number;
-};
+import type { AppEpic } from "../types";
 
 type ReaderChapterPayload = {
   chapterID: string;
@@ -182,7 +169,7 @@ function toReaderChapterTitles(
   );
 }
 
-function buildInitialChapterActions(payload: ReaderChapterPayload): EpicAction[] {
+function buildInitialChapterActions(payload: ReaderChapterPayload): ReaderAction[] {
   return [
     updateComicsID(payload.seriesID),
     concatImageList(payload.imgList),
@@ -204,7 +191,7 @@ function buildMetadataActions(input: {
     meta.chapterList,
     (item) => item === payload.chapterID,
   );
-  const actions: EpicAction[] = [
+  const actions: ReaderAction[] = [
     updateSiteInfo(site, baseURL, payload.comicUrl),
     updateComicsID(payload.seriesID),
     updateSubscribe(subscribed),
@@ -233,7 +220,7 @@ export function createDirectFetchImgSrcEpic(): AppEpic {
     action$.pipe(
       ofType(FETCH_IMAGE_SRC),
       mergeMap((action) => {
-        const { begin, end } = action as ReaderRangeAction;
+        const { begin, end } = action;
         const { result, entity } = state$.value.comics.imageList;
         return from(getRequestedImageIds({ begin, end, result })).pipe(
           rxFilter(
@@ -256,7 +243,7 @@ export function createFetchImgListEpic(
     action$.pipe(
       ofType(FETCH_IMG_LIST),
       mergeMap((action) => {
-        const { index } = action as ReaderIndexAction;
+        const { index } = action;
         const {
           chapterList,
           imageList,
@@ -319,7 +306,7 @@ export function createFetchImgListEpic(
             }
 
             if (!pendingGate) {
-              const actions: EpicAction[] = [
+              const actions: ReaderAction[] = [
                 concatImageList(payload.imgList),
                 updateCanPreloadPreviousChapter(
                   getCanPreloadPreviousChapter(payload),
@@ -377,7 +364,7 @@ export function createFetchChapterEpic(config: ReaderFlowConfig): AppEpic {
     action$.pipe(
       ofType(FETCH_CHAPTER),
       switchMap((action) => {
-        const { chapter: chapterID } = action as ReaderChapterAction;
+        const { chapter: chapterID } = action;
         const readerGeneration = getReaderGeneration(state$);
         const existingSeriesKey = state$?.value?.comics?.seriesKey;
         return defer(() => config.fetchChapterImages$(chapterID)).pipe(
@@ -479,7 +466,7 @@ export function createUpdateReadEpic(site: SiteKey): AppEpic {
     action$.pipe(
       ofType(UPDATE_READ),
       switchMap((action) => {
-        const { index } = action as ReaderIndexAction;
+        const { index } = action;
         const { comicsID, chapterList } = state$.value.comics;
         if (state$.value.comics.persistenceInvalidated) return EMPTY;
         const readerGeneration = getReaderGeneration(state$);

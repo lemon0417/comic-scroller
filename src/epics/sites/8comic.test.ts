@@ -1,10 +1,9 @@
-import { fetchChapter, fetchImgList } from "@domain/actions/reader";
-import {
-  clearPendingChapterGate,
+import {   clearPendingChapterGate,
+fetchChapter, fetchImgList ,
   setChapterLoadFailed,
   updateChapterLatestIndex,
   updateSiteInfo,
-} from "@domain/reducers/comics";
+} from "@domain/actions/reader";
 import { applyReaderSeriesState } from "@infra/services/library/reader";
 import { EIGHT_COMIC_REQUEST_TIMEOUT_MS } from "@sites/8comic/url";
 import { lastValueFrom, of, Subject } from "rxjs";

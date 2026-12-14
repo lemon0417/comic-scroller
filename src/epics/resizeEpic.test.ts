@@ -1,4 +1,7 @@
-import { updateInnerHeight, updateInnerWidth } from "@domain/reducers/comics";
+import {
+  updateInnerHeight,
+  updateInnerWidth,
+} from "@domain/actions/reader";
 import { NEVER } from "rxjs";
 
 import resizeEpic from "./resizeEpic";

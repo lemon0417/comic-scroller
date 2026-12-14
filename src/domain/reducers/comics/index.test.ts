@@ -1,23 +1,17 @@
 import {
-  fetchChapter,
-  finishReaderSubscription,
-  imageLoadFailed,
-  requestUnsubscribeSeries,
-  retryImage,
-  updateRead,
-  updateVisibleImageRange,
-} from "@domain/actions/reader";
-
-import comics, {
   adjustReaderImageScale,
   appendPendingChapterGate,
   clearLeadingEvictionRestore,
   concatImageList,
   evictLeadingImageChapters,
-  MAX_IMAGE_AUTO_RETRY_COUNT,
+  fetchChapter,
+  finishReaderSubscription,
+  imageLoadFailed,
   receivePendingChapterGate,
+  requestUnsubscribeSeries,
   resetImg,
   resetReaderImageScale,
+  retryImage,
   setChapterLoadFailed,
   setReaderZoomTarget,
   syncReaderSeriesState,
@@ -29,8 +23,12 @@ import comics, {
   updateImgType,
   updateInnerHeight,
   updateInnerWidth,
+  updateRead,
   updateSiteInfo,
-} from "./comics";
+  updateVisibleImageRange,
+} from "@domain/actions/reader";
+
+import comics, { MAX_IMAGE_AUTO_RETRY_COUNT } from ".";
 
 describe("comics reducer", () => {
   it("keeps the actual series URL across chapters and clears it when the series or site changes", () => {
@@ -69,7 +67,9 @@ describe("comics reducer", () => {
     expect(comics(pending, requestUnsubscribeSeries("dm5:m123", true))).toBe(
       pending,
     );
-    expect(comics(pending, finishReaderSubscription("8comic:123"))).toBe(pending);
+    expect(comics(pending, finishReaderSubscription("8comic:123"))).toBe(
+      pending,
+    );
     const failed = comics(
       pending,
       finishReaderSubscription("dm5:m123", "失敗", true),

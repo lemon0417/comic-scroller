@@ -1,12 +1,9 @@
 import {
+  clearPendingChapterGate,
+  concatImageList,
   fetchChapter,
   fetchImgList,
   fetchImgSrc,
-  updateRead,
-} from "@domain/actions/reader";
-import comicsReducer, {
-  clearPendingChapterGate,
-  concatImageList,
   receivePendingChapterGate,
   setChapterLoadFailed,
   startPendingChapterGate,
@@ -14,8 +11,9 @@ import comicsReducer, {
   updateChapterLatestIndex,
   updateChapterList,
   updateChapterNowIndex,
-  updateSiteInfo,
-} from "@domain/reducers/comics";
+  updateRead,
+  updateSiteInfo} from "@domain/actions/reader";
+import comicsReducer from "@domain/reducers/comics";
 import {
   applyReaderSeriesState,
   applyReadProgress,

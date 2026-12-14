@@ -6,11 +6,13 @@ import {
   retryImage,
 } from "@domain/actions/reader";
 import {
+  updateImgType,
+} from "@domain/actions/reader";
+import {
   type ComicsImageRecord,
   type ComicsImageType,
   type ComicsState,
   getReaderImageScaleForImage,
-  updateImgType,
 } from "@domain/reducers/comics";
 import { getImageRenderMetrics } from "@domain/utils/readerLayout";
 import { devLog } from "@utils/devLog";

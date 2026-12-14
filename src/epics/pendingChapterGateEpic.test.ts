@@ -4,7 +4,7 @@ import pendingChapterGateEpic from "./pendingChapterGateEpic";
 
 describe("pendingChapterGateEpic", () => {
   it("appends a queued chapter after the blocking chapter becomes ready", (done) => {
-    const { appendPendingChapterGate, updateImgType } = require("@domain/reducers/comics");
+    const { appendPendingChapterGate, updateImgType } = require("@domain/actions/reader");
     const actions: any[] = [];
     const state$ = {
       value: {
@@ -36,7 +36,7 @@ describe("pendingChapterGateEpic", () => {
   });
 
   it("ignores updates when there is no queued chapter gate", (done) => {
-    const { updateImgType } = require("@domain/reducers/comics");
+    const { updateImgType } = require("@domain/actions/reader");
     const actions: any[] = [];
     const state$ = {
       value: {
@@ -63,7 +63,7 @@ describe("pendingChapterGateEpic", () => {
 
   it("checks the gate after terminal image failures update chapter readiness", (done) => {
     const { imageLoadFailed } = require("@domain/actions/reader");
-    const { appendPendingChapterGate } = require("@domain/reducers/comics");
+    const { appendPendingChapterGate } = require("@domain/actions/reader");
     const actions: any[] = [];
     const state$ = {
       value: {

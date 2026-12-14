@@ -1,11 +1,11 @@
-import { updateRead } from "@domain/actions/reader";
-import comics, {
-  updateChapterList,
+import {   updateChapterList,
   updateChapterNowIndex,
   updateChapters,
+updateRead ,
   updateSiteInfo,
   updateTitle,
-} from "@domain/reducers/comics";
+} from "@domain/actions/reader";
+import comics from "@domain/reducers/comics";
 import { of } from "rxjs";
 
 import readerLocationEpic from "./readerLocationEpic";

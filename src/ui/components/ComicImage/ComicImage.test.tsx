@@ -7,7 +7,9 @@ jest.mock("react-redux", () => ({
   connect: () => (Component: unknown) => Component,
 }));
 
-import ComicImage, { IMAGE_LOAD_TIMEOUT_MS } from ".";
+import ComicImage, {
+  IMAGE_LOAD_TIMEOUT_MS,
+} from ".";
 
 type ComicImageTestProps = {
   autoRetryCount: number;

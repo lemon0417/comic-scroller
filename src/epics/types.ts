@@ -1,3 +1,4 @@
+import type { ReaderAction } from "@domain/actions/reader";
 import type { RootState } from "@domain/reducers";
 import type { PopupRootState } from "@domain/reducers/popup";
 export type { PopupRootState } from "@domain/reducers/popup";
@@ -12,11 +13,11 @@ type StateStream<State> = {
   value: State;
 };
 
-type BaseEpic<State> = (
-  action$: Observable<EpicAction>,
+type BaseEpic<State, Action> = (
+  action$: Observable<Action>,
   state$: StateStream<State>,
-) => Observable<EpicAction>;
+) => Observable<Action>;
 
-export type AppEpic = BaseEpic<RootState>;
+export type AppEpic = BaseEpic<RootState, ReaderAction>;
 
-export type PopupEpic = BaseEpic<PopupRootState>;
+export type PopupEpic = BaseEpic<PopupRootState, EpicAction>;

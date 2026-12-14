@@ -2,9 +2,10 @@ import Button, { ButtonLink } from "@components/Button";
 import ConnectedComicImage from "@components/ComicImage";
 import Loading from "@components/Loading";
 import ReaderStateCard from "@components/ReaderStateCard";
-import { fetchChapter, updateVisibleImageRange } from "@domain/actions/reader";
+import {   clearLeadingEvictionRestore,
+fetchChapter, updateVisibleImageRange ,
+} from "@domain/actions/reader";
 import {
-  clearLeadingEvictionRestore,
   type ComicsState,
   getReaderImageScaleForImage,
 } from "@domain/reducers/comics";

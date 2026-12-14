@@ -4,19 +4,17 @@ import UnsubscribeSeriesDialog from "@components/UnsubscribeSeriesDialog";
 import ChapterList from "@containers/ChapterList";
 import ImageContainer from "@containers/ImageContainer";
 import {
+  adjustReaderImageScale,
   clearReaderSubscriptionNotice,
   fetchChapter,
   navigateChapter,
   requestUnsubscribeSeries,
-  toggleSubscribe,
-} from "@domain/actions/reader";
+  resetReaderImageScale,
+  setReaderZoomTarget,  toggleSubscribe} from "@domain/actions/reader";
 import {
-  adjustReaderImageScale,
   type ComicsState,
   getReaderZoomScaleForTarget,
   type ReaderZoomTarget,
-  resetReaderImageScale,
-  setReaderZoomTarget,
 } from "@domain/reducers/comics";
 import {
   getReaderHeaderHeight,

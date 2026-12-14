@@ -1,5 +1,5 @@
+import type { ReaderAction } from "@domain/actions/reader";
 import { getDebugLogger } from "@domain/store/debugLogger";
-import type { EpicAction } from "@epics/types";
 import {
   configureStore as configureToolkitStore,
   Tuple,
@@ -21,8 +21,8 @@ export default function configureStore({
   initialState,
 }: ConfigureStoreOptions) {
   const epicMiddleware = createEpicMiddleware<
-    EpicAction,
-    EpicAction,
+    ReaderAction,
+    ReaderAction,
     RootState
   >();
   const logger = getDebugLogger();

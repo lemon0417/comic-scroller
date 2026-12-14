@@ -1,12 +1,12 @@
+import type { ReaderAction } from "@domain/actions/reader";
 import {
   fetchImgList,
   invalidateReaderPersistence,
-} from "@domain/actions/reader";
+  syncReaderSeriesState,
+  updateSubscribe} from "@domain/actions/reader";
 import type { RootState } from "@domain/reducers";
 import {
   projectReaderSeriesState,
-  syncReaderSeriesState,
-  updateSubscribe,
 } from "@domain/reducers/comics";
 import {
   getReaderSeriesState,
@@ -19,7 +19,7 @@ import { concat, defer, EMPTY, from, of } from "rxjs";
 import { catchError, filter, map, switchMap } from "rxjs/operators";
 
 import { observeLibrarySignals } from "./librarySignal";
-import type { AppEpic, EpicAction } from "./types";
+import type { AppEpic } from "./types";
 
 type ReaderLibrarySignal = Parameters<
   Parameters<typeof subscribeToLibrarySignal>[0]
@@ -59,7 +59,7 @@ function closeMissingSeries(subscriptionPending: boolean) {
 function getLiveChapterPreloadActions(
   comics: RootState["comics"],
   projectedComics: RootState["comics"],
-): EpicAction[] {
+): ReaderAction[] {
   if (
     comics.pendingChapterGate ||
     !comics.canPreloadPreviousChapter ||
@@ -161,7 +161,7 @@ const readerSyncEpic: AppEpic = (_action$, state$) => {
           return from([
             syncReaderSeriesState(readerSeries),
             ...getLiveChapterPreloadActions(comics, projectedComics),
-          ] as EpicAction[]);
+          ] as ReaderAction[]);
         }),
         catchError((error: unknown) => {
           devLog("reader:library-sync-failed", error);

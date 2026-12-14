@@ -2,8 +2,7 @@ import {
   finishReaderSubscription,
   REQUEST_UNSUBSCRIBE_SERIES,
   TOGGLE_SUBSCRIBE,
-} from "@domain/actions/reader";
-import { updateSubscribe } from "@domain/reducers/comics";
+  updateSubscribe} from "@domain/actions/reader";
 import {
   getReaderSeriesSyncState,
   pushLibrarySyncIfEnabled,

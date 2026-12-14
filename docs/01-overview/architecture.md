@@ -112,6 +112,11 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
 ## 模組位置
 - Domain contracts：`src/domain/library/`、`src/domain/extensionRelease.ts`
 - Actions：`src/domain/actions/`
+  - reader 的 action type 常數與 creator 全部集中在 `src/domain/actions/reader.ts`，creator 以 `as const` 保留 literal `type`，並匯出 `ReaderAction` discriminated union
+  - reader reducer 只在 store 邊界接受 `UnknownAction` 並收斂成 `ReaderAction`；`AppEpic` 以 `Observable<ReaderAction>` 宣告，epic 內以 `ofType()` 收窄，不得再用 `action as XxxAction` 手動轉型
+- Reader reducer：`src/domain/reducers/comics/`
+  - `index.ts` 只保留 initial state 與 `switch` 分派；`types.ts` 放 state / record 型別
+  - `chapters.ts`（章節列表投影）、`imageList.ts`（圖片窗口與 ready / pending gate）、`eviction.ts`（頭部章節回收）、`zoom.ts`（縮放與可視範圍）皆為純函式
 - Reducers：`src/domain/reducers/`
 - Epics：`src/epics/`、`src/epics/sites/`、`src/epics/popup/`
 - Sites：`src/sites/`（`registry.ts`、`*/adapter.ts`、`*/meta.ts`、站點純 parser/resolver）

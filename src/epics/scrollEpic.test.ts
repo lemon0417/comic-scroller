@@ -16,15 +16,13 @@ function setup() {
     READER_CHAPTER_STABILIZE_MS,
   } = require("./scrollEpic");
   const {
+    evictLeadingImageChapters,
     fetchImgList,
     fetchImgSrc,
+    updateChapterLatestIndex,
     updateRead,
     updateVisibleImageRange,
   } = require("@domain/actions/reader");
-  const {
-    evictLeadingImageChapters,
-    updateChapterLatestIndex,
-  } = require("@domain/reducers/comics");
 
   return {
     READER_CHAPTER_STABILIZE_MS,

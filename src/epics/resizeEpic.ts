@@ -1,4 +1,7 @@
-import { updateInnerHeight, updateInnerWidth } from "@domain/reducers/comics";
+import {
+  updateInnerHeight,
+  updateInnerWidth,
+} from "@domain/actions/reader";
 import { asyncScheduler, fromEvent } from "rxjs";
 import { mergeMap, startWith, throttleTime } from "rxjs/operators";
 

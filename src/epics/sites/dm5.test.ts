@@ -2,13 +2,11 @@ import {
   fetchChapter,
   fetchImgSrc,
   imageLoadFailed,
-} from "@domain/actions/reader";
-import comicsReducer, {
   loadImgSrc,
   setChapterLoadFailed,
   updateCanPreloadPreviousChapter,
-  updateSiteInfo,
-} from "@domain/reducers/comics";
+  updateSiteInfo} from "@domain/actions/reader";
+import comicsReducer from "@domain/reducers/comics";
 import {
   applyReaderSeriesState,
   getSeriesCover,

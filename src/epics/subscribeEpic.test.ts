@@ -2,8 +2,7 @@ import {
   finishReaderSubscription,
   requestUnsubscribeSeries,
   toggleSubscribe,
-} from "@domain/actions/reader";
-import { updateSubscribe } from "@domain/reducers/comics";
+  updateSubscribe} from "@domain/actions/reader";
 import { lastValueFrom, of, Subject } from "rxjs";
 import { toArray } from "rxjs/operators";
 

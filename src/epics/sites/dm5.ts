@@ -1,6 +1,7 @@
-import { FETCH_IMAGE_SRC, imageLoadFailed } from "@domain/actions/reader";
+import { FETCH_IMAGE_SRC, imageLoadFailed ,
+  loadImgSrc,
+} from "@domain/actions/reader";
 import { buildSeriesKey } from "@domain/library";
-import { loadImgSrc } from "@domain/reducers/comics";
 import { getSeriesCover } from "@infra/services/library/reader";
 import {
   parseDm5ChapterPage,
@@ -26,11 +27,6 @@ import {
   createUpdateReadEpic,
   getRequestedImageIds,
 } from "./readerFlow";
-
-type ReaderRangeAction = {
-  begin: number;
-  end: number;
-};
 
 const baseURL = "https://www.dm5.com";
 export const DM5_CHAPTER_REQUEST_TIMEOUT_MS = 10000;
@@ -105,7 +101,7 @@ export const fetchImgSrcEpic: AppEpic = (action$, state$) =>
   action$.pipe(
     ofType(FETCH_IMAGE_SRC),
     mergeMap((action) => {
-      const { begin, end } = action as ReaderRangeAction;
+      const { begin, end } = action;
       const { result, entity } = state$.value.comics.imageList;
       return from(getRequestedImageIds({ begin, end, result })).pipe(
         rxFilter((item: number) => {

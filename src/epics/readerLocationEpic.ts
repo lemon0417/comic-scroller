@@ -1,5 +1,6 @@
-import { UPDATE_READ } from "@domain/actions/reader";
-import { UPDATE_CHAPTER_NOW_INDEX } from "@domain/reducers/comics";
+import {   UPDATE_CHAPTER_NOW_INDEX,
+UPDATE_READ ,
+} from "@domain/actions/reader";
 import { ofType } from "redux-observable";
 import { EMPTY } from "rxjs";
 import { mergeMap } from "rxjs/operators";

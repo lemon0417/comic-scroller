@@ -1,11 +1,10 @@
+import type { ReaderAction } from "@domain/actions/reader";
 import {
-  fetchImgList,
+  evictLeadingImageChapters,  fetchImgList,
   fetchImgSrc,
   UPDATE_VISIBLE_IMAGE_RANGE,
-  updateRead,
-} from "@domain/actions/reader";
+  updateRead} from "@domain/actions/reader";
 import type { RootState } from "@domain/reducers";
-import { evictLeadingImageChapters } from "@domain/reducers/comics";
 import findIndex from "lodash/findIndex";
 import { ofType } from "redux-observable";
 import { merge, type Observable, timer } from "rxjs";
@@ -101,7 +100,7 @@ function buildVisibleRangeContext(input: {
 }
 
 export default function scrollEpic(
-  action$: Observable<{ type: string }>,
+  action$: Observable<ReaderAction>,
   state$: { value: RootState },
 ) {
   let committedChapterIndex: number | null = null;
@@ -123,7 +122,7 @@ export default function scrollEpic(
 
       const fetchBegin = begin - 6;
       const fetchEnd = end + 6;
-      const result$: Array<{ type: string }> = [
+      const result$: ReaderAction[] = [
         fetchImgSrc(fetchBegin, fetchEnd),
       ];
 
@@ -170,7 +169,7 @@ export default function scrollEpic(
             return [];
           }
 
-          const nextActions: Array<{ type: string }> = [];
+          const nextActions: ReaderAction[] = [];
           if (context.topVisibleChapterIndex !== committedChapterIndex) {
             committedChapterIndex = context.topVisibleChapterIndex;
             nextActions.push(updateRead(context.topVisibleChapterIndex));

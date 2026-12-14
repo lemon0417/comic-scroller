@@ -1,8 +1,7 @@
 import {
   fetchImgList,
   invalidateReaderPersistence,
-} from "@domain/actions/reader";
-import { updateSubscribe } from "@domain/reducers/comics";
+  updateSubscribe} from "@domain/actions/reader";
 import { Subject } from "rxjs";
 
 import readerSyncEpic from "./readerSyncEpic";

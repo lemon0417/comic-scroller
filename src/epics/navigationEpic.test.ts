@@ -1,9 +1,8 @@
 import {
   fetchImgList,
   navigateChapter,
-  updateRead,
-} from "@domain/actions/reader";
-import { resetImg, updateChapterLatestIndex } from "@domain/reducers/comics";
+  resetImg,
+  updateChapterLatestIndex,  updateRead} from "@domain/actions/reader";
 import { of } from "rxjs";
 
 import navigationEpic from "./navigationEpic";

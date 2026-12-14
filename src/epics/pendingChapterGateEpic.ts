@@ -1,8 +1,7 @@
-import { IMAGE_LOAD_FAILED } from "@domain/actions/reader";
-import {
-  appendPendingChapterGate,
+import {   appendPendingChapterGate,
+IMAGE_LOAD_FAILED ,
   UPDATE_IMAGE_TYPE,
-} from "@domain/reducers/comics";
+} from "@domain/actions/reader";
 import { ofType } from "redux-observable";
 import { EMPTY, of } from "rxjs";
 import { mergeMap } from "rxjs/operators";

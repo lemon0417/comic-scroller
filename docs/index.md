@@ -31,7 +31,7 @@
 
 ## 任務入口
 - Reader UI / 閱讀控制：`docs/01-overview/architecture.md`、`src/ui/containers/App/`、`src/ui/containers/ImageContainer/`
-- Reader state / scroll / preload：`docs/01-overview/architecture.md`、`src/domain/reducers/comics.ts`、`src/epics/scrollEpic.ts`、`src/epics/sites/readerFlow.ts`
+- Reader state / scroll / preload：`docs/01-overview/architecture.md`、`src/domain/reducers/comics/`（`index.ts` 分派；`chapters` / `imageList` / `eviction` / `zoom` 為純函式模組）、`src/domain/actions/reader.ts`、`src/epics/scrollEpic.ts`、`src/epics/sites/readerFlow.ts`
 - Popup / Manage：`docs/03-features/manage.md`、`src/ui/containers/PopupApp/`、`src/ui/containers/ManageApp/`、`src/epics/popup/`
 - Library repository：`docs/03-features/library.md`、`src/infra/services/library/`
 - Background / release notice：`docs/03-ops/background-check.md`、`src/infra/services/background.ts`、`src/infra/services/extensionRelease.ts`

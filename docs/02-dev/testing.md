@@ -17,7 +17,7 @@
 
 ## 任務對應測試
 - Reader UI / header / zoom：`src/ui/containers/App/index.test.tsx`、`src/ui/containers/ImageContainer/index.test.tsx`
-- Reader state / scroll / preload / library signal：`src/domain/reducers/comics.test.ts`、`src/epics/scrollEpic.test.ts`、`src/epics/readerSyncEpic.test.ts`、`src/epics/sites/readerFlow.test.ts`
+- Reader state / scroll / preload / library signal：`src/domain/reducers/comics/index.test.ts`、`src/epics/scrollEpic.test.ts`、`src/epics/readerSyncEpic.test.ts`、`src/epics/sites/readerFlow.test.ts`
 - Popup / Manage：`src/epics/popup/*.test.ts`、`src/ui/containers/PopupApp/index.test.tsx`、`src/ui/containers/ManageApp/index.test.tsx`
 - Library repository：`src/infra/services/library/*.test.ts`
 - Background：`src/infra/services/background.test.ts`、`src/infra/services/extensionRelease.test.ts`
