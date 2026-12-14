@@ -336,9 +336,7 @@ describe("ManageApp", () => {
       />,
     );
 
-    expect(
-      screen.getByText("Comics Scroller 4.2.0 已發布"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Comic Scroller 4.2.0 已發布")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "稍後提醒" }));
 

@@ -17,7 +17,7 @@ exports[`Loading snapshot 1`] = `
       />
     </svg>
     <p
-      class="text-sm font-medium text-comic-ink/50"
+      class="text-sm font-medium text-comic-muted"
     >
       載入中...
     </p>

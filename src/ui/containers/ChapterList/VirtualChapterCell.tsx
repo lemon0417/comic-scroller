@@ -53,6 +53,8 @@ export function VirtualChapterCell({
 
   const chapter = chapters[chapterID];
   const title = chapter?.title || chapterID;
+  const isCurrent = chapterID === currentChapterID;
+  const isRead = readSet.has(chapterID);
 
   return (
     <div
@@ -67,14 +69,16 @@ export function VirtualChapterCell({
     >
       <button
         type="button"
-        className={getChapterClass(
-          chapterID === currentChapterID,
-          readSet.has(chapterID),
-        )}
+        className={getChapterClass(isCurrent, isRead)}
+        aria-current={isCurrent ? "true" : undefined}
+        title={title}
         data-chapter-index={index}
         onClick={onChapterSelect}
       >
         <span className="truncate">{title}</span>
+        {isRead && !isCurrent ? (
+          <span className="sr-only">（已讀）</span>
+        ) : null}
       </button>
     </div>
   );

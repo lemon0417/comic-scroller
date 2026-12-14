@@ -219,6 +219,9 @@
   .ds-empty-desc {
     @apply max-w-[65ch] text-sm leading-6 text-comic-muted;
   }
+  .ds-empty-action {
+    @apply mt-2;
+  }
   .ds-count-badge {
     @apply inline-flex items-center justify-center text-[13px] font-semibold tabular-nums text-comic-accent;
   }
@@ -571,7 +574,7 @@
     @apply flex w-full flex-col items-center justify-center;
   }
   .reader-end-marker {
-    @apply inline-flex h-[72px] items-center justify-center text-[13px] font-medium text-comic-ink-soft;
+    @apply inline-flex h-[72px] items-center justify-center text-[13px] font-medium tracking-[0.3em] text-comic-ink-soft;
   }
   .reader-paywall-card {
     @apply flex w-full max-w-[720px] flex-col items-center justify-center gap-4 px-6 py-8 text-center;

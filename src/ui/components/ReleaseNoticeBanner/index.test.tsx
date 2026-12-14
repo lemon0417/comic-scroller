@@ -34,7 +34,7 @@ describe("ReleaseNoticeBanner", () => {
     );
 
     expect(
-      screen.getByText("Comics Scroller 4.2.0 已發布，請手動更新擴充套件。"),
+      screen.getByText("Comic Scroller 4.2.0 已發布，請手動更新擴充套件。"),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("link", { name: "更新說明" }));
@@ -70,9 +70,7 @@ describe("ReleaseNoticeBanner", () => {
       />,
     );
 
-    expect(
-      screen.getByText("Comics Scroller 4.2.0 已發布"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Comic Scroller 4.2.0 已發布")).toBeInTheDocument();
     expect(
       screen.getByText(
         "目前需手動更新，請前往更新說明或 GitHub Release 重新安裝最新版。",

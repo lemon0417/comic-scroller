@@ -473,6 +473,7 @@ function ImageContainer({
 
   return (
     <List
+      aria-label="漫畫頁面"
       className="reader-canvas popup-scrollbar scrollbar-stable"
       listRef={listRef}
       onRowsRendered={handleRowsRendered}

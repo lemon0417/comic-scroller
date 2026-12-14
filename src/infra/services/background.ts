@@ -31,7 +31,7 @@ const UPDATE_NOTIFICATION_ID = "Comics Scroller Update";
 const BACKGROUND_UPDATE_BATCH_SIZE = 20;
 const BACKGROUND_UPDATE_CONCURRENCY = 4;
 const BACKGROUND_FETCH_TIMEOUT_MS = 15000;
-const RELEASE_AVAILABLE_NOTIFICATION_TITLE = "Comics Scroller 有新版本";
+const RELEASE_AVAILABLE_NOTIFICATION_TITLE = "Comic Scroller 有新版本";
 export const LIBRARY_REFRESH_ALARM_NAME = "comcisScroller";
 export const EXTENSION_RELEASE_ALARM_NAME = "comicScrollerReleaseCheck";
 
@@ -367,7 +367,7 @@ export async function handleExtensionInstalled(
       type: "basic",
       iconUrl: deps.getRuntimeUrl("imgs/comics-128.png"),
       title: UPDATE_NOTIFICATION_ID,
-      message: `Comics Scroller 版本 ${version} 更新`,
+      message: `Comic Scroller 版本 ${version} 更新`,
     });
     return;
   }

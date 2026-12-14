@@ -280,8 +280,8 @@ function ComicImage(props: Props) {
       ) : undefined}
       {!showImage && !isEnd && !isPaywall && !isTerminalError ? (
         <div className="reader-page-loading">
-          <span className="text-sm font-medium text-comic-ink/50">
-            Loading...
+          <span className="text-sm font-medium text-comic-muted">
+            載入中...
           </span>
         </div>
       ) : undefined}
@@ -292,10 +292,10 @@ function ComicImage(props: Props) {
           src={src}
           onLoad={imgLoadHandler}
           onError={imgErrorHandler}
-          alt={String(index ?? "")}
+          alt=""
         />
       ) : undefined}
-      {isEnd ? "本 章 結 束" : undefined}
+      {isEnd ? "本章結束" : undefined}
     </div>
   );
 }

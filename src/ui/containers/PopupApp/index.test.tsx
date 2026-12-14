@@ -237,6 +237,61 @@ describe("PopupApp", () => {
     expect(screen.queryByText("最新更新")).not.toBeInTheDocument();
   });
 
+  it("shows a load failure with retry instead of the empty state", () => {
+    const clearPopupNotice = jest.fn();
+    const requestPopupData = jest.fn();
+
+    render(
+      <TestPopupApp
+        hydrationStatus="ready"
+        update={[]}
+        updateCount={0}
+        updatesTruncated={false}
+        continueReading={null}
+        extensionReleaseNotice={null}
+        notice={{ tone: "error", message: "目前無法讀取書庫。" }}
+        clearPopupNotice={clearPopupNotice}
+        requestDismissExtensionReleaseNotice={jest.fn()}
+        requestPopupData={requestPopupData}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("無法載入書庫");
+    expect(screen.getByText("目前無法讀取書庫。")).toBeInTheDocument();
+    expect(screen.queryByText("尚無更新")).not.toBeInTheDocument();
+    requestPopupData.mockClear();
+
+    fireEvent.click(screen.getByRole("button", { name: "重試" }));
+
+    expect(clearPopupNotice).toHaveBeenCalledTimes(1);
+    expect(requestPopupData).toHaveBeenCalledWith("popup");
+  });
+
+  it("keeps loaded rows and shows a dismissible notice on later errors", () => {
+    const clearPopupNotice = jest.fn();
+
+    render(
+      <TestPopupApp
+        hydrationStatus="ready"
+        update={[createFeedEntry({ title: "Chainsaw Man" })]}
+        updatesTruncated={false}
+        continueReading={null}
+        extensionReleaseNotice={null}
+        notice={{ tone: "error", message: "目前無法略過提醒。" }}
+        clearPopupNotice={clearPopupNotice}
+        requestDismissExtensionReleaseNotice={jest.fn()}
+        requestPopupData={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("目前無法略過提醒。");
+    expect(screen.getByText("Chainsaw Man")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "關閉" }));
+
+    expect(clearPopupNotice).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the extension release notice and can dismiss it", () => {
     const requestDismissExtensionReleaseNotice = jest.fn();
 
@@ -263,7 +318,7 @@ describe("PopupApp", () => {
     );
 
     expect(
-      screen.getByText("Comics Scroller 4.2.0 已發布，請手動更新擴充套件。"),
+      screen.getByText("Comic Scroller 4.2.0 已發布，請手動更新擴充套件。"),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "稍後" }));

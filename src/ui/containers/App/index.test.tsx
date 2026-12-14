@@ -261,6 +261,32 @@ describe("App", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("closes the zoom toolbar on outside pointer down or when opening chapters", () => {
+    render(<TestApp {...subscriptionProps()} readerZoomPercent={100} />);
+
+    const trigger = screen.getByRole("button", { name: "縮放 100%" });
+    const zoomToolbar = () =>
+      screen.queryByRole("toolbar", { name: "圖片縮放工具" });
+
+    fireEvent.click(trigger);
+    fireEvent.pointerDown(
+      screen.getByRole("button", { name: "重設圖片縮放，目前 100%" }),
+    );
+    expect(zoomToolbar()).toBeInTheDocument();
+
+    fireEvent.pointerDown(trigger);
+    expect(zoomToolbar()).toBeInTheDocument();
+
+    fireEvent.pointerDown(screen.getByTestId("image-container"));
+    expect(zoomToolbar()).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(trigger);
+    expect(zoomToolbar()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "開啟章節列表" }));
+    expect(zoomToolbar()).not.toBeInTheDocument();
+  });
+
   it("dispatches reader zoom actions from the header", () => {
     const adjustReaderImageScale = jest.fn();
     const resetReaderImageScale = jest.fn();

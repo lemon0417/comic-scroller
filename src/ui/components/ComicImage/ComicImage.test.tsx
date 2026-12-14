@@ -78,7 +78,7 @@ describe("ComicImage type variant check", () => {
 describe("ComicImage Loading controls", () => {
   it("contain Loading when init", () => {
     const { getByText } = renderComicImage();
-    expect(getByText("Loading...")).toBeInTheDocument();
+    expect(getByText("載入中...")).toBeInTheDocument();
   });
 
   it("state { showImage: true } hidding Loading", () => {
@@ -86,7 +86,7 @@ describe("ComicImage Loading controls", () => {
     const img = container.querySelector("img");
     if (!img) throw new Error("expected img element");
     fireEvent.load(img);
-    expect(queryByText("Loading...")).not.toBeInTheDocument();
+    expect(queryByText("載入中...")).not.toBeInTheDocument();
   });
 
   it("keeps a previously resolved image visible when its row is remounted", () => {
@@ -98,7 +98,7 @@ describe("ComicImage Loading controls", () => {
       naturalHeight: 1600,
     });
 
-    expect(queryByText("Loading...")).not.toBeInTheDocument();
+    expect(queryByText("載入中...")).not.toBeInTheDocument();
     expect(container.querySelector("img")).not.toHaveStyle({ display: "none" });
   });
 
@@ -191,16 +191,16 @@ describe("ComicImage shows End", () => {
 
   it("show End when props { type = end }", () => {
     const { getByText } = renderComicImage({ type: "end" });
-    expect(getByText("本 章 結 束")).toBeInTheDocument();
+    expect(getByText("本章結束")).toBeInTheDocument();
   });
 
   it("show End when props { type = end } state { showImage = true }", () => {
     const { getByText, queryByRole, queryByText } = renderComicImage({
       type: "end",
     });
-    expect(queryByText("Loading...")).not.toBeInTheDocument();
+    expect(queryByText("載入中...")).not.toBeInTheDocument();
     expect(queryByRole("img")).not.toBeInTheDocument();
-    expect(getByText("本 章 結 束")).toBeInTheDocument();
+    expect(getByText("本章結束")).toBeInTheDocument();
   });
 
   it("show End when props { type = end, loading = true }", () => {
@@ -208,9 +208,9 @@ describe("ComicImage shows End", () => {
       type: "end",
       loading: true,
     });
-    expect(queryByText("Loading...")).not.toBeInTheDocument();
+    expect(queryByText("載入中...")).not.toBeInTheDocument();
     expect(queryByRole("img")).not.toBeInTheDocument();
-    expect(getByText("本 章 結 束")).toBeInTheDocument();
+    expect(getByText("本章結束")).toBeInTheDocument();
   });
 });
 
@@ -242,7 +242,7 @@ describe("ComicImage shows Paywall", () => {
       },
     );
 
-    expect(queryByText("Loading...")).not.toBeInTheDocument();
+    expect(queryByText("載入中...")).not.toBeInTheDocument();
     expect(queryByRole("img")).not.toBeInTheDocument();
     expect(getByText("此章節需要付費解鎖")).toBeInTheDocument();
     expect(getByRole("link", { name: "前往 DM5 章節頁" })).toHaveAttribute(
@@ -261,7 +261,7 @@ describe("ComicImage shows retry state", () => {
       },
     );
 
-    expect(queryByText("Loading...")).not.toBeInTheDocument();
+    expect(queryByText("載入中...")).not.toBeInTheDocument();
     expect(queryByRole("img")).not.toBeInTheDocument();
     expect(getByText("載入失敗")).toBeInTheDocument();
     expect(getByRole("button", { name: "重試" })).toBeInTheDocument();

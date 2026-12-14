@@ -4,9 +4,11 @@ import CountBadge from "@components/CountBadge";
 import EmptyState from "@components/EmptyState";
 import List from "@components/List";
 import LoadingRows from "@components/LoadingRows";
+import NoticeBanner from "@components/NoticeBanner";
 import ReleaseNoticeBanner from "@components/ReleaseNoticeBanner";
 import SeriesRow from "@components/SeriesRow";
 import {
+  clearPopupNotice,
   POPUP_UPDATE_LIMIT,
   requestDismissExtensionReleaseNotice,
   requestPopupData,
@@ -39,10 +41,12 @@ type PopupAppProps = Pick<
   | "continueReading"
   | "extensionReleaseNotice"
   | "hydrationStatus"
+  | "notice"
   | "update"
   | "updatesTruncated"
 > & {
   updateCount?: number;
+  clearPopupNotice: typeof clearPopupNotice;
   requestDismissExtensionReleaseNotice: typeof requestDismissExtensionReleaseNotice;
   requestPopupData: typeof requestPopupData;
 };
@@ -55,6 +59,8 @@ function PopupAppComponent(props: PopupAppProps) {
     updatesTruncated,
     continueReading,
     extensionReleaseNotice,
+    notice,
+    clearPopupNotice: clearPopupNoticeProp,
     requestDismissExtensionReleaseNotice:
       requestDismissExtensionReleaseNoticeProp,
     requestPopupData: requestPopupDataProp,
@@ -69,6 +75,13 @@ function PopupAppComponent(props: PopupAppProps) {
   }, [requestPopupDataProp]);
 
   const isLoading = hydrationStatus !== "ready";
+  const hasFeed = Boolean(continueReading) || update.length > 0;
+  const loadFailed = notice?.tone === "error" && !hasFeed;
+
+  const retryHandler = () => {
+    clearPopupNoticeProp();
+    requestPopupDataProp("popup");
+  };
 
   return (
     <div className="popup-shell">
@@ -87,8 +100,28 @@ function PopupAppComponent(props: PopupAppProps) {
             onDismiss={requestDismissExtensionReleaseNoticeProp}
           />
         ) : null}
+        {notice && !loadFailed ? (
+          <div className="mb-5">
+            <NoticeBanner
+              message={notice.message}
+              tone={notice.tone}
+              onDismiss={clearPopupNoticeProp}
+            />
+          </div>
+        ) : null}
         {isLoading ? (
           <LoadingRows variant="popup" />
+        ) : loadFailed ? (
+          <EmptyState
+            role="alert"
+            title="無法載入書庫"
+            description={notice?.message}
+            action={
+              <Button variant="secondary" onClick={retryHandler}>
+                重試
+              </Button>
+            }
+          />
         ) : (
           <List className="popup-list">
             {continueReading ? (
@@ -123,7 +156,7 @@ function PopupAppComponent(props: PopupAppProps) {
               <section className="popup-section">
                 <SectionTitle title="最新更新" count={displayUpdateCount} />
                 {updatesTruncated ? (
-                  <p className="mb-2 px-1 text-[11px] text-comic-ink/50">
+                  <p className="mb-2 px-1 text-[12px] leading-5 text-comic-muted">
                     僅顯示最新 {POPUP_UPDATE_LIMIT} 筆，請前往管理頁查看全部。
                   </p>
                 ) : null}
@@ -183,6 +216,7 @@ function selectPopupAppView(state: Parameters<typeof selectPopupView>[0]) {
 }
 
 export default connect(selectPopupAppView, {
+  clearPopupNotice,
   requestDismissExtensionReleaseNotice,
   requestPopupData,
 })(PopupAppComponent);

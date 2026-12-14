@@ -153,15 +153,19 @@ describe("ChapterList", () => {
   it("shows current and read chapter states", () => {
     renderChapterList();
 
-    expect(screen.getByRole("button", { name: "第1話" })).toHaveClass(
-      "reader-chapter-item-read",
-    );
-    expect(screen.getByRole("button", { name: "第2話" })).toHaveClass(
-      "reader-chapter-item-active",
-    );
-    expect(screen.getByRole("button", { name: "第3話" })).toHaveClass(
-      "reader-chapter-item-default",
-    );
+    const readChapter = screen.getByRole("button", {
+      name: /^第1話\s*（已讀）$/,
+    });
+    const currentChapter = screen.getByRole("button", { name: "第2話" });
+    const defaultChapter = screen.getByRole("button", { name: "第3話" });
+
+    expect(readChapter).toHaveClass("reader-chapter-item-read");
+    expect(readChapter).not.toHaveAttribute("aria-current");
+    expect(readChapter).toHaveAttribute("title", "第1話");
+    expect(currentChapter).toHaveClass("reader-chapter-item-active");
+    expect(currentChapter).toHaveAttribute("aria-current", "true");
+    expect(defaultChapter).toHaveClass("reader-chapter-item-default");
+    expect(defaultChapter).not.toHaveAttribute("aria-current");
   });
 
   it("closes on Escape when visible", () => {
@@ -199,9 +203,11 @@ describe("ChapterList", () => {
       ),
     });
 
-    expect(screen.getByRole("button", { name: "第1話" })).toBeInTheDocument();
     expect(
-      screen.queryAllByRole("button", { name: /^第\d+話$/ }).length,
+      screen.getByRole("button", { name: /^第1話\s*（已讀）$/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryAllByRole("button", { name: /^第\d+話/ }).length,
     ).toBeLessThan(1200);
   });
 });

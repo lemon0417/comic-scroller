@@ -1,7 +1,7 @@
 import Content from "@components/Content";
 import NoticeBanner from "@components/NoticeBanner";
 import ReleaseNoticeBanner from "@components/ReleaseNoticeBanner";
-import Tabs from "@components/Tabs";
+import Tabs, { getTabPanelProps } from "@components/Tabs";
 import {
   clearExportConfig,
   clearPopupNotice,
@@ -29,6 +29,7 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -91,6 +92,7 @@ function ManageAppComponent(props: ManageAppProps) {
     clearPopupNotice: clearPopupNoticeProp,
   } = props;
 
+  const tabsId = useId();
   const [selectedTab, setSelectedTab] = useState<ManageTab>(getInitialTab);
   const [dialogState, setDialogState] = useState<ManageDialogState>({
     kind: "closed",
@@ -300,10 +302,15 @@ function ManageAppComponent(props: ManageAppProps) {
       </header>
 
       <Tabs
+        id={tabsId}
         value={selectedTab}
         onValueChange={(value) => setSelectedTab(value as ManageTab)}
       >
-        <Tabs.List variant="manage" className="manage-tabbar">
+        <Tabs.List
+          ariaLabel="書庫分類"
+          variant="manage"
+          className="manage-tabbar"
+        >
           {getManageTabOptions().map((tab) => (
             <Tabs.Trigger
               key={tab}
@@ -318,6 +325,7 @@ function ManageAppComponent(props: ManageAppProps) {
       </Tabs>
 
       <Content
+        {...getTabPanelProps(tabsId, selectedTab)}
         variant="manage"
         className={`manage-content ${
           isSettingsTab ? "overflow-y-auto" : "overflow-hidden"

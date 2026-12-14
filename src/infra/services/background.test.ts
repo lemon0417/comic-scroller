@@ -663,7 +663,7 @@ describe("background service", () => {
     expect(createNotification).toHaveBeenCalledWith(
       "https://github.com/lemon0417/comic-scroller/releases/tag/v4.2.0",
       expect.objectContaining({
-        title: "Comics Scroller 有新版本",
+        title: "Comic Scroller 有新版本",
       }),
     );
   });

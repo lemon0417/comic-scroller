@@ -1,8 +1,9 @@
 import { cn } from "@utils/cn";
 import type { KeyboardEvent, ReactNode } from "react";
-import { createContext, useCallback, useContext } from "react";
+import { createContext, useCallback, useContext, useId } from "react";
 
 type TabsContextValue = {
+  baseId: string;
   value: string;
   onValueChange: (value: string) => void;
 };
@@ -10,29 +11,57 @@ type TabsContextValue = {
 const TabsContext = createContext<TabsContextValue | null>(null);
 
 type TabsProps = {
+  /** Prefix for tab / panel ids; pass it to `getTabPanelProps` for the panel. */
+  id?: string;
   value: string;
   onValueChange: (value: string) => void;
   children: ReactNode;
 };
 
-function TabsRoot({ value, onValueChange, children }: TabsProps) {
+export function getTabId(baseId: string, value: string) {
+  return `${baseId}-tab-${value}`;
+}
+
+export function getTabPanelId(baseId: string, value: string) {
+  return `${baseId}-panel-${value}`;
+}
+
+/** ARIA props for the element that shows the content of the active tab. */
+export function getTabPanelProps(baseId: string, value: string) {
+  return {
+    id: getTabPanelId(baseId, value),
+    role: "tabpanel",
+    "aria-labelledby": getTabId(baseId, value),
+  } as const;
+}
+
+function TabsRoot({ id, value, onValueChange, children }: TabsProps) {
+  const generatedId = useId();
+  const baseId = id ?? generatedId;
   return (
-    <TabsContext.Provider value={{ value, onValueChange }}>
+    <TabsContext.Provider value={{ baseId, value, onValueChange }}>
       {children}
     </TabsContext.Provider>
   );
 }
 
 type TabsListProps = {
+  ariaLabel?: string;
   children: ReactNode;
   className?: string;
   variant?: "default" | "manage";
 };
 
-function TabsList({ children, className, variant = "default" }: TabsListProps) {
+function TabsList({
+  ariaLabel,
+  children,
+  className,
+  variant = "default",
+}: TabsListProps) {
   return (
     <div
       role="tablist"
+      aria-label={ariaLabel}
       className={cn(
         "ds-tabbar",
         variant !== "default" ? `ds-tabbar--${variant}` : undefined,
@@ -104,7 +133,11 @@ function Tab({ value, children, className, variant = "default" }: TabProps) {
     <button
       type="button"
       role="tab"
+      id={getTabId(context.baseId, value)}
       aria-selected={isActive}
+      aria-controls={
+        isActive ? getTabPanelId(context.baseId, value) : undefined
+      }
       tabIndex={isActive ? 0 : -1}
       data-tab-value={value}
       className={cn(

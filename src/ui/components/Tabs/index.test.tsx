@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 
-import Tabs from "./index";
+import Tabs, { getTabPanelProps } from "./index";
 
 function TabsHarness() {
   const [value, setValue] = useState("updates");
@@ -73,5 +73,32 @@ describe("Tabs", () => {
     fireEvent.keyDown(updatesTab, { key: "ArrowDown" });
     expect(followingTab).toHaveFocus();
     expect(followingTab).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("links the tablist, active tab and panel with ARIA ids", () => {
+    render(
+      <>
+        <Tabs id="lib" value="following" onValueChange={jest.fn()}>
+          <Tabs.List ariaLabel="書庫分類">
+            <Tabs.Trigger value="updates">更新</Tabs.Trigger>
+            <Tabs.Trigger value="following">追蹤</Tabs.Trigger>
+          </Tabs.List>
+        </Tabs>
+        <div {...getTabPanelProps("lib", "following")}>panel</div>
+      </>,
+    );
+
+    expect(
+      screen.getByRole("tablist", { name: "書庫分類" }),
+    ).toBeInTheDocument();
+    const activeTab = screen.getByRole("tab", { name: "追蹤" });
+    expect(activeTab).toHaveAttribute("id", "lib-tab-following");
+    expect(activeTab).toHaveAttribute("aria-controls", "lib-panel-following");
+    expect(screen.getByRole("tab", { name: "更新" })).not.toHaveAttribute(
+      "aria-controls",
+    );
+    expect(screen.getByRole("tabpanel", { name: "追蹤" })).toHaveTextContent(
+      "panel",
+    );
   });
 });

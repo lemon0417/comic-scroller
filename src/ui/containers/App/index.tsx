@@ -117,6 +117,7 @@ const READER_ZOOM_TOOLS_ID = "reader-zoom-tools";
 function App(props: AppProps) {
   const hasFetchedInitialChapterRef = useRef(false);
   const readerZoomTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const readerZoomPopoverRef = useRef<HTMLDivElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(() =>
     Boolean(document.fullscreenElement),
   );
@@ -220,13 +221,30 @@ function App(props: AppProps) {
       closeReaderZoomTools();
     };
 
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) {
+        return;
+      }
+      if (
+        readerZoomPopoverRef.current?.contains(target) ||
+        readerZoomTriggerRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setShowReaderZoomTools(false);
+    };
+
     document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
     };
   }, [closeReaderZoomTools, showReaderZoomTools]);
 
   const showChapterListHandler = useCallback(() => {
+    setShowReaderZoomTools(false);
     setShowChapterList((prevState) => !prevState);
   }, []);
 
@@ -370,6 +388,7 @@ function App(props: AppProps) {
           </button>
           {showReaderZoomTools ? (
             <div
+              ref={readerZoomPopoverRef}
               id={READER_ZOOM_TOOLS_ID}
               className="reader-zoom-popover"
               role="toolbar"
