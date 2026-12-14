@@ -1,11 +1,7 @@
+import { devLog } from "@utils/devLog";
 import { combineEpics } from "redux-observable";
+import { EMPTY } from "rxjs";
 
-import {
-  fetchChapterEpic,
-  fetchImgListEpic,
-  fetchImgSrcEpic,
-  updateReadEpic,
-} from "./getAction";
 import imageRetryEpic from "./imageRetryEpic";
 import navigationEpic from "./navigationEpic";
 import pendingChapterGateEpic from "./pendingChapterGateEpic";
@@ -13,21 +9,37 @@ import readerLocationEpic from "./readerLocationEpic";
 import readerSyncEpic from "./readerSyncEpic";
 import resizeEpic from "./resizeEpic";
 import scrollEpic from "./scrollEpic";
+import { getSiteReaderEpics } from "./sites/registry";
 import subscribeEpic from "./subscribeEpic";
+import type { AppEpic } from "./types";
 
-const rootEpic = combineEpics(
-  fetchChapterEpic,
-  fetchImgSrcEpic,
-  imageRetryEpic,
-  pendingChapterGateEpic,
-  scrollEpic,
-  resizeEpic,
-  navigationEpic,
-  subscribeEpic,
-  readerLocationEpic,
-  readerSyncEpic,
-  fetchImgListEpic,
-  updateReadEpic,
-);
+const noopEpic: AppEpic = () => EMPTY;
 
-export default rootEpic;
+export function createRootEpic(site: string) {
+  const readerEpics = getSiteReaderEpics(site);
+  devLog("reader:createRootEpic", {
+    site,
+    hasReaderEpics: Boolean(readerEpics),
+  });
+  const {
+    fetchChapterEpic = noopEpic,
+    fetchImgSrcEpic = noopEpic,
+    fetchImgListEpic = noopEpic,
+    updateReadEpic = noopEpic,
+  } = readerEpics ?? {};
+
+  return combineEpics(
+    fetchChapterEpic,
+    fetchImgSrcEpic,
+    imageRetryEpic,
+    pendingChapterGateEpic,
+    scrollEpic,
+    resizeEpic,
+    navigationEpic,
+    subscribeEpic,
+    readerLocationEpic,
+    readerSyncEpic,
+    fetchImgListEpic,
+    updateReadEpic,
+  );
+}

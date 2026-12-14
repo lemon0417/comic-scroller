@@ -15,6 +15,39 @@ const importRecommended = importPlugin.configs?.recommended || {};
 const jsxA11yRecommended = jsxA11y.configs?.recommended || {};
 const tsRecommended = tsPlugin.configs?.recommended || {};
 
+const testFileGlobs = [
+  '**/*.test.{js,jsx,ts,tsx}',
+  '**/__tests__/**/*.{js,jsx,ts,tsx}',
+  '**/__mocks__/**/*.{js,jsx,ts,tsx}',
+];
+
+const repositoryInternalMessage =
+  'Do not import repository internals from app code. Use a facade or the public schema/models modules instead.';
+
+const baseRestrictedImportPaths = [
+  {
+    name: '@infra/services/library',
+    message:
+      'Use a scene-specific facade (`@infra/services/library/reader`, `/popup`, `/background`) instead of the root barrel.',
+  },
+  ...['shared', 'queries', 'mutations', 'compat', 'signal'].map((module) => ({
+    name: `@infra/services/library/${module}`,
+    message: repositoryInternalMessage,
+  })),
+];
+
+function restrictImports({ paths = [], patterns = [] } = {}) {
+  return {
+    'no-restricted-imports': [
+      'error',
+      {
+        paths: [...baseRestrictedImportPaths, ...paths],
+        ...(patterns.length ? { patterns } : {}),
+      },
+    ],
+  };
+}
+
 export default [
   { ignores: ['src/sites/*/fixtures/**'] },
   {
@@ -31,50 +64,6 @@ export default [
     },
   },
   js.configs.recommended,
-  {
-    files: ['src/domain/**/*.{js,jsx,ts,tsx}'],
-    ignores: [
-      '**/*.test.{js,jsx,ts,tsx}',
-      '**/__tests__/**/*.{js,jsx,ts,tsx}',
-      '**/__mocks__/**/*.{js,jsx,ts,tsx}',
-    ],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@infra/**'],
-              message:
-                'Domain modules must not import infra modules. Move shared contracts into @domain/* and let infra depend on them.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['src/sites/**/*.{js,jsx,ts,tsx}'],
-    ignores: [
-      '**/*.test.{js,jsx,ts,tsx}',
-      '**/__tests__/**/*.{js,jsx,ts,tsx}',
-      '**/__mocks__/**/*.{js,jsx,ts,tsx}',
-    ],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@epics/**'],
-              message:
-                'Site modules must stay focused on parsing and metadata. Reader orchestration belongs in @epics/*.',
-            },
-          ],
-        },
-      ],
-    },
-  },
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
@@ -173,53 +162,39 @@ export default [
       'no-undef': 'off',
     },
   },
+  // `no-restricted-imports` options are replaced, not merged, when several
+  // flat-config blocks match one file. Every scope therefore restates the base
+  // repository-internal restrictions through `restrictImports()`.
   {
     files: ['src/**/*.{js,jsx,ts,tsx}'],
-    ignores: [
-      'src/infra/services/library/**/*',
-      '**/*.test.{js,jsx,ts,tsx}',
-      '**/__tests__/**/*.{js,jsx,ts,tsx}',
-      '**/__mocks__/**/*.{js,jsx,ts,tsx}',
-    ],
-    rules: {
-      'no-restricted-imports': [
-        'error',
+    ignores: ['src/infra/services/library/**/*', ...testFileGlobs],
+    rules: restrictImports(),
+  },
+  {
+    files: ['src/domain/**/*.{js,jsx,ts,tsx}'],
+    ignores: testFileGlobs,
+    rules: restrictImports({
+      patterns: [
         {
-          paths: [
-            {
-              name: '@infra/services/library',
-              message:
-                'Use a scene-specific facade (`@infra/services/library/reader`, `/popup`, `/background`) instead of the root barrel.',
-            },
-            {
-              name: '@infra/services/library/shared',
-              message:
-                'Do not import repository internals from app code. Use a facade or the public schema/models modules instead.',
-            },
-            {
-              name: '@infra/services/library/queries',
-              message:
-                'Do not import repository internals from app code. Use a facade or the public schema/models modules instead.',
-            },
-            {
-              name: '@infra/services/library/mutations',
-              message:
-                'Do not import repository internals from app code. Use a facade or the public schema/models modules instead.',
-            },
-            {
-              name: '@infra/services/library/compat',
-              message:
-                'Do not import repository internals from app code. Use a facade or the public schema/models modules instead.',
-            },
-            {
-              name: '@infra/services/library/signal',
-              message:
-                'Do not import repository internals from app code. Use a facade or the public schema/models modules instead.',
-            },
-          ],
+          group: ['@infra/**'],
+          message:
+            'Domain modules must not import infra modules. Move shared contracts into @domain/* and let infra depend on them.',
         },
       ],
-    },
+    }),
+  },
+  {
+    files: ['src/sites/**/*.{js,jsx,ts,tsx}'],
+    ignores: testFileGlobs,
+    rules: restrictImports({
+      patterns: [
+        {
+          group: ['@epics/**'],
+          message:
+            'Site modules must stay focused on parsing and metadata. Reader orchestration belongs in @epics/*.',
+        },
+      ],
+    }),
   },
   {
     files: [
@@ -227,30 +202,21 @@ export default [
       'src/ui/containers/PopupApp/**/*.{js,jsx,ts,tsx}',
       'src/ui/containers/ManageApp/**/*.{js,jsx,ts,tsx}',
     ],
-    ignores: [
-      '**/*.test.{js,jsx,ts,tsx}',
-      '**/__tests__/**/*.{js,jsx,ts,tsx}',
-      '**/__mocks__/**/*.{js,jsx,ts,tsx}',
-    ],
-    rules: {
-      'no-restricted-imports': [
-        'error',
+    ignores: testFileGlobs,
+    rules: restrictImports({
+      paths: [
         {
-          paths: [
-            {
-              name: '@infra/services/library/reader',
-              message:
-                'Popup and manage code must use `@infra/services/library/popup` instead of the reader facade.',
-            },
-            {
-              name: '@infra/services/library/background',
-              message:
-                'Popup and manage code must use `@infra/services/library/popup` instead of the background facade.',
-            },
-          ],
+          name: '@infra/services/library/reader',
+          message:
+            'Popup and manage code must use `@infra/services/library/popup` instead of the reader facade.',
+        },
+        {
+          name: '@infra/services/library/background',
+          message:
+            'Popup and manage code must use `@infra/services/library/popup` instead of the background facade.',
         },
       ],
-    },
+    }),
   },
   {
     files: [
@@ -262,57 +228,46 @@ export default [
       'src/epics/subscribeEpic.ts',
       'src/epics/scrollEpic.ts',
     ],
-    ignores: [
-      '**/*.test.{js,jsx,ts,tsx}',
-      '**/__tests__/**/*.{js,jsx,ts,tsx}',
-      '**/__mocks__/**/*.{js,jsx,ts,tsx}',
-    ],
-    rules: {
-      'no-restricted-imports': [
-        'error',
+    ignores: testFileGlobs,
+    rules: restrictImports({
+      paths: [
         {
-          paths: [
-            {
-              name: '@infra/services/library/popup',
-              message:
-                'Reader code must use `@infra/services/library/reader` instead of the popup facade.',
-            },
-            {
-              name: '@infra/services/library/background',
-              message:
-                'Reader code must use `@infra/services/library/reader` instead of the background facade.',
-            },
-          ],
+          name: '@infra/services/library/popup',
+          message:
+            'Reader code must use `@infra/services/library/reader` instead of the popup facade.',
+        },
+        {
+          name: '@infra/services/library/background',
+          message:
+            'Reader code must use `@infra/services/library/reader` instead of the background facade.',
         },
       ],
-    },
+    }),
   },
   {
     files: ['src/background.ts', 'src/infra/services/background.ts'],
-    ignores: [
-      '**/*.test.{js,jsx,ts,tsx}',
-      '**/__tests__/**/*.{js,jsx,ts,tsx}',
-      '**/__mocks__/**/*.{js,jsx,ts,tsx}',
-    ],
-    rules: {
-      'no-restricted-imports': [
-        'error',
+    ignores: testFileGlobs,
+    rules: restrictImports({
+      paths: [
         {
-          paths: [
-            {
-              name: '@infra/services/library/reader',
-              message:
-                'Background code must use `@infra/services/library/background` instead of the reader facade.',
-            },
-            {
-              name: '@infra/services/library/popup',
-              message:
-                'Background code must use `@infra/services/library/background` instead of the popup facade.',
-            },
-          ],
+          name: '@infra/services/library/reader',
+          message:
+            'Background code must use `@infra/services/library/background` instead of the reader facade.',
+        },
+        {
+          name: '@infra/services/library/popup',
+          message:
+            'Background code must use `@infra/services/library/background` instead of the popup facade.',
         },
       ],
-    },
+      patterns: [
+        {
+          group: ['@sites/*/**'],
+          message:
+            'Background code must reach sites through `@sites/registry` / `@sites/readerRoute`; put site-specific matching in the adapter.',
+        },
+      ],
+    }),
   },
   {
     files: [

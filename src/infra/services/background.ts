@@ -19,16 +19,10 @@ import {
   withBatchedLibrarySignals,
 } from "@infra/services/library/background";
 import {
-  EIGHT_COMIC_READER_URL,
-  parseEightComicChapterID,
-} from "@sites/8comic/url";
-import {
-  BAOZIMH_BASE_URL,
-  BAOZIMH_READER_URL,
-  parseBaozimhChapterURL,
-} from "@sites/baozimh/url";
-import { MYCOMIC_BASE_URL, parseMyComicChapterURL } from "@sites/mycomic/url";
-import { READER_REDIRECT_BYPASS_PARAM } from "@sites/native";
+  buildReaderPageSearch,
+  matchReaderRoute,
+  READER_PAGE_PATH,
+} from "@sites/readerRoute";
 import { getSiteChapterFetcher } from "@sites/registry";
 import type { SiteChapterFetcher, SiteChapterSnapshot } from "@sites/types";
 import { firstValueFrom, timeout } from "rxjs";
@@ -464,77 +458,7 @@ export function resolveReaderRedirect(
   url: string,
   getRuntimeUrl = (path: string) => chrome.runtime.getURL(path),
 ) {
-  let parsedUrl: URL | null = null;
-  try {
-    parsedUrl = new URL(url);
-    if (parsedUrl.searchParams.get(READER_REDIRECT_BYPASS_PARAM) === "1") {
-      return "";
-    }
-  } catch {
-    return "";
-  }
-  if (!parsedUrl) {
-    return "";
-  }
-
-  if (parsedUrl.origin === MYCOMIC_BASE_URL) {
-    try {
-      const chapter = parseMyComicChapterURL(parsedUrl.href);
-      const params = new URLSearchParams({ site: "mycomic", chapter });
-      return `${getRuntimeUrl("app.html")}?${params.toString()}`;
-    } catch {
-      return "";
-    }
-  }
-
-  if (
-    parsedUrl.origin === EIGHT_COMIC_READER_URL &&
-    /^\/online\/new-[1-9]\d*\.html$/.test(parsedUrl.pathname)
-  ) {
-    if (parsedUrl.searchParams.getAll("ch").length !== 1) return "";
-    try {
-      const { chapterID } = parseEightComicChapterID(
-        `${parsedUrl.pathname.slice(1)}?ch=${parsedUrl.searchParams.get("ch")}`,
-      );
-      const params = new URLSearchParams({
-        site: "8comic",
-        chapter: chapterID,
-      });
-      return `${getRuntimeUrl("app.html")}?${params.toString()}`;
-    } catch {
-      return "";
-    }
-  }
-
-  if ([BAOZIMH_BASE_URL, BAOZIMH_READER_URL].includes(parsedUrl.origin)) {
-    try {
-      const { chapterID } = parseBaozimhChapterURL(parsedUrl.href);
-      const params = new URLSearchParams({
-        site: "baozimh",
-        chapter: chapterID,
-      });
-      return `${getRuntimeUrl("app.html")}?${params.toString()}`;
-    } catch {
-      return "";
-    }
-  }
-
-  const isDm5Host =
-    parsedUrl.hostname === "www.dm5.com" ||
-    parsedUrl.hostname === "tel.dm5.com";
-  const dm5PathMatch = /^\/(m\d+)\/?$/.exec(parsedUrl.pathname);
-  if (isDm5Host && dm5PathMatch) {
-    return `${getRuntimeUrl("app.html")}?site=dm5&chapter=${dm5PathMatch[1]}`;
-  }
-  if (
-    parsedUrl.origin === "https://www.manhuagui.com" &&
-    /^\/comic\/\d+\/\d+\.html$/.test(parsedUrl.pathname)
-  ) {
-    const params = new URLSearchParams({
-      site: "manhuagui",
-      chapter: parsedUrl.pathname.slice(1),
-    });
-    return `${getRuntimeUrl("app.html")}?${params.toString()}`;
-  }
-  return "";
+  const route = matchReaderRoute(url);
+  if (!route) return "";
+  return `${getRuntimeUrl(READER_PAGE_PATH)}?${buildReaderPageSearch(route)}`;
 }

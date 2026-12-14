@@ -1,3 +1,4 @@
+import { isSiteKey, type SiteKey } from "@domain/library";
 import type { AppEpic } from "@epics/types";
 
 import * as eightComic from "./8comic";
@@ -13,7 +14,7 @@ type SiteReaderEpics = {
   updateReadEpic: AppEpic;
 };
 
-const readerEpicsBySite: Record<string, SiteReaderEpics> = {
+const readerEpicsBySite: Readonly<Record<SiteKey, SiteReaderEpics>> = {
   mycomic: {
     fetchChapterEpic: myComic.fetchChapterEpic,
     fetchImgSrcEpic: myComic.fetchImgSrcEpic,
@@ -46,6 +47,6 @@ const readerEpicsBySite: Record<string, SiteReaderEpics> = {
   },
 };
 
-export function getSiteReaderEpics(site: string) {
-  return readerEpicsBySite[site];
+export function getSiteReaderEpics(site: string): SiteReaderEpics | undefined {
+  return isSiteKey(site) ? readerEpicsBySite[site] : undefined;
 }

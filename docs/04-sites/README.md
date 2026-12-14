@@ -13,11 +13,14 @@ Codex 處理站點 / parser / manifest / DNR / redirect 類任務時，優先使
 - Reader epic registry：`src/epics/sites/registry.ts`
 - Pure parser / resolver：`src/sites/<site>/`
 - Manifest host permissions：`src/manifest/manifest.json`、`src/manifest/manifest.dev.json`
-- Background redirect：`src/infra/services/background.ts`
+- 原站章節頁 → reader 重導：adapter 的 `matchReaderURL(url)`（回傳 chapter ID 或 `null`）；`src/sites/readerRoute.ts` 依 registry 逐一比對，`src/infra/services/background.ts` 只負責組出 `app.html` URL
+- 舊版無 `site=` 的 reader URL：adapter 可選的 `matchLegacyChapterParam`，新站點不需實作
 - DNR header 規則：`public/rules.json`
 
 ## 規則
 - `src/sites/**` 不得 import `src/epics/**`
+- 兩個 registry（`src/sites/registry.ts`、`src/epics/sites/registry.ts`）都以 `Record<SiteKey, …>` 宣告；新增 `SITE_KEYS` 後未補齊任一邊會直接 typecheck 失敗
+- `background.ts` 不得 import 任何 `src/sites/<site>/*` 站點專屬模組，站點判斷一律透過 adapter
 - 會在 MV3 background 執行的站點 parser 不得依賴 DOM；若同一 parser 也提供 DOM 路徑，兩種 runtime 行為都必須有測試
 - metadata fetcher 在 Observable unsubscribe 時必須中止尚未完成的 HTTP request，讓 background timeout 能釋放實際網路資源
 - background 消費 `chapterList + chapters` 與可選分組資訊；站點可使用 RSS、API 或作品 HTML，但不得藉此覆寫既有 title、cover、作品 URL 或閱讀狀態
@@ -37,6 +40,7 @@ Codex 處理站點 / parser / manifest / DNR / redirect 類任務時，優先使
 - Metadata：`src/sites/__tests__/<site>.meta.test.ts`
 - Reader parser / resolver：`src/epics/sites/<site>*.test.ts`
 - 共用 reader orchestration：`src/epics/sites/readerFlow.test.ts`
+- Reader 重導與 registry 一致性：`src/sites/__tests__/readerRoute.test.ts`
 - Background redirect 或通知：`src/infra/services/background.test.ts`
 
 ## Fixture 共用規範

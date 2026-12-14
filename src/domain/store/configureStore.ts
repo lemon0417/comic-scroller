@@ -7,35 +7,33 @@ import {
 import { IS_DEVELOPMENT_BUILD } from "@utils/buildMode";
 import { createEpicMiddleware } from "redux-observable";
 
-import rootEpic from "../../epics";
+import { createRootEpic } from "../../epics";
 import rootReducer, { type RootState } from "../reducers";
 
-type AppStore = ReturnType<typeof configureToolkitStore<RootState>>;
-
-const epicDependencies: { store: AppStore | null } = { store: null };
-const epicMiddleware = createEpicMiddleware<
-  EpicAction,
-  EpicAction,
-  RootState,
-  typeof epicDependencies
->({
-  dependencies: epicDependencies,
-});
-
-const buildMiddleware = () => {
-  const logger = getDebugLogger();
-  return logger ? new Tuple(epicMiddleware, logger) : new Tuple(epicMiddleware);
+type ConfigureStoreOptions = {
+  /** Reader site resolved from the page URL; selects the site reader epics. */
+  site: string;
+  initialState?: Partial<RootState>;
 };
 
-export default function configureStore(initialState?: Partial<RootState>) {
+export default function configureStore({
+  site,
+  initialState,
+}: ConfigureStoreOptions) {
+  const epicMiddleware = createEpicMiddleware<
+    EpicAction,
+    EpicAction,
+    RootState
+  >();
+  const logger = getDebugLogger();
   const store = configureToolkitStore({
     reducer: rootReducer,
-    middleware: buildMiddleware,
+    middleware: () =>
+      logger ? new Tuple(epicMiddleware, logger) : new Tuple(epicMiddleware),
     preloadedState: initialState,
     devTools: IS_DEVELOPMENT_BUILD,
   });
-  epicDependencies.store = store;
-  epicMiddleware.run(rootEpic);
+  epicMiddleware.run(createRootEpic(site));
 
   if (import.meta.hot) {
     import.meta.hot.accept("../reducers", (module) => {

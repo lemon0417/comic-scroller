@@ -313,16 +313,11 @@ describe("App", () => {
   it("only fetches the initial chapter once across rerenders", () => {
     const fetchChapter = jest.fn();
 
-    window.history.replaceState(
-      {},
-      "",
-      "/app.html?site=dm5&chapter=chapter-1123",
-    );
-
     const { rerender } = render(
       <TestApp
         startResize={jest.fn()}
         fetchChapter={fetchChapter}
+        initialChapter="chapter-1123"
         updateSubscribe={jest.fn()}
         toggleSubscribe={jest.fn()}
         navigateChapter={jest.fn()}
@@ -344,6 +339,7 @@ describe("App", () => {
       <TestApp
         startResize={jest.fn()}
         fetchChapter={fetchChapter}
+        initialChapter="chapter-1123"
         updateSubscribe={jest.fn()}
         toggleSubscribe={jest.fn()}
         navigateChapter={jest.fn()}

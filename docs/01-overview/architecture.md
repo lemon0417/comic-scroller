@@ -118,6 +118,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
 - Site adapters：`src/sites/*/adapter.ts` 描述站點 key、baseURL、metadata fetcher 與可選的 chapter snapshot fetcher，不持有 reader epics
 - Site reader orchestration：`src/epics/sites/readerFlow.ts` 提供共用 `fetchChapter / fetchImgList / updateRead` 模板，各站點 epic 只保留章節圖片抓取與站點特例 hook
 - Site reader epic registry：`src/epics/sites/registry.ts` 依 reader site 選擇對應 epics，避免 `src/sites/*` 反向依賴 `src/epics/*`
+- Reader 入口：`src/app.tsx` 以 `@sites/readerRoute` 的 `parseReaderPageSearch()` 解析一次 `app.html?site&chapter`，再把 site 傳給 `configureStore({ site })` → `createRootEpic(site)`、把 chapter 傳給 `App` 的 `initialChapter`；epic 模組不得在 import 時讀取 `window.location`
 - Services：`src/infra/services/`（`storage.ts`、`background.ts`、`extensionRelease.ts`、`library/*.ts`）
 - Store：`src/domain/store/`
 - Popup / Manage view state：
@@ -154,7 +155,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
   - alarm 與 dev ping 若同時觸發 background refresh，必須共用同一個 in-flight summary；結束後才允許下一輪執行
   - 每輪先以單一 transaction 批次讀取最舊的 refresh candidates 與 series summary，不得由 worker 逐本回查 series
   - listener wiring 必須收斂非同步 rejection；需要保持 message channel 的 handler 在成功與失敗時都必須回覆
-  - 更新檢查、安裝處理、通知點擊、ping 回應、reader redirect 解析集中在 `src/infra/services/background.ts`
+  - 更新檢查、安裝處理、通知點擊、ping 回應集中在 `src/infra/services/background.ts`；reader redirect 只呼叫 `@sites/readerRoute` 的 `matchReaderRoute()`，站點判斷由各 adapter 的 `matchReaderURL` 負責
   - 訂閱更新檢查會依 `subscriptions.checkedAt` 由舊到新取批次輪詢
   - 無分組站點以 `series.latestChapterID` 為 checkpoint；提供 `chapterGroups` 的站點改以本機 `series.latestChapterIDsByGroup` 逐組比對，只將各列表 checkpoint 前方的章節視為新章
   - checkpoint 缺失或找不到時只刷新 baseline，不把既有舊章節加入 updates；分組站點只重建受影響組的 baseline，新增分組也先建立 baseline

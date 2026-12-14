@@ -75,7 +75,12 @@ type AppDispatchProps = {
   requestUnsubscribeSeries: typeof requestUnsubscribeSeries;
 };
 
-type AppProps = AppStateProps & AppDispatchProps;
+type AppOwnProps = {
+  /** Chapter ID from the reader page URL; fetched once on mount. */
+  initialChapter?: string;
+};
+
+type AppProps = AppOwnProps & AppStateProps & AppDispatchProps;
 
 function getTagIconClass(chapterTitle: string, subscribe: boolean) {
   if (chapterTitle === "") {
@@ -133,6 +138,7 @@ function App(props: AppProps) {
     canIncreaseReaderZoom = true,
     canUseSelectedReaderZoom = false,
     fetchChapter: fetchChapterProp,
+    initialChapter = "",
     navigateChapter: navigateChapterProp,
     nextable,
     prevable,
@@ -159,19 +165,16 @@ function App(props: AppProps) {
     }
     hasFetchedInitialChapterRef.current = true;
 
-    const params = new URLSearchParams(window.location.search);
-    const chapter = params.get("chapter") || "";
     devLog("reader:mount", {
-      chapter,
+      chapter: initialChapter,
       propsSite: site,
       propsComicsID: comicsID,
       propsSeriesKey: seriesKey,
-      search: window.location.search,
     });
-    if (chapter && fetchChapterProp) {
-      fetchChapterProp(chapter);
+    if (initialChapter && fetchChapterProp) {
+      fetchChapterProp(initialChapter);
     }
-  }, [comicsID, fetchChapterProp, seriesKey, site]);
+  }, [comicsID, fetchChapterProp, initialChapter, seriesKey, site]);
 
   useEffect(() => {
     const body = document.body;

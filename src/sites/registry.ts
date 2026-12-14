@@ -1,3 +1,4 @@
+import { isSiteKey, type SiteKey } from "@domain/library";
 import { map } from "rxjs/operators";
 
 import eightComicAdapter from "./8comic/adapter";
@@ -12,7 +13,7 @@ import type {
   SiteChapterSnapshot,
 } from "./types";
 
-const adapters: Record<string, SiteAdapter> = {
+const adapters: Readonly<Record<SiteKey, SiteAdapter>> = {
   dm5: dm5Adapter,
   "8comic": eightComicAdapter,
   manhuagui: manhuaguiAdapter,
@@ -20,8 +21,12 @@ const adapters: Record<string, SiteAdapter> = {
   mycomic: myComicAdapter,
 };
 
-export function getSiteAdapter(site: string) {
-  return Object.hasOwn(adapters, site) ? adapters[site] : undefined;
+export function listSiteAdapters(): SiteAdapter[] {
+  return Object.values(adapters);
+}
+
+export function getSiteAdapter(site: string): SiteAdapter | undefined {
+  return isSiteKey(site) ? adapters[site] : undefined;
 }
 
 export function getNativeChapterURL(site: string, chapterID: string) {

@@ -7,6 +7,10 @@ export const SITE_KEYS = [
 ] as const;
 
 export type SiteKey = (typeof SITE_KEYS)[number];
+
+export function isSiteKey(value: unknown): value is SiteKey {
+  return (SITE_KEYS as readonly unknown[]).includes(value);
+}
 export type SeriesKey = string;
 
 export type ChapterRecord = {
