@@ -2,14 +2,6 @@ import { of, Subject } from "rxjs";
 
 function setup() {
   jest.resetModules();
-  Object.defineProperty(document, "URL", {
-    value: "http://example.com/?site=dm5&chapter=1",
-    configurable: true,
-  });
-  Object.defineProperty(window, "location", {
-    value: { search: "?site=dm5&chapter=1" },
-    writable: true,
-  });
 
   const {
     default: scrollEpic,
