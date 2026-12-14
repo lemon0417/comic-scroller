@@ -287,7 +287,7 @@ describe("PopupApp", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("目前無法略過提醒。");
     expect(screen.getByText("Chainsaw Man")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "關閉" }));
+    fireEvent.click(screen.getByRole("button", { name: "關閉通知" }));
 
     expect(clearPopupNotice).toHaveBeenCalledTimes(1);
   });

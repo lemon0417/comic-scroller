@@ -180,7 +180,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
   - Oxlint 將 facade（`reader` / `popup` / `background`）與 `schema` / `models` 以外的 `library/*` 都視為 internal，app code 不得直接 import
 
 ## UI 元件命名
-- `ds-*` 只保留共享 primitive，例如 button、tab、notice、empty state、panel、content
+- `ds-*` 只保留共享 primitive，例如 button、tab、notice、toast、empty state、panel、content
 - 頁面殼層使用 `popup-*`、`manage-*`、`reader-*`，只負責 layout 與 page shell
 - 共用業務元件使用 component-owned class，例如 `series-row`、`series-row__title`
 - 頁面差異優先透過元件顯式 `variant` 處理，例如 `series-row--popup`，不要用 ancestor selector 從 `popup-panel` / `manage-*` 去覆寫元件內部節點

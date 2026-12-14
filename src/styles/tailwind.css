@@ -398,8 +398,52 @@
   .ds-notice-info {
     @apply bg-comic-paper-soft text-comic-ink-soft;
   }
-  .release-notice {
-    @apply flex-none border-b border-comic-line pb-4;
+  .ds-toast-region {
+    @apply pointer-events-none fixed inset-x-0 bottom-4 z-[1200] flex flex-col items-center gap-2 px-4;
+  }
+  .ds-toast {
+    @apply pointer-events-auto flex w-full max-w-[420px] items-start gap-2 rounded-lg bg-comic-paper py-3 pl-4 pr-2 text-[13px] leading-5 text-comic-ink-soft;
+    overflow-wrap: anywhere;
+    box-shadow: var(--cs-shadow-panel);
+    animation: ds-toast-in 180ms var(--cs-ease-out);
+  }
+  .ds-toast-success {
+    @apply bg-comic-success-bg;
+  }
+  .ds-toast-error {
+    @apply bg-comic-danger-bg text-comic-danger-text;
+  }
+  .ds-toast__body {
+    @apply flex min-w-0 flex-1 flex-col gap-1 py-1;
+  }
+  .ds-toast__title {
+    @apply font-semibold;
+  }
+  .ds-toast__desc {
+    @apply text-[12px] leading-5 text-comic-muted;
+  }
+  .ds-toast__actions {
+    @apply mt-1 flex flex-wrap items-center gap-2;
+  }
+  .ds-toast__close {
+    @apply relative h-8 w-8 shrink-0 rounded-md transition-colors duration-150 hover:bg-comic-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-comic-accent;
+  }
+  .ds-toast__close::before,
+  .ds-toast__close::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 12px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+  }
+  .ds-toast__close::before {
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .ds-toast__close::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
   }
   .ds-icon-button {
     @apply relative inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg p-1 text-comic-ink-soft transition-[background-color,transform] duration-150 hover:bg-comic-paper-hover-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-comic-accent focus-visible:ring-offset-2 focus-visible:ring-offset-comic-paper active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
@@ -614,6 +658,17 @@
   }
 }
 
+@keyframes ds-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @layer utilities {
   .popup-scrollbar::-webkit-scrollbar {
     background: transparent;
@@ -688,6 +743,10 @@
   }
   .ds-icon-button {
     width: 44px;
+  }
+  .ds-toast__close {
+    width: 44px;
+    height: 44px;
   }
   .ds-dialog-backdrop {
     padding: 12px;

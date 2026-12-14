@@ -1,5 +1,5 @@
 import IconButton from "@components/IconButton";
-import NoticeBanner from "@components/NoticeBanner";
+import { Toast, ToastRegion } from "@components/Toast";
 import UnsubscribeSeriesDialog from "@components/UnsubscribeSeriesDialog";
 import ChapterList from "@containers/ChapterList";
 import ImageContainer from "@containers/ImageContainer";
@@ -476,13 +476,6 @@ function App(props: AppProps) {
           </IconButton>
         </div>
       </header>
-      {subscriptionNotice ? (
-        <NoticeBanner
-          message={subscriptionNotice}
-          tone="error"
-          onDismiss={clearReaderSubscriptionNoticeProp}
-        />
-      ) : null}
       <ImageContainer />
       <ChapterList
         show={showChapterList}
@@ -520,6 +513,16 @@ function App(props: AppProps) {
           setUnsubscribeDialog(null);
         }}
       />
+      <ToastRegion>
+        {subscriptionNotice ? (
+          <Toast
+            key={subscriptionNotice}
+            tone="error"
+            title={subscriptionNotice}
+            onDismiss={clearReaderSubscriptionNoticeProp}
+          />
+        ) : null}
+      </ToastRegion>
     </div>
   );
 }

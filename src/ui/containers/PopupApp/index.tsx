@@ -4,9 +4,9 @@ import CountBadge from "@components/CountBadge";
 import EmptyState from "@components/EmptyState";
 import List from "@components/List";
 import LoadingRows from "@components/LoadingRows";
-import NoticeBanner from "@components/NoticeBanner";
-import ReleaseNoticeBanner from "@components/ReleaseNoticeBanner";
+import ReleaseNoticeToast from "@components/ReleaseNoticeToast";
 import SeriesRow from "@components/SeriesRow";
+import { getNoticeAutoDismissMs, Toast, ToastRegion } from "@components/Toast";
 import {
   clearPopupNotice,
   POPUP_UPDATE_LIMIT,
@@ -92,23 +92,6 @@ function PopupAppComponent(props: PopupAppProps) {
         </Button>
       </header>
       <Content variant="popup" className="popup-content">
-        {extensionReleaseNotice ? (
-          <ReleaseNoticeBanner
-            className="mb-5"
-            density="popup"
-            notice={extensionReleaseNotice}
-            onDismiss={requestDismissExtensionReleaseNoticeProp}
-          />
-        ) : null}
-        {notice && !loadFailed ? (
-          <div className="mb-5">
-            <NoticeBanner
-              message={notice.message}
-              tone={notice.tone}
-              onDismiss={clearPopupNoticeProp}
-            />
-          </div>
-        ) : null}
         {isLoading ? (
           <LoadingRows variant="popup" />
         ) : loadFailed ? (
@@ -204,6 +187,24 @@ function PopupAppComponent(props: PopupAppProps) {
           </List>
         )}
       </Content>
+      <ToastRegion>
+        {extensionReleaseNotice ? (
+          <ReleaseNoticeToast
+            density="popup"
+            notice={extensionReleaseNotice}
+            onDismiss={requestDismissExtensionReleaseNoticeProp}
+          />
+        ) : null}
+        {notice && !loadFailed ? (
+          <Toast
+            key={`${notice.tone}:${notice.message}`}
+            tone={notice.tone}
+            title={notice.message}
+            autoDismissMs={getNoticeAutoDismissMs(notice.tone)}
+            onDismiss={clearPopupNoticeProp}
+          />
+        ) : null}
+      </ToastRegion>
     </div>
   );
 }

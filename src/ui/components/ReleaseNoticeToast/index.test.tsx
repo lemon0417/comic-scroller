@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import ReleaseNoticeBanner from "./index";
+import ReleaseNoticeToast from "./index";
 
 jest.mock("@utils/navigation", () => ({
   openExternalUrl: jest.fn(),
@@ -17,7 +17,7 @@ const releaseNotice = {
   publishedAt: "2026-04-09T12:00:00.000Z",
 };
 
-describe("ReleaseNoticeBanner", () => {
+describe("ReleaseNoticeToast", () => {
   beforeEach(() => {
     openExternalUrl.mockClear();
   });
@@ -26,7 +26,7 @@ describe("ReleaseNoticeBanner", () => {
     const onDismiss = jest.fn();
 
     render(
-      <ReleaseNoticeBanner
+      <ReleaseNoticeToast
         density="popup"
         notice={releaseNotice}
         onDismiss={onDismiss}
@@ -46,7 +46,7 @@ describe("ReleaseNoticeBanner", () => {
 
   it("falls back to the release URL when instructions are missing", () => {
     render(
-      <ReleaseNoticeBanner
+      <ReleaseNoticeToast
         density="popup"
         notice={{ ...releaseNotice, instructionsUrl: "" }}
         onDismiss={jest.fn()}
@@ -62,8 +62,7 @@ describe("ReleaseNoticeBanner", () => {
     const onDismiss = jest.fn();
 
     render(
-      <ReleaseNoticeBanner
-        className="mb-4"
+      <ReleaseNoticeToast
         density="manage"
         notice={releaseNotice}
         onDismiss={onDismiss}

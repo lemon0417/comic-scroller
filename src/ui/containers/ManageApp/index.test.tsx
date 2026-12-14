@@ -343,6 +343,43 @@ describe("ManageApp", () => {
     expect(requestDismissExtensionReleaseNotice).toHaveBeenCalledWith("4.2.0");
   });
 
+  it("shows action notices as toasts outside the content flow", () => {
+    const clearPopupNotice = jest.fn();
+
+    render(
+      <TestManageApp
+        hydrationStatus="ready"
+        activeAction={null}
+        notice={{ tone: "error", message: "移除閱讀紀錄失敗，請稍後再試。" }}
+        extensionReleaseNotice={null}
+        exportUrl=""
+        exportFilename=""
+        update={[]}
+        subscribe={[]}
+        history={[]}
+        continueReading={null}
+        requestPopupData={jest.fn()}
+        requestExportConfig={jest.fn()}
+        requestImportConfig={jest.fn()}
+        requestResetConfig={jest.fn()}
+        requestRemoveCard={jest.fn()}
+        clearExportConfig={jest.fn()}
+        clearPopupNotice={clearPopupNotice}
+      />,
+    );
+
+    const toast = screen.getByRole("alert");
+    expect(toast).toHaveTextContent("移除閱讀紀錄失敗，請稍後再試。");
+    expect(screen.getByRole("region", { name: "通知" })).toContainElement(
+      toast,
+    );
+    expect(screen.getByRole("tabpanel")).not.toContainElement(toast);
+
+    fireEvent.click(screen.getByRole("button", { name: "關閉通知" }));
+
+    expect(clearPopupNotice).toHaveBeenCalledTimes(1);
+  });
+
   it("confirms batch cleanup only after displaying its scope", () => {
     const props = {
       hydrationStatus: "ready",

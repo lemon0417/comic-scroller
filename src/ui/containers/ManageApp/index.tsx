@@ -1,7 +1,7 @@
 import Content from "@components/Content";
-import NoticeBanner from "@components/NoticeBanner";
-import ReleaseNoticeBanner from "@components/ReleaseNoticeBanner";
+import ReleaseNoticeToast from "@components/ReleaseNoticeToast";
 import Tabs, { getTabPanelProps } from "@components/Tabs";
+import { getNoticeAutoDismissMs, Toast, ToastRegion } from "@components/Toast";
 import {
   clearExportConfig,
   clearPopupNotice,
@@ -160,6 +160,9 @@ function ManageAppComponent(props: ManageAppProps) {
   }, [currentRows, normalizedSearchQuery]);
 
   const isSearching = normalizedSearchQuery.length > 0;
+  const actionNotice = localError
+    ? { tone: "error" as const, message: localError }
+    : notice;
 
   const handleSearchQueryChange: ChangeEventHandler<HTMLInputElement> =
     useCallback((event) => {
@@ -331,28 +334,6 @@ function ManageAppComponent(props: ManageAppProps) {
           isSettingsTab ? "overflow-y-auto" : "overflow-hidden"
         }`}
       >
-        {extensionReleaseNotice ? (
-          <ReleaseNoticeBanner
-            density="manage"
-            notice={extensionReleaseNotice}
-            onDismiss={requestDismissExtensionReleaseNoticeProp}
-          />
-        ) : null}
-        {localError ? (
-          <NoticeBanner
-            message={localError}
-            tone="error"
-            onDismiss={() => setLocalError("")}
-          />
-        ) : null}
-        {notice ? (
-          <NoticeBanner
-            message={notice.message}
-            tone={notice.tone}
-            onDismiss={clearPopupNoticeProp}
-          />
-        ) : null}
-
         {isDataTab ? (
           <ManageDataPanel
             busy={busy}
@@ -420,6 +401,26 @@ function ManageAppComponent(props: ManageAppProps) {
         onClose={closeDialog}
         onConfirm={handleDialogConfirm}
       />
+      <ToastRegion>
+        {extensionReleaseNotice ? (
+          <ReleaseNoticeToast
+            density="manage"
+            notice={extensionReleaseNotice}
+            onDismiss={requestDismissExtensionReleaseNoticeProp}
+          />
+        ) : null}
+        {actionNotice ? (
+          <Toast
+            key={`${actionNotice.tone}:${actionNotice.message}`}
+            tone={actionNotice.tone}
+            title={actionNotice.message}
+            autoDismissMs={getNoticeAutoDismissMs(actionNotice.tone)}
+            onDismiss={
+              localError ? () => setLocalError("") : clearPopupNoticeProp
+            }
+          />
+        ) : null}
+      </ToastRegion>
     </div>
   );
 }
