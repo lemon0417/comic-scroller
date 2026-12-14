@@ -104,24 +104,17 @@ function ChapterList(props: ChapterListProps) {
   }
 
   return (
-    <div
-      className="reader-chapter-backdrop"
-      onClick={onClose}
-      role="presentation"
-    >
+    <div className="ds-dialog-backdrop" onClick={onClose} role="presentation">
       <div
         ref={dialogRef}
-        className="reader-chapter-dialog"
+        className="ds-dialog ds-dialog--wide"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="chapter-list-title"
       >
         <div className="reader-chapter-dialog__header">
-          <h2
-            id="chapter-list-title"
-            className="text-[16px] font-semibold tracking-[-0.01em] text-comic-ink"
-          >
+          <h2 id="chapter-list-title" className="ds-dialog__title">
             章節
           </h2>
           <Button ref={closeButtonRef} variant="secondary" onClick={onClose}>
@@ -140,7 +133,7 @@ function ChapterList(props: ChapterListProps) {
               onChapterSelect: chapterSelectHandler,
               readSet,
             }}
-            className="popup-scrollbar"
+            className="reader-chapter-grid popup-scrollbar"
             columnCount={columnCount}
             columnWidth={getChapterColumnWidth}
             gridRef={gridRefHandler}
@@ -150,7 +143,6 @@ function ChapterList(props: ChapterListProps) {
             rowHeight={CHAPTER_ROW_HEIGHT}
             style={{
               height: CHAPTER_LIST_HEIGHT,
-              maxHeight: "calc(88vh - 73px)",
               overflowX: "hidden",
               overflowY: "auto",
               width: outerGridWidth,

@@ -759,8 +759,8 @@ describe("ManageApp", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "更新 1" }));
 
-    expect(screen.getByRole("button", { name: "略過" })).toHaveClass(
-      "ds-btn-secondary",
-    );
+    const dismissButton = screen.getByRole("button", { name: "略過" });
+    expect(dismissButton).toHaveClass("ds-btn-secondary");
+    expect(dismissButton.querySelector("svg")).toBeNull();
   });
 });

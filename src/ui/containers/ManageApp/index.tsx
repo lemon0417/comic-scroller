@@ -123,7 +123,7 @@ function ManageAppComponent(props: ManageAppProps) {
     const link = downloadRef.current;
     if (!link) return;
     link.href = exportUrl;
-    link.download = exportFilename || "comic-scroller-config.json";
+    link.download = exportFilename || "comic-scroller-library.json.gz";
     link.click();
     window.URL.revokeObjectURL(exportUrl);
     clearExportConfigProp();

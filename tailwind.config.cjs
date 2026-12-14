@@ -25,7 +25,6 @@ module.exports = {
           "paper-hover": withOpacity("--cs-color-paper-hover"),
           "paper-hover-strong": withOpacity("--cs-color-paper-hover-strong"),
           "paper-wash": withOpacity("--cs-color-paper-wash"),
-          paper2: withOpacity("--cs-color-paper-wash"),
           "tab-wash": withOpacity("--cs-color-tab-wash"),
           line: withOpacity("--cs-color-line"),
           accent: withOpacity("--cs-color-primary"),
@@ -37,26 +36,6 @@ module.exports = {
           "success-bg": withOpacity("--cs-color-success-bg"),
           "cover-fallback": withOpacity("--cs-color-cover-fallback"),
         },
-        grey: {
-          200: withOpacity("--cs-color-legacy-grey-200"),
-          300: withOpacity("--cs-color-legacy-grey-300"),
-          400: withOpacity("--cs-color-legacy-grey-400"),
-          800: withOpacity("--cs-color-legacy-grey-800"),
-          900: withOpacity("--cs-color-legacy-grey-900"),
-        },
-        "deep-orange": {
-          500: withOpacity("--cs-color-legacy-deep-orange-500"),
-        },
-      },
-      boxShadow: {
-        comic: "var(--cs-shadow-comic)",
-        "comic-sm": "var(--cs-shadow-comic-sm)",
-        subtle: "var(--cs-shadow-subtle)",
-        "paper-1": "var(--cs-shadow-legacy-paper-1)",
-        "paper-2": "var(--cs-shadow-legacy-paper-2)",
-        "paper-3": "var(--cs-shadow-legacy-paper-3)",
-        "paper-4": "var(--cs-shadow-legacy-paper-4)",
-        "paper-5": "var(--cs-shadow-legacy-paper-5)",
       },
       fontFamily: {
         sans: [
@@ -68,22 +47,6 @@ module.exports = {
           '"Segoe UI"',
           "sans-serif",
         ],
-        display: [
-          "Avenir Next",
-          "ui-sans-serif",
-          "system-ui",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          '"Segoe UI"',
-          "sans-serif",
-        ],
-      },
-      backgroundImage: {
-        halftone:
-          "radial-gradient(rgb(var(--cs-color-shadow-ink) / 0.18) 1px, transparent 1px)",
-      },
-      backgroundSize: {
-        halftone: "12px 12px",
       },
       keyframes: {
         "circular-rotate": {

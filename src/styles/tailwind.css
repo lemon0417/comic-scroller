@@ -24,12 +24,6 @@
     --cs-color-success-bg: 235 246 226;
     --cs-color-cover-fallback: 220 211 190;
     --cs-color-scrollbar-thumb: 111 101 85;
-    --cs-color-legacy-grey-200: 238 238 238;
-    --cs-color-legacy-grey-300: 224 224 224;
-    --cs-color-legacy-grey-400: 189 189 189;
-    --cs-color-legacy-grey-800: 66 66 66;
-    --cs-color-legacy-grey-900: 33 33 33;
-    --cs-color-legacy-deep-orange-500: 255 87 34;
     --cs-shadow-panel: 0 12px 36px rgb(var(--cs-color-shadow-ink) / 0.14);
     --cs-shadow-subtle: 0 2px 6px rgb(var(--cs-color-shadow-ink) / 0.12);
     --cs-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -259,6 +253,9 @@
     @apply relative flex w-full max-w-[520px] flex-col overflow-hidden rounded-xl bg-comic-paper;
     max-height: calc(100dvh - 48px);
     box-shadow: var(--cs-shadow-panel);
+  }
+  .ds-dialog--wide {
+    @apply max-w-[960px];
   }
   .ds-dialog__body {
     @apply flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-5;
@@ -589,20 +586,15 @@
     @apply flex w-full flex-col items-center justify-center gap-3;
   }
 
-  .reader-chapter-backdrop {
-    @apply fixed inset-0 z-[1000] flex items-center justify-center px-4 py-6;
-    background: rgb(var(--cs-color-shadow-ink) / 0.32);
-  }
-  .reader-chapter-dialog {
-    @apply relative flex w-full max-w-[960px] flex-col overflow-hidden rounded-xl bg-comic-paper;
-    max-height: calc(100dvh - 48px);
-    box-shadow: var(--cs-shadow-panel);
-  }
   .reader-chapter-dialog__header {
     @apply flex flex-none items-center justify-between gap-3 border-b border-comic-line px-5 py-4;
   }
   .reader-chapter-dialog__body {
     @apply min-h-0 overflow-x-hidden px-4 py-4;
+  }
+  /* Viewport minus backdrop padding (48), dialog header (69) and body padding (32). */
+  .reader-chapter-grid {
+    max-height: calc(100dvh - 149px);
   }
   .reader-chapter-item {
     @apply relative flex h-11 w-full items-center overflow-hidden rounded-md px-3 text-left text-[13px] font-medium text-comic-ink-soft transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-comic-accent focus-visible:ring-offset-2 focus-visible:ring-offset-comic-paper;
@@ -697,15 +689,19 @@
   .ds-icon-button {
     width: 44px;
   }
-  .reader-chapter-backdrop {
+  .ds-dialog-backdrop {
     padding: 12px;
   }
-  .reader-chapter-dialog {
+  .ds-dialog {
     max-height: calc(100dvh - 24px);
   }
   .reader-chapter-dialog__header,
   .reader-chapter-dialog__body {
     padding: 12px;
+  }
+  /* Backdrop padding (24), dialog header with 44px button (69) and body padding (24). */
+  .reader-chapter-grid {
+    max-height: calc(100dvh - 117px);
   }
 }
 

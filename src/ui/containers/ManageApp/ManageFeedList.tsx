@@ -66,7 +66,6 @@ function ManageFeedRow({
                 ),
             },
             {
-              icon: "trash",
               label: "略過",
               disabled: busy,
               onClick: () =>
