@@ -55,7 +55,7 @@ export default defineConfig(({ mode }) => ({
   publicDir: "public",
   plugins: [
     react(),
-    svgr({ exportAsDefault: true }),
+    svgr(),
     copyManifest(mode),
     developerBuildGuard(mode),
   ],
@@ -99,7 +99,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir,
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         app: path.join(rootDir, "app.html"),
         manage: path.join(rootDir, "manage.html"),

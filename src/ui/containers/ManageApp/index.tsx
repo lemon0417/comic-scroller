@@ -356,7 +356,10 @@ function ManageAppComponent(props: ManageAppProps) {
             onSyncNow={handleSyncNow}
             onSyncToggle={handleSyncToggle}
           />
-        ) : isDeveloperTab ? (
+        ) : // Test the imported flag here, not only `isDeveloperTab`: the
+        // bundler folds it at bundle time and drops the panel module from
+        // release builds (checked by `verify-build-features`).
+        IS_DEVELOPMENT_BUILD && isDeveloperTab ? (
           <ManageDeveloperPanel busy={busy} />
         ) : (
           <div className="manage-list-layout">

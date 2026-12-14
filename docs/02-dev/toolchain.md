@@ -13,7 +13,7 @@
 - RxJS：`7.8.2`
 
 ## 建置與工具
-- Vite：`7.3.1`
+- Vite：`8.4.3`（Rolldown；設定檔 `vite.config.mts`，預設 build target 為 Chrome 111）
 - TypeScript：`5.9.2`
 - Oxlint：`1.98.0`（設定檔 `oxlint.config.mts`）
 - Oxfmt：`0.83.0`（設定檔 `.oxfmtrc.json`；Prettier 相容，`printWidth: 80`、`trailingComma: "all"`、`sortImports` 開啟，`src/sites/*/fixtures/` 由 `ignorePatterns` 排除）
