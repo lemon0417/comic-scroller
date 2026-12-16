@@ -595,22 +595,25 @@ describe("library queries", () => {
 
   it("loads refresh candidates in one transaction and preserves dangling subscriptions", async () => {
     const seriesStore = {
-      getAll: jest.fn(() => [
-        {
-          seriesKey: "dm5:m-oldest",
-          site: "dm5",
-          comicsID: "m-oldest",
-          title: "Oldest",
-          cover: "cover.jpg",
-          url: "https://www.dm5.com/m-oldest/",
-          lastRead: "",
-          lastReadTitle: "",
-          lastReadHref: "",
-          latestChapterID: "m2",
-          latestChapterTitle: "Ch 2",
-          latestChapterHref: "https://www.dm5.com/m2/",
-        },
-      ]),
+      get: jest.fn((seriesKey: string) =>
+        seriesKey === "dm5:m-oldest"
+          ? {
+              seriesKey: "dm5:m-oldest",
+              site: "dm5",
+              comicsID: "m-oldest",
+              title: "Oldest",
+              cover: "cover.jpg",
+              url: "https://www.dm5.com/m-oldest/",
+              lastRead: "",
+              lastReadTitle: "",
+              lastReadHref: "",
+              latestChapterID: "m2",
+              latestChapterTitle: "Ch 2",
+              latestChapterHref: "https://www.dm5.com/m2/",
+            }
+          : undefined,
+      ),
+      getAll: jest.fn(),
     };
     const subscriptionsStore = { getAll: jest.fn() };
     const stores = {
@@ -638,14 +641,12 @@ describe("library queries", () => {
         site: "dm5",
         comicsID: "m-oldest",
         url: "https://www.dm5.com/m-oldest/",
-        latestChapterID: "m2",
       },
       {
         seriesKey: "dm5:m-middle",
         site: "dm5",
         comicsID: "m-middle",
         url: "",
-        latestChapterID: "",
       },
     ]);
     expect(db.transaction).toHaveBeenCalledWith(
@@ -655,6 +656,8 @@ describe("library queries", () => {
     expect(
       rows.loadSubscriptionKeysByCheckedAtInTransaction,
     ).toHaveBeenCalledWith(subscriptionsStore, 2);
-    expect(seriesStore.getAll).toHaveBeenCalledTimes(1);
+    expect(seriesStore.get).toHaveBeenCalledTimes(2);
+    expect(seriesStore.get).toHaveBeenCalledWith("dm5:m-middle");
+    expect(seriesStore.getAll).not.toHaveBeenCalled();
   });
 });

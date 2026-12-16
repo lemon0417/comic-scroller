@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { of } from "rxjs";
+import { defer, of } from "rxjs";
 
 import {
   CHAPTERS_STORE,
@@ -27,6 +27,17 @@ let queries: typeof import("./queries");
 let shared: typeof import("./shared");
 let syncModel: typeof import("./syncModel");
 let syncPersistence: typeof import("./syncPersistence");
+
+async function readSeriesGroupCheckpoints(seriesKey: string) {
+  const db = await dbModule.openLibraryDb();
+  const tx = db.transaction([SERIES_STORE], "readonly");
+  const done = dbModule.transactionDone(tx);
+  const row = await dbModule.requestToPromise<
+    { latestChapterIDsByGroup?: Record<string, string> } | undefined
+  >(tx.objectStore(SERIES_STORE).get(seriesKey));
+  await done;
+  return row?.latestChapterIDsByGroup;
+}
 
 if (typeof globalThis.structuredClone !== "function") {
   (globalThis as any).structuredClone = <T>(value: T): T =>
@@ -813,22 +824,20 @@ describe("library integration", () => {
         setLibraryVersion: compat.setLibraryVersion,
         withBatchedLibrarySignals: shared.withBatchedLibrarySignals,
       };
-      expect((await runBackgroundUpdateSummary(deps)).updated).toBe(
-        groupIDs.length,
-      );
+      // One series updated, with one new reminder per group.
+      expect((await runBackgroundUpdateSummary(deps)).updated).toBe(1);
+      expect(await queries.getUpdateCount()).toBe(groupIDs.length);
       expect((await runBackgroundUpdateSummary(deps)).updated).toBe(0);
       const expectedCheckpoints = getChapterGroupCheckpoints(
         next.chapterGroups,
       );
-      expect(
-        (await queries.listBackgroundRefreshCandidates())[0]
-          .latestChapterIDsByGroup,
-      ).toEqual(expectedCheckpoints);
+      expect(await readSeriesGroupCheckpoints(seriesKey)).toEqual(
+        expectedCheckpoints,
+      );
       await mutations.applyReadProgress(site, comicsID, next.chapterList[0]);
-      expect(
-        (await queries.listBackgroundRefreshCandidates())[0]
-          .latestChapterIDsByGroup,
-      ).toEqual(expectedCheckpoints);
+      expect(await readSeriesGroupCheckpoints(seriesKey)).toEqual(
+        expectedCheckpoints,
+      );
       const feed = await queries.getPopupFeedSnapshot();
       expect(feed.subscribe[0].siteLabel).toBe(siteLabel);
       expect(feed.continueReading?.continueChapterID).toBe(next.chapterList[0]);
@@ -843,10 +852,9 @@ describe("library integration", () => {
         syncModel.syncIndexedRowsToState(wire),
         localSync.subscriptionCheckedAtByKey,
       );
-      expect(
-        (await queries.listBackgroundRefreshCandidates())[0]
-          .latestChapterIDsByGroup,
-      ).toEqual(expectedCheckpoints);
+      expect(await readSeriesGroupCheckpoints(seriesKey)).toEqual(
+        expectedCheckpoints,
+      );
 
       // A new service-worker module instance must recover checkpoints from IndexedDB.
       (await dbModule.openLibraryDb()).close();
@@ -854,20 +862,16 @@ describe("library integration", () => {
       queries = await import("./queries");
       shared = await import("./shared");
       dbModule = await import("./db");
-      expect(
-        (await queries.listBackgroundRefreshCandidates())[0]
-          .latestChapterIDsByGroup,
-      ).toEqual(expectedCheckpoints);
+      expect(await readSeriesGroupCheckpoints(seriesKey)).toEqual(
+        expectedCheckpoints,
+      );
       compat = await import("./compat");
       const dump = await compat.exportLibraryDump();
       await compat.importLibraryDump(dump);
       expect((await queries.getSeriesSnapshot(seriesKey))?.chapterList).toEqual(
         next.chapterList,
       );
-      expect(
-        (await queries.listBackgroundRefreshCandidates())[0]
-          .latestChapterIDsByGroup,
-      ).toBeUndefined();
+      expect(await readSeriesGroupCheckpoints(seriesKey)).toBeUndefined();
       expect(
         (await queries.getPopupFeedSnapshot()).subscribe[0].siteLabel,
       ).toBe(siteLabel);
@@ -1002,12 +1006,10 @@ describe("library integration", () => {
       "c2",
       { requireExistingSeries: true },
     );
-    await mutations.applyBackgroundSeriesRefresh(
-      "dm5",
-      "123",
-      { chapterList: ["c2"], chapters: { c2: { title: "Ch 2", href: "" } } },
-      ["c2"],
-    );
+    await mutations.applyBackgroundSeriesRefresh("dm5", "123", {
+      chapterList: ["c2"],
+      chapters: { c2: { title: "Ch 2", href: "" } },
+    });
     const rows = await readCleanupRows();
     for (const name of cleanupStores) expect(rows[name]).toEqual([]);
   });
@@ -1016,13 +1018,83 @@ describe("library integration", () => {
     const target = await seedCleanupSeries("dm5", "123", true);
     await mutations.unsubscribeSeriesByKey(target, { clearSeriesData: false });
     const before = await readCleanupRows();
-    await mutations.applyBackgroundSeriesRefresh(
-      "dm5",
-      "123",
-      { chapterList: ["new"], chapters: { new: { title: "New", href: "" } } },
-      ["new"],
-    );
+    await mutations.applyBackgroundSeriesRefresh("dm5", "123", {
+      chapterList: ["new"],
+      chapters: { new: { title: "New", href: "" } },
+    });
     expect(await readCleanupRows()).toEqual(before);
+  });
+
+  describe("background refresh checkpoints", () => {
+    const chapters = Object.fromEntries(
+      ["m3", "m2", "m1"].map((id) => [
+        id,
+        { title: id, href: `https://www.dm5.com/${id}/` },
+      ]),
+    );
+    const latest = { chapterList: ["m3", "m2", "m1"], chapters };
+
+    async function seedSubscribedSeries() {
+      await mutations.applyReaderSeriesState(
+        "dm5",
+        "m123",
+        {
+          title: "Demo",
+          url: "https://www.dm5.com/m123/",
+          chapterList: ["m1"],
+          chapters: { m1: chapters.m1 },
+        },
+        "m1",
+      );
+      await mutations.setSeriesSubscriptionByKey("dm5:m123", true);
+    }
+
+    it("diffs against the checkpoint the reader advanced during the site fetch", async () => {
+      const { runBackgroundUpdateSummary } = await import("../background");
+      await seedSubscribedSeries();
+      const noop = jest.fn();
+      const summary = await runBackgroundUpdateSummary({
+        applyBackgroundSeriesRefresh: mutations.applyBackgroundSeriesRefresh,
+        clearNotification: noop,
+        createNotification: noop,
+        // The reader saves the newer chapter list and reads m3 mid-fetch.
+        getFetchChapters: () => () =>
+          defer(async () => {
+            await mutations.applyReaderSeriesState("dm5", "m123", latest, "m3");
+            return latest;
+          }),
+        getManifestVersion: () => "4.4.0",
+        getRuntimeUrl: (path: string) => path,
+        getUpdateCount: queries.getUpdateCount,
+        listBackgroundRefreshCandidates:
+          queries.listBackgroundRefreshCandidates,
+        markSubscriptionCheckedByKey: mutations.markSubscriptionCheckedByKey,
+        openTab: noop,
+        reconcileExtensionReleaseState: noop,
+        refreshExtensionReleaseState: noop,
+        resetLibrary: compat.resetLibrary,
+        setBadge: noop,
+        setLibraryVersion: compat.setLibraryVersion,
+        withBatchedLibrarySignals: shared.withBatchedLibrarySignals,
+      });
+
+      expect(summary).toMatchObject({ checked: 1, updated: 0, errors: 0 });
+      expect(await queries.getUpdateCount()).toBe(0);
+    });
+
+    it("skips chapters already read when adding reminders", async () => {
+      await seedSubscribedSeries();
+      await mutations.applyReadProgress("dm5", "m123", "m3");
+
+      await expect(
+        mutations.applyBackgroundSeriesRefresh("dm5", "m123", latest),
+      ).resolves.toEqual({ updatesCount: 1, addedCount: 1 });
+      expect(
+        (await queries.getPopupFeedSnapshot()).update.map(
+          (entry) => entry.updateChapterID,
+        ),
+      ).toEqual(["m2"]);
+    });
   });
 
   it("round-trips import, query, mutation, and export against a real IndexedDB", async () => {
@@ -1210,24 +1282,19 @@ describe("library integration", () => {
       },
     });
 
-    await mutations.applyBackgroundSeriesRefresh(
-      "dm5",
-      "m123",
-      {
-        chapterList: ["m2", "m1"],
-        chapters: {
-          m1: {
-            title: "Ch 1",
-            href: "https://www.dm5.com/m123/1.html",
-          },
-          m2: {
-            title: "Ch 2",
-            href: "https://www.dm5.com/m123/2.html",
-          },
+    await mutations.applyBackgroundSeriesRefresh("dm5", "m123", {
+      chapterList: ["m2", "m1"],
+      chapters: {
+        m1: {
+          title: "Ch 1",
+          href: "https://www.dm5.com/m123/1.html",
+        },
+        m2: {
+          title: "Ch 2",
+          href: "https://www.dm5.com/m123/2.html",
         },
       },
-      ["m2"],
-    );
+    });
 
     const readerState = await queries.getReaderSeriesState("dm5:m123");
     expect(readerState.series).toMatchObject({

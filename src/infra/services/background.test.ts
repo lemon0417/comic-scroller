@@ -15,18 +15,13 @@ import {
 
 const UPDATE_NOTIFICATION_ID = "Comics Scroller Update";
 
-function createRefreshCandidate(
-  seriesKey: string,
-  url: string,
-  latestChapterID = "",
-) {
+function createRefreshCandidate(seriesKey: string, url: string) {
   const [site, ...comicsIDParts] = seriesKey.split(":");
   return {
     seriesKey,
     site: site as SiteKey,
     comicsID: comicsIDParts.join(":"),
     url,
-    latestChapterID,
   };
 }
 
@@ -38,7 +33,9 @@ function createBackgroundDeps(
   overrides: Partial<TestBackgroundDeps> = {},
 ): TestBackgroundDeps {
   return {
-    applyBackgroundSeriesRefresh: jest.fn(),
+    applyBackgroundSeriesRefresh: jest
+      .fn()
+      .mockResolvedValue({ updatesCount: 0, addedCount: 0 }),
     clearNotification: jest.fn(),
     createNotification: jest.fn(),
     getFetchChapters: jest.fn(),
@@ -75,93 +72,6 @@ describe("background service", () => {
       chapterGroups: groups.map(([id, ids]) => ({ id, chapterList: ids })),
     };
   }
-
-  it.each([
-    [
-      "new chapters in each group",
-      [
-        ["volume", ["v2", "v1"]],
-        ["extra", ["e2", "e1"]],
-        ["single", ["c2", "c1"]],
-      ],
-      { volume: "v1", extra: "e1", single: "c1" },
-      ["v2", "e2", "c2"],
-    ],
-    [
-      "group reordering",
-      [
-        ["single", ["c1"]],
-        ["volume", ["v1"]],
-      ],
-      { volume: "v1", single: "c1" },
-      [],
-    ],
-    [
-      "backfills after the checkpoint",
-      [["single", ["c2", "backfill", "c1"]]],
-      { single: "c2" },
-      [],
-    ],
-    [
-      "a new group establishes its baseline",
-      [
-        ["volume", ["v2", "v1"]],
-        ["extra", ["e1"]],
-      ],
-      { volume: "v1" },
-      ["v2"],
-    ],
-    [
-      "a missing checkpoint only resets its own group",
-      [
-        ["volume", ["v2"]],
-        ["single", ["c2", "c1"]],
-      ],
-      { volume: "missing", single: "c1" },
-      ["c2"],
-    ],
-    [
-      "the initial poll establishes all group baselines",
-      [
-        ["volume", ["v2", "v1"]],
-        ["single", ["c2", "c1"]],
-      ],
-      {},
-      [],
-    ],
-  ] as Array<
-    [string, Array<[string, string[]]>, Record<string, string>, string[]]
-  >)(
-    "handles %s for grouped providers",
-    async (_name, groups, checkpoints, expected) => {
-      const snapshot = groupedSnapshot(groups);
-      const applyBackgroundSeriesRefresh = jest.fn();
-      const summary = await runBackgroundUpdateSummary(
-        createBackgroundDeps({
-          applyBackgroundSeriesRefresh,
-          listBackgroundRefreshCandidates: jest.fn().mockResolvedValue([
-            {
-              ...createRefreshCandidate(
-                "manhuagui:49169",
-                "https://www.manhuagui.com/comic/49169/",
-                "v1",
-              ),
-              latestChapterIDsByGroup: checkpoints,
-            },
-          ]),
-          getFetchChapters: jest.fn(() => () => of(snapshot)),
-        }),
-      );
-      expect(summary.errors).toBe(0);
-      expect(summary.updated).toBe(expected.length);
-      expect(applyBackgroundSeriesRefresh).toHaveBeenCalledWith(
-        "manhuagui",
-        "49169",
-        snapshot,
-        expected,
-      );
-    },
-  );
 
   it.each([
     [
@@ -344,11 +254,7 @@ describe("background service", () => {
         listBackgroundRefreshCandidates: jest
           .fn()
           .mockResolvedValue([
-            createRefreshCandidate(
-              "dm5:m123",
-              "https://www.dm5.com/m123/",
-              "m0",
-            ),
+            createRefreshCandidate("dm5:m123", "https://www.dm5.com/m123/"),
           ]),
         markSubscriptionCheckedByKey,
       }),
@@ -370,7 +276,8 @@ describe("background service", () => {
     const withBatchedLibrarySignals = jest.fn(async (run) => run());
     const markSubscriptionCheckedByKey = jest.fn().mockResolvedValue(undefined);
     const applyBackgroundSeriesRefresh = jest.fn().mockResolvedValue({
-      updatesCount: 2,
+      updatesCount: 3,
+      addedCount: 2,
     });
     const fetchChapters = jest.fn(() =>
       of({
@@ -389,15 +296,11 @@ describe("background service", () => {
         getUpdateCount: jest
           .fn()
           .mockResolvedValueOnce(1)
-          .mockResolvedValueOnce(2),
+          .mockResolvedValueOnce(3),
         listBackgroundRefreshCandidates: jest
           .fn()
           .mockResolvedValue([
-            createRefreshCandidate(
-              "dm5:m123",
-              "https://www.dm5.com/m123/",
-              "m1",
-            ),
+            createRefreshCandidate("dm5:m123", "https://www.dm5.com/m123/"),
           ]),
         markSubscriptionCheckedByKey,
         setBadge,
@@ -411,26 +314,22 @@ describe("background service", () => {
       },
     );
 
+    // `updated` counts series with new reminders, not chapters.
     expect(summary).toEqual({
       checked: 1,
       updated: 1,
       errors: 0,
       diff: {
         before: 1,
-        after: 2,
-        added: 1,
+        after: 3,
+        added: 2,
       },
     });
-    expect(applyBackgroundSeriesRefresh).toHaveBeenCalledWith(
-      "dm5",
-      "m123",
-      {
-        chapterList: ["m2", "m1"],
-        chapters: expect.any(Object),
-      },
-      ["m2"],
-    );
-    expect(setBadge).toHaveBeenCalledWith(2);
+    expect(applyBackgroundSeriesRefresh).toHaveBeenCalledWith("dm5", "m123", {
+      chapterList: ["m2", "m1"],
+      chapters: expect.any(Object),
+    });
+    expect(setBadge).toHaveBeenCalledWith(3);
     expect(withBatchedLibrarySignals).toHaveBeenCalledTimes(1);
     expect(fetchChapters).toHaveBeenCalledWith("https://www.dm5.com/m123/");
     expect(markSubscriptionCheckedByKey).toHaveBeenCalledWith(
@@ -439,94 +338,28 @@ describe("background service", () => {
     );
   });
 
-  it("establishes a baseline without reporting updates when the checkpoint is unavailable", async () => {
-    const applyBackgroundSeriesRefresh = jest.fn().mockResolvedValue({
-      updatesCount: 0,
-    });
-    const fetchChapters = jest.fn(() =>
-      of({
-        chapterList: ["m3", "m2", "m1"],
-        chapters: {
-          m1: { title: "Ch 1", href: "https://www.dm5.com/m1/" },
-          m2: { title: "Ch 2", href: "https://www.dm5.com/m2/" },
-          m3: { title: "Ch 3", href: "https://www.dm5.com/m3/" },
-        },
-      }),
-    );
+  it("does not count a checked series as updated when no reminder was added", async () => {
     const summary = await runBackgroundUpdateSummary(
       createBackgroundDeps({
-        applyBackgroundSeriesRefresh,
-        getFetchChapters: jest.fn(() => fetchChapters),
-        listBackgroundRefreshCandidates: jest
-          .fn()
-          .mockResolvedValue([
-            createRefreshCandidate("dm5:empty", "https://www.dm5.com/empty/"),
-            createRefreshCandidate(
-              "dm5:missing",
-              "https://www.dm5.com/missing/",
-              "m404",
-            ),
-          ]),
-      }),
-    );
-
-    expect(summary.updated).toBe(0);
-    expect(applyBackgroundSeriesRefresh).toHaveBeenCalledTimes(2);
-    expect(applyBackgroundSeriesRefresh).toHaveBeenCalledWith(
-      "dm5",
-      "empty",
-      expect.objectContaining({ chapterList: ["m3", "m2", "m1"] }),
-      [],
-    );
-    expect(applyBackgroundSeriesRefresh).toHaveBeenCalledWith(
-      "dm5",
-      "missing",
-      expect.objectContaining({ chapterList: ["m3", "m2", "m1"] }),
-      [],
-    );
-  });
-
-  it("refreshes backfilled chapters without reporting them as updates", async () => {
-    const applyBackgroundSeriesRefresh = jest.fn();
-    const summary = await runBackgroundUpdateSummary(
-      createBackgroundDeps({
-        applyBackgroundSeriesRefresh,
         getFetchChapters: jest.fn(
           () => () =>
             of({
-              chapterList: ["m3", "m2-backfill", "m2", "m1"],
+              chapterList: ["m2", "m1"],
               chapters: {
                 m1: { title: "Ch 1", href: "https://www.dm5.com/m1/" },
                 m2: { title: "Ch 2", href: "https://www.dm5.com/m2/" },
-                "m2-backfill": {
-                  title: "Ch 2 extra",
-                  href: "https://www.dm5.com/m2-backfill/",
-                },
-                m3: { title: "Ch 3", href: "https://www.dm5.com/m3/" },
               },
             }),
         ),
         listBackgroundRefreshCandidates: jest
           .fn()
           .mockResolvedValue([
-            createRefreshCandidate(
-              "dm5:m123",
-              "https://www.dm5.com/m123/",
-              "m3",
-            ),
+            createRefreshCandidate("dm5:m123", "https://www.dm5.com/m123/"),
           ]),
       }),
     );
 
-    expect(summary.updated).toBe(0);
-    expect(applyBackgroundSeriesRefresh).toHaveBeenCalledWith(
-      "dm5",
-      "m123",
-      expect.objectContaining({
-        chapterList: ["m3", "m2-backfill", "m2", "m1"],
-      }),
-      [],
-    );
+    expect(summary).toMatchObject({ checked: 1, updated: 0, errors: 0 });
   });
 
   it("times out a stalled subscription fetch and keeps processing the batch", async () => {
@@ -544,6 +377,7 @@ describe("background service", () => {
     );
     const applyBackgroundSeriesRefresh = jest.fn().mockResolvedValue({
       updatesCount: 1,
+      addedCount: 1,
     });
 
     const summary = await runBackgroundUpdateSummary(
@@ -561,11 +395,7 @@ describe("background service", () => {
               "dm5:m-stuck",
               "https://www.dm5.com/m-stuck/",
             ),
-            createRefreshCandidate(
-              "dm5:m-ok",
-              "https://www.dm5.com/m-ok/",
-              "m1",
-            ),
+            createRefreshCandidate("dm5:m-ok", "https://www.dm5.com/m-ok/"),
           ]),
         markSubscriptionCheckedByKey,
       }),
@@ -591,7 +421,6 @@ describe("background service", () => {
       "dm5",
       "m-ok",
       expect.objectContaining({ chapterList: ["m2", "m1"] }),
-      ["m2"],
     );
     expect(markSubscriptionCheckedByKey).toHaveBeenCalledWith(
       "dm5:m-stuck",

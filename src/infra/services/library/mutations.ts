@@ -7,6 +7,7 @@ import type {
   SeriesCleanupResult,
 } from "@domain/library";
 import {
+  diffNewChapterIDs,
   getChapterGroupCheckpoints,
   validateChapterGroups,
 } from "@domain/library";
@@ -363,7 +364,7 @@ async function prependSeriesUpdatesInTransaction(
 ) {
   const nextChapterIDs = uniqueStrings(chapterIDs).filter(Boolean);
   if (nextChapterIDs.length === 0) {
-    return;
+    return 0;
   }
 
   const existingUpdates = await loadUpdatesInTransaction(updatesStore);
@@ -388,6 +389,7 @@ async function prependSeriesUpdatesInTransaction(
   if (firstPosition <= UPDATES_REBALANCE_POSITION_THRESHOLD) {
     await rebalanceUpdatesInTransaction(updatesStore);
   }
+  return nextChapterIDs.length;
 }
 
 async function rebalanceUpdatesInTransaction(updatesStore: IDBObjectStore) {
@@ -1040,7 +1042,6 @@ export async function applyBackgroundSeriesRefresh(
   site: SiteKey,
   comicsID: string,
   snapshot: SeriesChapterSnapshot,
-  newChapterIDs: string[],
 ): Promise<BackgroundSeriesRefreshResult> {
   if (snapshot.chapterGroups) {
     validateChapterGroups(snapshot.chapterList, snapshot.chapterGroups);
@@ -1074,8 +1075,14 @@ export async function applyBackgroundSeriesRefresh(
   if (!previousRow || !subscriptionRow) {
     const updatesCount = await requestToPromise<number>(updatesStore.count());
     await done;
-    return { updatesCount: Number(updatesCount || 0) };
+    return { updatesCount: Number(updatesCount || 0), addedCount: 0 };
   }
+  // Diff against the row in this transaction: the reader may have advanced the
+  // checkpoint or read new chapters while the site fetch was in flight.
+  const readChapterIDSet = new Set(readChapterIDs);
+  const newChapterIDs = diffNewChapterIDs(snapshot, previousRow).filter(
+    (chapterID) => !readChapterIDSet.has(chapterID),
+  );
   const mergedRecord = mergeBackgroundRefreshRecord(
     site,
     comicsID,
@@ -1103,7 +1110,7 @@ export async function applyBackgroundSeriesRefresh(
     seriesKey,
     mergedRecord,
   );
-  await prependSeriesUpdatesInTransaction(
+  const addedCount = await prependSeriesUpdatesInTransaction(
     updatesStore,
     seriesKey,
     newChapterIDs,
@@ -1117,5 +1124,6 @@ export async function applyBackgroundSeriesRefresh(
   );
   return {
     updatesCount: Number(updatesCount || 0),
+    addedCount,
   };
 }

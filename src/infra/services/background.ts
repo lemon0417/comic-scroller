@@ -215,7 +215,7 @@ async function checkSubscribedSeries(
   options: Required<BackgroundUpdateOptions>,
 ) {
   let shouldCountChecked = false;
-  const { seriesKey, site, comicsID, url, latestChapterID } = candidate;
+  const { seriesKey, site, comicsID, url } = candidate;
 
   try {
     if (!site || !comicsID || !url) {
@@ -232,44 +232,15 @@ async function checkSubscribedSeries(
         options.timeoutMs,
       ),
     );
-    const { chapterList, chapterGroups } = snapshot;
-    const newChapterIDs = new Set<string>();
-    if (chapterGroups) {
-      for (const group of chapterGroups) {
-        const checkpoints = candidate.latestChapterIDsByGroup;
-        const checkpoint =
-          checkpoints && Object.hasOwn(checkpoints, group.id)
-            ? checkpoints[group.id]
-            : "";
-        const index = checkpoint ? group.chapterList.indexOf(checkpoint) : -1;
-        if (index > 0) {
-          group.chapterList
-            .slice(0, index)
-            .forEach((id) => newChapterIDs.add(id));
-        }
-      }
-    } else {
-      const checkpointIndex = latestChapterID
-        ? chapterList.indexOf(latestChapterID)
-        : -1;
-      if (checkpointIndex > 0) {
-        chapterList
-          .slice(0, checkpointIndex)
-          .forEach((id) => newChapterIDs.add(id));
-      }
-    }
-    const nextChapterIDs = chapterList.filter((id) => newChapterIDs.has(id));
-
-    await deps.applyBackgroundSeriesRefresh(
+    const { addedCount } = await deps.applyBackgroundSeriesRefresh(
       site,
       comicsID,
       snapshot,
-      nextChapterIDs,
     );
 
     return {
       checked: 1,
-      updated: nextChapterIDs.length,
+      updated: addedCount > 0 ? 1 : 0,
       errors: 0,
     };
   } catch {

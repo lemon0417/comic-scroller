@@ -383,27 +383,25 @@ export async function listBackgroundRefreshCandidates(
   const done = transactionDone(transaction);
   const subscriptionsStore = transaction.objectStore(SUBSCRIPTIONS_STORE);
   const seriesStore = transaction.objectStore(SERIES_STORE);
-  const [seriesKeys, seriesRows] = await Promise.all([
-    loadSubscriptionKeysByCheckedAtInTransaction(subscriptionsStore, limit),
-    requestToPromise<SeriesRow[]>(seriesStore.getAll()),
-  ]);
+  const seriesKeys = await loadSubscriptionKeysByCheckedAtInTransaction(
+    subscriptionsStore,
+    limit,
+  );
+  // Point reads: the batch is small, while the series store also holds history-only rows.
+  const seriesRows = await Promise.all(
+    seriesKeys.map((seriesKey) =>
+      requestToPromise<SeriesRow | undefined>(seriesStore.get(seriesKey)),
+    ),
+  );
   await done;
 
-  const seriesByKey = new Map(
-    seriesRows.map((row) => [row.seriesKey, row] as const),
-  );
-  return seriesKeys.map((seriesKey) => {
-    const row = seriesByKey.get(seriesKey);
+  return seriesKeys.map((seriesKey, index) => {
     const { site, comicsID } = parseSeriesKey(seriesKey);
     return {
       seriesKey,
       site,
       comicsID,
-      url: row?.url || "",
-      latestChapterID: row?.latestChapterID || "",
-      ...(row?.latestChapterIDsByGroup
-        ? { latestChapterIDsByGroup: row.latestChapterIDsByGroup }
-        : {}),
+      url: seriesRows[index]?.url || "",
     };
   });
 }

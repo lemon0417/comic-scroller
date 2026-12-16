@@ -1,4 +1,9 @@
-import type { ChapterGroup } from "./series";
+import type { ChapterGroup, SeriesChapterSnapshot } from "./series";
+
+export type ChapterCheckpoints = {
+  latestChapterID?: string;
+  latestChapterIDsByGroup?: Record<string, string>;
+};
 
 export function validateChapterGroups(
   chapterList: string[],
@@ -47,5 +52,38 @@ export function validateChapterGroups(
 export function getChapterGroupCheckpoints(chapterGroups: ChapterGroup[]) {
   return Object.fromEntries(
     chapterGroups.map(({ id, chapterList }) => [id, chapterList[0]]),
+  );
+}
+
+/**
+ * Chapters listed ahead of the stored checkpoint, newest first. A missing or
+ * vanished checkpoint establishes a new baseline instead of reporting updates.
+ */
+export function diffNewChapterIDs(
+  snapshot: Pick<SeriesChapterSnapshot, "chapterList" | "chapterGroups">,
+  checkpoints: ChapterCheckpoints,
+) {
+  const newChapterIDs = new Set<string>();
+  const collect = (chapterList: string[], checkpoint = "") => {
+    const index = checkpoint ? chapterList.indexOf(checkpoint) : -1;
+    for (const chapterID of chapterList.slice(0, Math.max(0, index))) {
+      newChapterIDs.add(chapterID);
+    }
+  };
+
+  if (snapshot.chapterGroups) {
+    const byGroup = checkpoints.latestChapterIDsByGroup;
+    for (const group of snapshot.chapterGroups) {
+      collect(
+        group.chapterList,
+        byGroup && Object.hasOwn(byGroup, group.id) ? byGroup[group.id] : "",
+      );
+    }
+  } else {
+    collect(snapshot.chapterList, checkpoints.latestChapterID);
+  }
+
+  return snapshot.chapterList.filter((chapterID) =>
+    newChapterIDs.has(chapterID),
   );
 }

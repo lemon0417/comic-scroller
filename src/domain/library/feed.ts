@@ -50,8 +50,6 @@ export type BackgroundRefreshCandidate = {
   site: SiteKey;
   comicsID: string;
   url: string;
-  latestChapterID: string;
-  latestChapterIDsByGroup?: Record<string, string>;
 };
 
 export function createEmptyPopupFeedSnapshot(): PopupFeedSnapshot {

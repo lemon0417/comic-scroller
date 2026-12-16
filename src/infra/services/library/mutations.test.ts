@@ -455,9 +455,9 @@ describe("library mutations", () => {
         read: ["m1"],
         lastReadTitle: "Ch 1",
         lastReadHref: "https://www.dm5.com/m123/1.html",
-        latestChapterID: "m2",
-        latestChapterTitle: "Ch 2",
-        latestChapterHref: "https://www.dm5.com/m123/2.html",
+        latestChapterID: "m1",
+        latestChapterTitle: "Ch 1",
+        latestChapterHref: "https://www.dm5.com/m123/1.html",
       })),
       put: jest.fn(() => undefined),
     };
@@ -508,28 +508,23 @@ describe("library mutations", () => {
       { seriesKey: "dm5:m123", chapterID: "m2", position: 1 },
     ]);
 
-    const result = await applyBackgroundSeriesRefresh(
-      "dm5",
-      "m123",
-      {
-        chapterList: ["m3", "m2", "m1"],
-        chapters: {
-          m1: {
-            title: "Ch 1",
-            href: "https://www.dm5.com/m123/1.html",
-          },
-          m2: {
-            title: "Ch 2",
-            href: "https://www.dm5.com/m123/2.html",
-          },
-          m3: {
-            title: "Ch 3",
-            href: "https://www.dm5.com/m123/3.html",
-          },
+    const result = await applyBackgroundSeriesRefresh("dm5", "m123", {
+      chapterList: ["m3", "m2", "m1"],
+      chapters: {
+        m1: {
+          title: "Ch 1",
+          href: "https://www.dm5.com/m123/1.html",
+        },
+        m2: {
+          title: "Ch 2",
+          href: "https://www.dm5.com/m123/2.html",
+        },
+        m3: {
+          title: "Ch 3",
+          href: "https://www.dm5.com/m123/3.html",
         },
       },
-      ["m3", "m2"],
-    );
+    });
 
     expect(rows.loadReadChapterIDsInTransaction).toHaveBeenCalledWith(
       readsStore,
@@ -570,7 +565,7 @@ describe("library mutations", () => {
       ["series", "chapters", "updates"],
       ["dm5:m123"],
     );
-    expect(result).toEqual({ updatesCount: 3 });
+    expect(result).toEqual({ updatesCount: 3, addedCount: 2 });
   });
 
   it("rebalances sparse update positions after repeated prepends cross the threshold", async () => {
@@ -640,24 +635,19 @@ describe("library mutations", () => {
         { seriesKey: "dm5:m123", chapterID: "m1", position: -1022 },
       ]);
 
-    await applyBackgroundSeriesRefresh(
-      "dm5",
-      "m123",
-      {
-        chapterList: ["m2", "m1"],
-        chapters: {
-          m1: {
-            title: "Ch 1",
-            href: "https://www.dm5.com/m123/1.html",
-          },
-          m2: {
-            title: "Ch 2",
-            href: "https://www.dm5.com/m123/2.html",
-          },
+    await applyBackgroundSeriesRefresh("dm5", "m123", {
+      chapterList: ["m2", "m1"],
+      chapters: {
+        m1: {
+          title: "Ch 1",
+          href: "https://www.dm5.com/m123/1.html",
+        },
+        m2: {
+          title: "Ch 2",
+          href: "https://www.dm5.com/m123/2.html",
         },
       },
-      ["m2"],
-    );
+    });
 
     expect(updatesStore.clear).toHaveBeenCalledTimes(1);
     expect(updatesStore.put).toHaveBeenNthCalledWith(

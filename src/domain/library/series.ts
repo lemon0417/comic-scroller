@@ -58,6 +58,8 @@ export type ReaderSeriesMutationResult = ReadProgressMutationResult & {
 
 export type BackgroundSeriesRefreshResult = {
   updatesCount: number;
+  /** Update reminders this refresh added for the series. */
+  addedCount: number;
 };
 
 export type SeriesCleanupResult = {
