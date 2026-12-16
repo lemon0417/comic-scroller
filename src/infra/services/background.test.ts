@@ -1,4 +1,5 @@
 import type { SiteKey } from "@domain/library";
+import { EXTENSION_RELEASE_CHECK_INTERVAL_MINUTES } from "@infra/services/extensionRelease";
 import { NEVER, of } from "rxjs";
 
 import {
@@ -133,6 +134,11 @@ describe("background service", () => {
       expect(resolveReaderRedirect(url, getURL)).toBe("");
   });
 
+  const ALARM_PERIODS: Record<string, number> = {
+    [LIBRARY_REFRESH_ALARM_NAME]: 10,
+    [EXTENSION_RELEASE_ALARM_NAME]: EXTENSION_RELEASE_CHECK_INTERVAL_MINUTES,
+  };
+
   it("preserves existing background alarm schedules", async () => {
     const createAlarm = jest.fn();
     const getAlarm = jest.fn(
@@ -140,6 +146,7 @@ describe("background service", () => {
         ({
           name,
           scheduledTime: 999,
+          periodInMinutes: ALARM_PERIODS[name],
         }) as chrome.alarms.Alarm,
     );
 
@@ -150,11 +157,56 @@ describe("background service", () => {
     expect(createAlarm).not.toHaveBeenCalled();
   });
 
+  it("recreates an alarm whose period changed while keeping its pending run", async () => {
+    const createAlarm = jest.fn();
+    const getAlarm = jest.fn(
+      async (name: string) =>
+        ({
+          name,
+          scheduledTime: 5_000,
+          periodInMinutes:
+            name === LIBRARY_REFRESH_ALARM_NAME ? 30 : ALARM_PERIODS[name],
+        }) as chrome.alarms.Alarm,
+    );
+
+    await ensureBackgroundAlarms({ createAlarm, getAlarm }, () => 1_000);
+
+    expect(createAlarm).toHaveBeenCalledTimes(1);
+    expect(createAlarm).toHaveBeenCalledWith(LIBRARY_REFRESH_ALARM_NAME, {
+      when: 5_000,
+      periodInMinutes: 10,
+    });
+  });
+
+  it("pulls a pending run forward when the new period is shorter", async () => {
+    const createAlarm = jest.fn();
+    const getAlarm = jest.fn(
+      async (name: string) =>
+        ({
+          name,
+          scheduledTime: 10_000_000,
+          periodInMinutes:
+            name === LIBRARY_REFRESH_ALARM_NAME ? 600 : ALARM_PERIODS[name],
+        }) as chrome.alarms.Alarm,
+    );
+
+    await ensureBackgroundAlarms({ createAlarm, getAlarm }, () => 1_000);
+
+    expect(createAlarm).toHaveBeenCalledWith(LIBRARY_REFRESH_ALARM_NAME, {
+      when: 1_000 + 10 * 60_000,
+      periodInMinutes: 10,
+    });
+  });
+
   it("creates only missing background alarms", async () => {
     const createAlarm = jest.fn();
     const getAlarm = jest.fn(async (name: string) =>
       name === EXTENSION_RELEASE_ALARM_NAME
-        ? ({ name, scheduledTime: 999 } as chrome.alarms.Alarm)
+        ? ({
+            name,
+            scheduledTime: 999,
+            periodInMinutes: ALARM_PERIODS[name],
+          } as chrome.alarms.Alarm)
         : undefined,
     );
 

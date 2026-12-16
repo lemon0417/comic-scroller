@@ -105,9 +105,16 @@ export async function ensureBackgroundAlarms(
   await Promise.all(
     alarmConfigs.map(async ({ name, periodInMinutes }) => {
       const existingAlarm = await deps.getAlarm(name);
-      if (existingAlarm) return;
+      if (existingAlarm?.periodInMinutes === periodInMinutes) return;
+      // Recreate alarms whose period changed between versions, keeping the
+      // pending run unless it is later than the new period allows.
       await deps.createAlarm(name, {
-        when: now(),
+        when: existingAlarm
+          ? Math.min(
+              existingAlarm.scheduledTime,
+              now() + periodInMinutes * 60_000,
+            )
+          : now(),
         periodInMinutes,
       });
     }),
