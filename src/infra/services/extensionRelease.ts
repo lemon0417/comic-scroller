@@ -4,7 +4,10 @@ export type { ExtensionReleaseNotice } from "@domain/extensionRelease";
 
 export const EXTENSION_RELEASE_STATE_KEY = "extensionReleaseState";
 export const EXTENSION_RELEASE_METADATA_FILENAME = "latest-release.json";
-export const EXTENSION_RELEASE_METADATA_URL = `https://github.com/lemon0417/comic-scroller/releases/latest/download/${EXTENSION_RELEASE_METADATA_FILENAME}`;
+// Release links are opened from notifications and toasts, so only this repo's release pages are trusted.
+export const EXTENSION_RELEASE_URL_PREFIX =
+  "https://github.com/lemon0417/comic-scroller/releases/";
+export const EXTENSION_RELEASE_METADATA_URL = `${EXTENSION_RELEASE_URL_PREFIX}latest/download/${EXTENSION_RELEASE_METADATA_FILENAME}`;
 export const EXTENSION_RELEASE_INSTALL_URL =
   "https://lemon0417.github.io/comic-scroller/install/";
 export const EXTENSION_RELEASE_CHECK_INTERVAL_MINUTES = 60 * 12;
@@ -71,6 +74,14 @@ function toNotice(
   };
 }
 
+function isTrustedReleaseUrl(value: string) {
+  try {
+    return new URL(value).href.startsWith(EXTENSION_RELEASE_URL_PREFIX);
+  } catch {
+    return false;
+  }
+}
+
 function normalizeMetadata(value: unknown): ExtensionReleaseMetadata | null {
   if (!isRecord(value)) {
     return null;
@@ -80,7 +91,11 @@ function normalizeMetadata(value: unknown): ExtensionReleaseMetadata | null {
   const publishedAt = String(value.publishedAt || "").trim();
   const releaseUrl = String(value.releaseUrl || "").trim();
 
-  if (!parseVersionParts(version) || !publishedAt || !releaseUrl) {
+  if (
+    !parseVersionParts(version) ||
+    !publishedAt ||
+    !isTrustedReleaseUrl(releaseUrl)
+  ) {
     return null;
   }
 

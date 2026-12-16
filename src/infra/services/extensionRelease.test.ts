@@ -132,6 +132,37 @@ describe("extension release service", () => {
     ]);
   });
 
+  it.each([
+    "https://evil.example/releases/tag/v4.2.0",
+    "https://github.com/someone-else/comic-scroller/releases/tag/v4.2.0",
+    "https://github.com/lemon0417/comic-scroller/releases/../../evil",
+    "http://github.com/lemon0417/comic-scroller/releases/tag/v4.2.0",
+    "javascript:alert(1)",
+    "not a url",
+  ])("rejects release metadata linking to %s", async (releaseUrl) => {
+    const writeState = jest.fn();
+    await expect(
+      refreshStoredExtensionReleaseState({
+        currentVersion: "4.1.0",
+        fetchImpl: jest.fn(async () => ({
+          ok: true,
+          json: async () => createMetadata({ releaseUrl }),
+        })) as unknown as typeof fetch,
+        readState: async () => ({}),
+        writeState,
+      }),
+    ).rejects.toThrow("extension release metadata is invalid");
+    expect(writeState).not.toHaveBeenCalled();
+  });
+
+  it("ignores stored release metadata with an untrusted link", async () => {
+    storageState[EXTENSION_RELEASE_STATE_KEY] = {
+      latest: createMetadata({ releaseUrl: "https://evil.example/" }),
+    };
+
+    await expect(getExtensionReleaseNotice("4.1.0")).resolves.toBeNull();
+  });
+
   it("suppresses repeat notifications for a dismissed version", async () => {
     const result = await refreshStoredExtensionReleaseState({
       currentVersion: "4.1.0",
