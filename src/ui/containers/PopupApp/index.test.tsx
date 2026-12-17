@@ -1,5 +1,5 @@
 import type { PopupFeedEntry } from "@infra/services/library/models";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentType } from "react";
 
 jest.mock("react-redux", () => ({
@@ -47,11 +47,12 @@ describe("PopupApp", () => {
       },
       tabs: {
         create: jest.fn(),
+        query: jest.fn().mockResolvedValue([]),
       },
     };
   });
 
-  it("renders updates-first content and opens the manage page", () => {
+  it("renders updates-first content and opens the manage page", async () => {
     const requestPopupData = jest.fn();
 
     const { container } = render(
@@ -116,12 +117,14 @@ describe("PopupApp", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "管理" }));
 
-    expect(chrome.tabs.create).toHaveBeenCalledWith({
-      url: "chrome-extension://test/manage.html?tab=following",
-    });
+    await waitFor(() =>
+      expect(chrome.tabs.create).toHaveBeenCalledWith({
+        url: "chrome-extension://test/manage.html?tab=following",
+      }),
+    );
   });
 
-  it("opens continue in the extension reader page", () => {
+  it("opens continue in the extension reader page", async () => {
     const requestPopupData = jest.fn();
 
     render(
@@ -153,9 +156,11 @@ describe("PopupApp", () => {
     expect(screen.queryByText("最新更新")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "繼續" }));
 
-    expect(chrome.tabs.create).toHaveBeenCalledWith({
-      url: "chrome-extension://test/app.html?site=dm5&chapter=m1123",
-    });
+    await waitFor(() =>
+      expect(chrome.tabs.create).toHaveBeenCalledWith({
+        url: "chrome-extension://test/app.html?site=dm5&chapter=m1123",
+      }),
+    );
   });
 
   it("does not show the truncation note when the popup has the full update feed", () => {

@@ -69,6 +69,7 @@ describe("ManageApp", () => {
       },
       tabs: {
         create: jest.fn(),
+        query: jest.fn().mockResolvedValue([]),
       },
     };
   });
@@ -549,7 +550,7 @@ describe("ManageApp", () => {
     });
   });
 
-  it("opens continue in the extension reader page", () => {
+  it("opens continue in the extension reader page", async () => {
     render(
       <TestManageApp
         hydrationStatus="ready"
@@ -588,9 +589,11 @@ describe("ManageApp", () => {
     fireEvent.click(screen.getByRole("tab", { name: "追蹤 1" }));
     fireEvent.click(screen.getByRole("button", { name: "繼續" }));
 
-    expect(chrome.tabs.create).toHaveBeenCalledWith({
-      url: "chrome-extension://test/app.html?site=dm5&chapter=m1123",
-    });
+    await waitFor(() =>
+      expect(chrome.tabs.create).toHaveBeenCalledWith({
+        url: "chrome-extension://test/app.html?site=dm5&chapter=m1123",
+      }),
+    );
   });
 
   it("opens a reset modal before resetting data", () => {

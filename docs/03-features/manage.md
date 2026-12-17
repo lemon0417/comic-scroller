@@ -8,6 +8,13 @@
 - UI 只表達目前 repository 狀態，不直接拼接舊 snapshot schema
 - 任何 destructive action 都要先經過 custom dialog 確認，不使用原生 `confirm()`
 
+## 單一分頁
+- `manage.html` 全瀏覽器只保留一個分頁；`app.html` 同一個 `site + chapter` 只保留一個分頁
+- 開啟入口（`openManagePage` / `openReaderPage`）先找既有分頁並切換過去（不重新載入、不改管理頁目前分頁），找不到才新開
+- 頁面啟動時（`claimManageTab` / `claimReaderTab`）若已有較舊（tab id 較小）的相同分頁，就切到舊分頁，本分頁有上一頁就 `history.back()`（站點章節連結被導向的情況），否則關閉；只讓給較舊分頁，避免同時還原的重複分頁互相關閉
+- 閱讀器以網址上目前的章節判斷；捲動換章後網址會更新，所以比對的是「正在看的章節」
+- 比對 reader 分頁只看原始 `site` / `chapter` 參數，不 import `@sites/readerRoute`，避免把所有站點 adapter 打包進 popup / manage
+
 ## 作品快取語意
 - 作品的 `chapterList / chapters` 屬於章節快取，不是每部作品都必須永久保存的核心資料
 - 章節快取主要用於：
