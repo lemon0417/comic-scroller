@@ -90,6 +90,7 @@
 ## Chrome Sync v2
 - runtime source of truth 仍是 IndexedDB；Chrome Sync 只是一層跨裝置同步輔助，不取代 repository
 - 啟用狀態與本機同步 metadata 存在 `chrome.storage.local.librarySyncState`
+- 上次同步時各清單的成員存在 `chrome.storage.local.librarySyncBase`（merge base，見下方 merge 規則）；啟用或停用同步時清除
 - 遠端資料存在 `chrome.storage.sync`：
   - `librarySyncManifest`
   - `librarySyncChunk:*`
@@ -125,10 +126,15 @@
 - 原始 JSON 與串流解壓結果上限都是 `8 MiB`；逐片檢查完整性與長度，驗證 v2 tuple、站點代碼及所有索引範圍；不支援的版本、編碼或損壞資料會中止同步，手動同步與自動 push 都不得覆寫
 - 瀏覽器缺少原生 CompressionStream / DecompressionStream 時顯示更新 Chrome 的錯誤，不降級寫入 v1；gzip 備份仍維持原有相容行為
 - 同步錯誤保留原始原因；即使本機錯誤 metadata 寫入失敗，也透過服務回傳值提供 UI 顯示
+- 手動同步與自動 push 走同一流程：
+  - 遠端 manifest 的 `(updatedAt, deviceId)` 與本機上次寫入或套用的 `lastRemoteUpdatedAt / lastRemoteDeviceId` 不同，即視為遠端已被其他裝置更新；只比相等、不比大小，避免跨裝置時鐘誤差
+  - 遠端未變：直接寫入本機精簡資料，不 merge、不套用
+  - 遠端已變：merge 後先套用到本機並記錄遠端身分與 merge base，再寫回遠端；寫回失敗時下次不會重複 merge 同一份遠端
 - 同步 merge 是 best-effort：
-  - 遠端 manifest 較新時，作品 title / cover / url / lastRead 優先採遠端
+  - 遠端已變時，作品 title / cover / url / lastRead 優先採遠端
   - 本機與遠端的引用作品、追蹤、紀錄、更新合併去重；閱讀 checkpoint 按原有新舊優先規則選擇
-  - 同步不維護 tombstone，因此跨裝置刪除可能被另一端舊資料合併回來
+  - 存在於 merge base、但本機已移除的追蹤 / 紀錄 / 更新，不會從遠端合併回來；不在 base 的遠端項目視為其他裝置新增並保留
+  - 本機獨有項目一律保留；同步不維護 tombstone，因此其他裝置的刪除不會傳到本機，也可能被尚未同步的裝置寫回
 - 完整備份仍應使用匯出 `.json.gz`；Chrome Sync 只處理「無腦同步」的輕量場景
 - 新裝置僅還原最後閱讀位置，不還原完整已讀明細
 

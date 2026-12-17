@@ -531,3 +531,110 @@ it("refuses raw inputs over the processing limit without a remote write", async 
   expect(status.pendingStorageBytes).toBeUndefined();
   expect(chrome.storage.sync.set).not.toHaveBeenCalled();
 });
+
+function addSeries(
+  state: LibrarySyncStateV1,
+  comicsID: string,
+  title = "Other",
+) {
+  const key = `dm5:${comicsID}`;
+  state.seriesByKey[key] = {
+    site: "dm5",
+    comicsID,
+    title,
+    cover: "",
+    url: `https://www.dm5.com/${comicsID}/`,
+    latestChapterID: "",
+    lastReadChapterID: "",
+    readChapterIDs: [],
+    chapterSummaries: {},
+  };
+  state.subscriptions.push(key);
+  return key;
+}
+
+describe("merging with writes from other devices", () => {
+  it("merges another device's write before an automatic push", async () => {
+    const remote = createLibrary();
+    addSeries(remote, "m2");
+    seedRemote(remote);
+    expect((await pushLibrarySyncIfEnabled()).lastError).toBe("");
+    expect(applyLocal).toHaveBeenCalledWith(
+      expect.objectContaining({ subscriptions: ["dm5:m1", "dm5:m2"] }),
+      { "dm5:m1": 111 },
+    );
+    expect(
+      (await readRemoteWire()).subscriptions.map((item) => item.seriesKey),
+    ).toEqual(["dm5:m1", "dm5:m2"]);
+  });
+
+  it("pushes the local library as is when the remote is still its own write", async () => {
+    expect((await syncLibraryNow()).lastError).toBe("");
+    library = createLibrary();
+    library.subscriptions = [];
+    library.updates = [];
+    expect((await pushLibrarySyncIfEnabled()).lastError).toBe("");
+    expect(applyLocal).not.toHaveBeenCalled();
+    expect((await readRemoteWire()).subscriptions).toEqual([]);
+  });
+
+  it("keeps local removals when another device wrote after the last sync", async () => {
+    expect((await syncLibraryNow()).lastError).toBe("");
+    const remote = createLibrary();
+    addSeries(remote, "m2");
+    seedRemote(remote);
+    library = createLibrary();
+    library.subscriptions = [];
+    library.updates = [];
+    expect((await pushLibrarySyncIfEnabled()).lastError).toBe("");
+    const applied = applyLocal.mock.calls[0][0];
+    expect(applied.subscriptions).toEqual(["dm5:m2"]);
+    expect(applied.updates).toEqual([]);
+    expect(applied.history).toEqual(["dm5:m1"]);
+    const wire = await readRemoteWire();
+    expect(wire.subscriptions.map((item) => item.seriesKey)).toEqual([
+      "dm5:m2",
+    ]);
+    expect(wire.updates).toEqual([]);
+  });
+
+  it("never drops local-only items while merging", async () => {
+    expect((await syncLibraryNow()).lastError).toBe("");
+    seedRemote(createEmptyLibrarySyncState());
+    expect((await syncLibraryNow()).lastError).toBe("");
+    expect(applyLocal.mock.calls[0][0].subscriptions).toEqual(["dm5:m1"]);
+  });
+
+  it("detects a newer remote written by a device whose clock runs behind", async () => {
+    localItems[LIBRARY_SYNC_STATE_KEY] = {
+      enabled: true,
+      deviceId: "local-device",
+      lastRemoteUpdatedAt: 10,
+      lastRemoteDeviceId: "local-device",
+    };
+    const remote = createLibrary();
+    remote.seriesByKey["dm5:m1"].title = "Renamed elsewhere";
+    seedRemote(remote);
+    expect((await syncLibraryNow()).lastError).toBe("");
+    expect(applyLocal.mock.calls[0][0].seriesByKey["dm5:m1"].title).toBe(
+      "Renamed elsewhere",
+    );
+  });
+
+  it("does not merge again after a failed write of an applied remote", async () => {
+    seedRemote(createLibrary());
+    syncSetError = "Temporary write failure";
+    expect((await syncLibraryNow()).lastError).toBe(syncSetError);
+    expect(applyLocal).toHaveBeenCalledTimes(1);
+    syncSetError = "";
+    expect((await pushLibrarySyncIfEnabled()).lastError).toBe("");
+    expect(applyLocal).toHaveBeenCalledTimes(1);
+  });
+
+  it("forgets the merge base whenever sync is toggled", async () => {
+    expect((await syncLibraryNow()).lastError).toBe("");
+    expect(localItems.librarySyncBase).toBeDefined();
+    await setLibrarySyncEnabled(false);
+    expect(localItems.librarySyncBase).toBeUndefined();
+  });
+});

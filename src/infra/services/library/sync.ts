@@ -8,17 +8,25 @@ import {
   LIBRARY_SYNC_ENCODING,
   LIBRARY_SYNC_MAX_RAW_BYTES,
 } from "./syncCodec";
-import type { LibrarySyncStateV1, LibrarySyncWireRowsV1 } from "./syncModel";
+import type {
+  LibrarySyncBase,
+  LibrarySyncStateV1,
+  LibrarySyncWireRowsV1,
+} from "./syncModel";
 import {
   compactLibrarySyncState,
+  createLibrarySyncBase,
   mergeLibrarySyncStates,
+  normalizeLibrarySyncBase,
   syncIndexedRowsToState,
   syncStateToIndexedRows,
   syncWireRowsToState,
+  withoutLocallyRemovedItems,
 } from "./syncModel";
 import { applyLibrarySyncState, readLibrarySyncState } from "./syncPersistence";
 
 export const LIBRARY_SYNC_STATE_KEY = "librarySyncState";
+export const LIBRARY_SYNC_BASE_KEY = "librarySyncBase";
 export const LIBRARY_SYNC_MAX_STORAGE_BYTES = 90 * 1024;
 
 const LIBRARY_SYNC_MANIFEST_KEY = "librarySyncManifest";
@@ -32,6 +40,7 @@ type StoredLibrarySyncState = {
   deviceId?: string;
   lastSyncedAt?: number;
   lastRemoteUpdatedAt?: number;
+  lastRemoteDeviceId?: string;
   lastError?: string;
   payloadBytes?: number;
   pendingPayloadBytes?: number;
@@ -192,6 +201,10 @@ function normalizeStoredSyncState(input: unknown): StoredLibrarySyncState {
     deviceId: typeof source.deviceId === "string" ? source.deviceId : "",
     lastSyncedAt: toPositiveNumber(source.lastSyncedAt),
     lastRemoteUpdatedAt: toPositiveNumber(source.lastRemoteUpdatedAt),
+    lastRemoteDeviceId:
+      typeof source.lastRemoteDeviceId === "string"
+        ? source.lastRemoteDeviceId
+        : "",
     lastError: typeof source.lastError === "string" ? source.lastError : "",
     payloadBytes: toPositiveNumber(source.payloadBytes),
     pendingPayloadBytes: toPositiveNumber(source.pendingPayloadBytes),
@@ -208,6 +221,9 @@ function compactStoredSyncState(state: StoredLibrarySyncState) {
   if (state.lastSyncedAt) result.lastSyncedAt = state.lastSyncedAt;
   if (state.lastRemoteUpdatedAt) {
     result.lastRemoteUpdatedAt = state.lastRemoteUpdatedAt;
+  }
+  if (state.lastRemoteDeviceId) {
+    result.lastRemoteDeviceId = state.lastRemoteDeviceId;
   }
   if (state.lastError) result.lastError = state.lastError;
   if (state.payloadBytes) result.payloadBytes = state.payloadBytes;
@@ -226,10 +242,37 @@ async function readLocalSyncState() {
   return normalizeStoredSyncState(items[LIBRARY_SYNC_STATE_KEY]);
 }
 
-async function writeLocalSyncState(state: StoredLibrarySyncState) {
+async function writeLocalSyncState(
+  state: StoredLibrarySyncState,
+  base?: LibrarySyncBase,
+) {
   await storageSet(getStorageArea("local"), {
     [LIBRARY_SYNC_STATE_KEY]: compactStoredSyncState(state),
+    ...(base ? { [LIBRARY_SYNC_BASE_KEY]: base } : {}),
   });
+}
+
+async function readLocalSyncBase() {
+  const items = await storageGet(getStorageArea("local"), [
+    LIBRARY_SYNC_BASE_KEY,
+  ]);
+  return normalizeLibrarySyncBase(items[LIBRARY_SYNC_BASE_KEY]);
+}
+
+/**
+ * Whether the remote snapshot differs from the one this device last wrote or
+ * applied. Compared by identity, never by ordering: `updatedAt` comes from
+ * whichever device wrote it, and device clocks are not comparable.
+ */
+function isRemoteChangedSince(
+  manifest: LibrarySyncManifest,
+  state: StoredLibrarySyncState,
+) {
+  if (manifest.updatedAt !== state.lastRemoteUpdatedAt) return true;
+  // States written before deviceId tracking only remember the timestamp.
+  return Boolean(
+    state.lastRemoteDeviceId && manifest.deviceId !== state.lastRemoteDeviceId,
+  );
 }
 
 function createDeviceId() {
@@ -522,17 +565,21 @@ async function writeRemoteState(
       (key) => /^librarySyncChunk:\d+$/.test(key) && !activeKeys.has(key),
     );
     await storageRemove(getStorageArea("sync"), staleChunkKeys);
-    await writeLocalSyncState({
-      ...state,
-      deviceId,
-      lastSyncedAt: now,
-      lastRemoteUpdatedAt: now,
-      lastError: "",
-      payloadBytes,
-      storageBytes,
-      pendingPayloadBytes: undefined,
-      pendingStorageBytes: undefined,
-    });
+    await writeLocalSyncState(
+      {
+        ...state,
+        deviceId,
+        lastSyncedAt: now,
+        lastRemoteUpdatedAt: now,
+        lastRemoteDeviceId: deviceId,
+        lastError: "",
+        payloadBytes,
+        storageBytes,
+        pendingPayloadBytes: undefined,
+        pendingStorageBytes: undefined,
+      },
+      createLibrarySyncBase(compactLibrarySyncState(libraryState)),
+    );
     return await getLibrarySyncStatus();
   } catch (error) {
     throw new LibrarySyncWriteError(
@@ -603,61 +650,73 @@ export async function setLibrarySyncEnabled(enabled: boolean) {
       pendingPayloadBytes: undefined,
       pendingStorageBytes: undefined,
     });
+    // A base from an earlier enabled period would read everything removed
+    // while sync was off as a deliberate deletion; start the next sync from a
+    // plain union instead.
+    await storageRemove(getStorageArea("local"), [LIBRARY_SYNC_BASE_KEY]);
     return await getLibrarySyncStatus();
   } catch (error) {
     return recordSyncError(error, state);
   }
 }
 
-export async function syncLibraryNow() {
+/**
+ * Brings remote and local together, then writes the result. When the remote
+ * changed since this device last saw it, it is merged in (remote preferred,
+ * local removals honoured) and applied locally before writing; otherwise the
+ * local projection is written as is.
+ */
+async function runLibrarySync(
+  initialState: () => Promise<StoredLibrarySyncState>,
+) {
   let state: StoredLibrarySyncState | undefined;
   try {
-    state = await ensureLocalSyncState();
+    state = await initialState();
     if (!state.enabled) return await getLibrarySyncStatus();
     const local = await readLibrarySyncState();
     const remotePayload = await readRemotePayload();
-    const remoteIsNewer = Boolean(
-      remotePayload?.manifest.updatedAt &&
-      remotePayload.manifest.updatedAt > (state.lastRemoteUpdatedAt || 0),
-    );
-    const mergedState = compactLibrarySyncState(
-      remotePayload
-        ? mergeLibrarySyncStates(
-            compactLibrarySyncState(local.state),
-            remotePayload.state,
-            remoteIsNewer ? "remote" : "local",
-          )
-        : local.state,
-    );
+    let libraryState = compactLibrarySyncState(local.state);
 
-    if (remotePayload) {
+    if (remotePayload && isRemoteChangedSince(remotePayload.manifest, state)) {
+      const base = await readLocalSyncBase();
+      libraryState = compactLibrarySyncState(
+        mergeLibrarySyncStates(
+          libraryState,
+          withoutLocallyRemovedItems(remotePayload.state, libraryState, base),
+          "remote",
+        ),
+      );
       await applyLibrarySyncState(
-        mergedState,
+        libraryState,
         local.subscriptionCheckedAtByKey,
       );
+      // Record the applied remote even if the write below fails, so a retry
+      // does not merge the same snapshot again over newer local edits.
+      state = {
+        ...state,
+        lastRemoteUpdatedAt: remotePayload.manifest.updatedAt,
+        lastRemoteDeviceId: remotePayload.manifest.deviceId,
+      };
+      await writeLocalSyncState(state, createLibrarySyncBase(libraryState));
     }
 
-    return await writeRemoteState(mergedState, {
-      ...state,
-      lastRemoteUpdatedAt:
-        remotePayload?.manifest.updatedAt || state.lastRemoteUpdatedAt,
-    });
+    return await writeRemoteState(libraryState, state);
   } catch (error) {
     return recordSyncError(error, state);
   }
 }
 
-export async function pushLibrarySyncIfEnabled() {
-  let state: StoredLibrarySyncState | undefined;
-  try {
-    state = await readLocalSyncState();
-    if (!state.enabled) return await getLibrarySyncStatus();
-    const local = await readLibrarySyncState();
-    return await writeRemoteState(local.state, {
-      ...state,
-      deviceId: state.deviceId || createDeviceId(),
-    });
-  } catch (error) {
-    return recordSyncError(error, state);
-  }
+export function syncLibraryNow() {
+  return runLibrarySync(ensureLocalSyncState);
+}
+
+/**
+ * Runs after local mutations. It merges first whenever another device wrote
+ * since this one last synced, so an automatic push never discards their work.
+ */
+export function pushLibrarySyncIfEnabled() {
+  return runLibrarySync(async () => {
+    const state = await readLocalSyncState();
+    return { ...state, deviceId: state.deviceId || createDeviceId() };
+  });
 }

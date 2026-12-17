@@ -326,6 +326,71 @@ export function mergeLibrarySyncStates(
   return result;
 }
 
+/**
+ * List memberships as of this device's last sync. Chrome Sync keeps no
+ * tombstones, so this local base is how a merge tells "removed here since
+ * then" apart from "added elsewhere since then".
+ */
+export type LibrarySyncBase = {
+  subscriptions: string[];
+  history: string[];
+  updates: string[];
+};
+
+function getUpdateMembershipKey(update: LibraryUpdateRecord) {
+  return JSON.stringify([update.seriesKey, update.chapterID]);
+}
+
+export function createLibrarySyncBase(
+  state: LibrarySyncStateV1,
+): LibrarySyncBase {
+  return {
+    subscriptions: uniqueStrings(state.subscriptions),
+    history: uniqueStrings(state.history),
+    updates: uniqueStrings(state.updates.map(getUpdateMembershipKey)),
+  };
+}
+
+export function normalizeLibrarySyncBase(input: unknown): LibrarySyncBase {
+  const source = toRecord(input);
+  return {
+    subscriptions: uniqueStrings(source.subscriptions),
+    history: uniqueStrings(source.history),
+    updates: uniqueStrings(source.updates),
+  };
+}
+
+/**
+ * Drops remote list items that this device had at its last sync but has
+ * removed since, so a merge cannot resurrect them. Items missing locally that
+ * were never in the base came from other devices and are kept; local-only
+ * items are never removed.
+ */
+export function withoutLocallyRemovedItems(
+  remote: LibrarySyncStateV1,
+  local: LibrarySyncStateV1,
+  base: LibrarySyncBase,
+): LibrarySyncStateV1 {
+  const localBase = createLibrarySyncBase(local);
+  const removed = (baseItems: string[], localItems: string[]) => {
+    const present = new Set(localItems);
+    return new Set(baseItems.filter((item) => !present.has(item)));
+  };
+  const subscriptions = removed(base.subscriptions, localBase.subscriptions);
+  const history = removed(base.history, localBase.history);
+  const updates = removed(base.updates, localBase.updates);
+  return {
+    ...remote,
+    subscriptions: remote.subscriptions.filter(
+      (key) => !subscriptions.has(key),
+    ),
+    history: remote.history.filter((key) => !history.has(key)),
+    updates: remote.updates.filter(
+      (update) => !updates.has(getUpdateMembershipKey(update)),
+    ),
+  };
+}
+
 export function syncWireRowsToState(input: unknown): LibrarySyncStateV1 {
   const source = toRecord(input);
   const result = createEmptyLibrarySyncState();
