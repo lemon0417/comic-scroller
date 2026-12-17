@@ -118,6 +118,11 @@
   - 作品與章節 ID 各存一次；保留清單排序及全部追蹤、更新
 - 新版讀取 v1 / v2，寫入僅使用 v2；v1 遠端 payload 先精簡再合併，合併後再次精簡，不需要 DB migration
 - 使用同步的所有裝置都必須升級；舊客戶端不能讀取 v2，且可能再次寫回 v1
+- v2 內的向前相容：
+  - 新站點一律在表尾追加新代碼，不重用既有代碼；新增站點時 `syncModel.test.ts` 會檢查 `SITE_KEYS` 全部都有代碼
+  - 超出已知表的代碼視為新版站點，與停用代碼相同：仍驗證資料列與參照，之後略過該作品及其參照，不中止同步
+  - 各 tuple 只要求最少長度；新版可在資料列尾端追加選填欄位，舊版讀取時忽略
+  - 舊版寫回時不保留看不懂的作品與尾端欄位；新版裝置下次同步時，本機獨有項目會再合併寫回，因此追加欄位只能放可遺失的 best-effort 資料
 - manifest 保留 `updatedAt / deviceId / chunkCount / payloadBytes`；v2 新增 `encoding / encodedBytes`，分別記錄編碼方式與 base64 字串 bytes
 - pull merge 以增量方式 upsert series、章節摘要與最後閱讀 ID，不刪除本機完整已讀明細或章節快取
 - `checkedAt` 不進入遠端 payload；既有 subscription merge 時保留本機值，遠端新增項目從 `0` 開始
@@ -125,7 +130,7 @@
 - 分片按 UTF-8 計費大小（key + JSON 序列化 value）切割，每片最多 6,000 bytes；寫入前也檢查總儲存量不超過 102,400 bytes，包含 manifest、尚未移除的舊分片與其他既有 key
 - 本機 metadata 的 `payloadBytes / pendingPayloadBytes` 分別是成功 / 失敗當次的原始 JSON UTF-8 bytes；`storageBytes / pendingStorageBytes` 是成功 / 失敗當次壓縮後的 manifest + 分片儲存占用；尚未完成壓縮的錯誤不提供失敗儲存大小
 - 成功後清除 `lastError / pendingPayloadBytes / pendingStorageBytes`
-- 原始 JSON 與串流解壓結果上限都是 `8 MiB`；逐片檢查完整性與長度，驗證 v2 tuple、站點代碼及所有索引範圍；不支援的版本、編碼或損壞資料會中止同步，手動同步與自動 push 都不得覆寫
+- 原始 JSON 與串流解壓結果上限都是 `8 MiB`；逐片檢查完整性與長度，驗證 v2 tuple 最少長度、站點代碼格式及所有索引範圍；不支援的版本、編碼或損壞資料會中止同步，手動同步與自動 push 都不得覆寫
 - 瀏覽器缺少原生 CompressionStream / DecompressionStream 時顯示更新 Chrome 的錯誤，不降級寫入 v1；gzip 備份仍維持原有相容行為
 - 同步錯誤保留原始原因；即使本機錯誤 metadata 寫入失敗，也透過服務回傳值提供 UI 顯示
 - 手動同步與自動 push 走同一流程：

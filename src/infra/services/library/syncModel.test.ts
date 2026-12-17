@@ -1,4 +1,4 @@
-import { buildSeriesKey } from "./schema";
+import { buildSeriesKey, SITE_KEYS } from "./schema";
 import type { LibrarySyncSeriesStateV1, LibrarySyncStateV1 } from "./syncModel";
 import {
   compactLibrarySyncState,
@@ -76,7 +76,10 @@ describe("library sync model", () => {
       [[], [1], [], []],
       [[], [], [0], []],
       [[], [], [], [[1, 1]]],
-      [[[7, "id", "", "", "", 0, 0, []]], [], [], []],
+      [[[-1, "id", "", "", "", 0, 0, []]], [], [], []],
+      [[[0.5, "id", "", "", "", 0, 0, []]], [], [], []],
+      [[[0, "id", "", "", "", 0, 0, [["c1", ""]]]], [], [], []],
+      [[[0, "id", "", "", "", 0, 0, []]], [], [], [[1]]],
       [[[0, "id", 123, "", "", 0, 0, []]], [], [], []],
       [[[0, "id", "", "", "", 1, 0, []]], [], [], []],
       [[[0, "id", "", "", "", 0, -1, []]], [], [], []],
@@ -397,5 +400,77 @@ describe("library sync model", () => {
       { seriesKey, chapterID: "c3" },
       { seriesKey, chapterID: "c2" },
     ]);
+  });
+
+  it("assigns a sync code to every supported site", () => {
+    const state = createState();
+    for (const site of SITE_KEYS) {
+      const key = buildSeriesKey(site, "123");
+      state.seriesByKey[key] = createSeriesState({
+        site,
+        comicsID: key.split(":")[1],
+      });
+      state.subscriptions.push(key);
+    }
+    expect(syncIndexedRowsToState(syncStateToIndexedRows(state))).toEqual(
+      state,
+    );
+  });
+
+  it("skips series from sites added by newer versions along with their references", () => {
+    const state = syncIndexedRowsToState([
+      [
+        [9, "new", "Future", "", "", 1, 0, [["f1", "Future 1", "future-url"]]],
+        [0, "m123", "DM5", "", "", 1, 0, [["m1", "Ch 1", "dm5-url"]]],
+      ],
+      [1, 2],
+      [2, 1],
+      [
+        [1, 1],
+        [2, 1],
+      ],
+    ]);
+    expect(Object.keys(state.seriesByKey)).toEqual(["dm5:m123"]);
+    expect(state.subscriptions).toEqual(["dm5:m123"]);
+    expect(state.history).toEqual(["dm5:m123"]);
+    expect(state.updates).toEqual([{ seriesKey: "dm5:m123", chapterID: "m1" }]);
+  });
+
+  it.each(
+    [
+      [[[9, "new", 7, "", "", 0, 0, []]], [], [], []],
+      [[[9, "new", "", "", "", 1, 0, []]], [], [], []],
+      [[[9, "new", "", "", "", 0, 0, []]], [2], [], []],
+      [[[9, "new", "", "", "", 0, 0, []]], [], [], [[1, 1]]],
+    ].map((rows) => [rows]),
+  )("still validates rows from unknown sites (%#)", (rows) => {
+    expect(() => syncIndexedRowsToState(rows)).toThrow();
+  });
+
+  it("ignores trailing columns added by newer versions", () => {
+    const rows = syncStateToIndexedRows({
+      ...createState(),
+      seriesByKey: {
+        "dm5:m1": createSeriesState({
+          latestChapterID: "c2",
+          lastReadChapterID: "c1",
+          readChapterIDs: ["c1"],
+          chapterSummaries: {
+            c2: { title: "Two", href: "c2-url" },
+            c1: { title: "One", href: "c1-url" },
+          },
+        }),
+      },
+      subscriptions: ["dm5:m1"],
+      updates: [{ seriesKey: "dm5:m1", chapterID: "c2" }],
+    });
+    const extended = JSON.parse(JSON.stringify(rows));
+    extended[0][0].push({ future: true });
+    extended[0][0][7][0].push("extra");
+    extended[3][0].push(0);
+    extended.push(["future list"]);
+    expect(syncIndexedRowsToState(extended)).toEqual(
+      syncIndexedRowsToState(rows),
+    );
   });
 });

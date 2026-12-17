@@ -559,8 +559,10 @@ export function syncStateToIndexedRows(
   ];
 }
 
-function requireTuple(value: unknown, length: number): unknown[] {
-  if (!Array.isArray(value) || value.length !== length) {
+// Rows may carry trailing columns added by newer versions; readers use the
+// leading columns they know and drop the rest when writing back.
+function requireTuple(value: unknown, minLength: number): unknown[] {
+  if (!Array.isArray(value) || value.length < minLength) {
     throw new Error("同步 v2 資料列格式不正確。");
   }
   return value;
@@ -590,7 +592,7 @@ function requireRef(
 }
 
 export function syncIndexedRowsToState(input: unknown): LibrarySyncStateV1 {
-  const root = requireTuple(input, 4);
+  const root = requireTuple(input, 4).slice(0, 4);
   if (!root.every(Array.isArray)) throw new Error("同步 v2 清單格式不正確。");
   const [seriesRows, subscriptions, history, updates] = root as unknown[][];
   const result = createEmptyLibrarySyncState();
@@ -603,13 +605,15 @@ export function syncIndexedRowsToState(input: unknown): LibrarySyncStateV1 {
     const siteCode = fields[0];
     if (
       typeof siteCode !== "number" ||
-      !Number.isInteger(siteCode) ||
-      siteCode < 0 ||
-      siteCode >= SYNC_V2_SITES.length
+      !Number.isSafeInteger(siteCode) ||
+      siteCode < 0
     ) {
       throw new Error("同步 v2 站點代碼不正確。");
     }
-    const site = SYNC_V2_SITES[siteCode];
+    // Codes past the table belong to sites added by newer versions; like
+    // retired codes, their series and references are validated, then skipped.
+    const site =
+      siteCode < SYNC_V2_SITES.length ? SYNC_V2_SITES[siteCode] : null;
     const comicsID = requireString(fields[1], true);
     const key = site ? buildSeriesKey(site, comicsID) : null;
     const identity = key || `${siteCode}:${comicsID}`;
