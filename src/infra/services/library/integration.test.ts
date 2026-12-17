@@ -352,9 +352,10 @@ async function seedLibraryDbV6WithMissingInvariants() {
         lastRead: "m1",
         lastReadTitle: "Ch 1",
         lastReadHref: "https://www.dm5.com/m1/",
-        latestChapterID: "m2",
-        latestChapterTitle: "Ch 2",
-        latestChapterHref: "https://www.dm5.com/m2/",
+        latestChapterID: "m1",
+        latestChapterTitle: "Ch 1",
+        latestChapterHref: "https://www.dm5.com/m1/",
+        latestChapterIDsByGroup: { single: "m1" },
       });
       transaction.objectStore(CHAPTERS_STORE).put({
         seriesKey: "dm5:m123",
@@ -867,11 +868,18 @@ describe("library integration", () => {
       );
       compat = await import("./compat");
       const dump = await compat.exportLibraryDump();
+      expect(dump.data.series[0]).toMatchObject({
+        latestChapterID: next.chapterList[0],
+        latestChapterIDsByGroup: expectedCheckpoints,
+      });
+      await compat.resetLibrary();
       await compat.importLibraryDump(dump);
       expect((await queries.getSeriesSnapshot(seriesKey))?.chapterList).toEqual(
         next.chapterList,
       );
-      expect(await readSeriesGroupCheckpoints(seriesKey)).toBeUndefined();
+      expect(await readSeriesGroupCheckpoints(seriesKey)).toEqual(
+        expectedCheckpoints,
+      );
       expect(
         (await queries.getPopupFeedSnapshot()).subscribe[0].siteLabel,
       ).toBe(siteLabel);
@@ -1451,6 +1459,45 @@ describe("library integration", () => {
 
     const feed = await queries.getPopupFeedSnapshot();
     expect(feed.subscribe.map((item) => item.title)).toEqual(["Demo"]);
+  });
+
+  it.each([
+    ["keeps an explicit checkpoint", { latestChapterID: "c1" }, "c1"],
+    ["keeps an explicit missing checkpoint", { latestChapterID: "" }, ""],
+    ["infers the newest chapter for older dumps", {}, "c2"],
+  ])("%s when importing dump v2", async (_, checkpoint, expected) => {
+    await compat.importLibraryDump({
+      format: "comic-scroller-db-dump",
+      formatVersion: 2,
+      exportedAt: 1,
+      dbSchemaVersion: 7,
+      data: {
+        series: [
+          {
+            site: "dm5",
+            comicsID: "m123",
+            title: "Demo",
+            cover: "",
+            url: "https://www.dm5.com/m123/",
+            lastRead: "",
+            chapters: [
+              { chapterID: "c2", title: "Ch 2", href: "c2-url" },
+              { chapterID: "c1", title: "Ch 1", href: "c1-url" },
+            ],
+            ...checkpoint,
+          },
+        ],
+        subscriptions: [{ seriesKey: "dm5:m123" }],
+        history: [],
+        updates: [],
+      },
+    });
+
+    const rows = await shared.readRowsFromDb();
+    expect(rows.series[0].latestChapterID).toBe(expected);
+    expect((await compat.exportLibraryDump()).data.series[0]).toMatchObject({
+      latestChapterID: expected,
+    });
   });
 
   it("removes only history entries while preserving subscriptions and series data", async () => {
@@ -2082,6 +2129,11 @@ describe("library integration", () => {
     });
 
     const rows = await shared.readRowsFromDb();
+    // Rebuilding rows must keep stored checkpoints, not re-infer them.
+    expect(rows.series[0]).toMatchObject({
+      latestChapterID: "m1",
+      latestChapterIDsByGroup: { single: "m1" },
+    });
     expect(rows.reads).toEqual([{ seriesKey: "dm5:m123", chapterID: "m1" }]);
     expect(rows.subscriptions).toEqual([
       { seriesKey: "dm5:m123", position: 0, checkedAt: 0 },

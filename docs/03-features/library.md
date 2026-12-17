@@ -49,6 +49,8 @@
   - `history` 直接保存有序 `seriesKey[]`
   - `updates` 不再輸出 `position` 或 `createdAt`
   - `subscriptions` 保存 `seriesKey + checkedAt?`，匯入後維持背景輪詢順序
+  - 作品保存更新 checkpoint：`latestChapterID`（空字串表示明確沒有 checkpoint）與分組站點的 `latestChapterIDsByGroup?`，匯入後背景檢查從原本的 checkpoint 繼續比對，不會把匯出到匯入之間的新章節當成新 baseline 吞掉
+  - 舊版匯出的 dump v2 沒有 checkpoint 欄位；匯入時以章節清單第一筆推定 `latestChapterID`，分組 checkpoint 從缺，下一次背景檢查重新建立 baseline。新增欄位都是選填，舊版匯入時忽略，因此不升 `formatVersion`
 - 匯出檔預設下載為 `comic-scroller-library.json.gz`
 
 ### Dump v1
@@ -171,3 +173,4 @@
 - 新功能若只需要 popup / manage 摘要，優先查 `series` summary，不要 hydrate 全量章節快取
 - 若調整匯出格式，優先新增 `formatVersion`，不要破壞既有匯入相容
 - DB v7 未改變 stores / keys / indexes，只正規化既有 `lastRead -> reads` 與 `subscriptions.checkedAt`
+- DB 升級重建 rows 時沿用既有 `latestChapterID / latestChapterIDsByGroup`，不從章節快取重新推定

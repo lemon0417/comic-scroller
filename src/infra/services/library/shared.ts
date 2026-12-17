@@ -23,6 +23,7 @@ import type {
   LibrarySnapshotV2,
   LibraryUpdateRecord,
   ReadRow,
+  SeriesCheckpointsByKey,
   SeriesRecord,
   SeriesRow,
   SubscriptionRow,
@@ -41,6 +42,7 @@ import {
   LIBRARY_SCHEMA_VERSION,
   LIBRARY_SIGNAL_KEY,
   META_STORE,
+  normalizeChapterCheckpoints,
   normalizeChapterRecord,
   normalizeSeriesRecord,
   parseSeriesKey,
@@ -108,9 +110,18 @@ export function getSubscriptionCheckedAtByKey(
   }, {});
 }
 
+export function getSeriesCheckpointsByKey(
+  rows: SeriesRow[],
+): SeriesCheckpointsByKey {
+  return Object.fromEntries(
+    rows.map((row) => [row.seriesKey, normalizeChapterCheckpoints(row)]),
+  );
+}
+
 export function snapshotToDbRows(
   snapshot: LibrarySnapshotV2,
   subscriptionCheckedAtByKey: Record<string, number> = {},
+  seriesCheckpointsByKey: SeriesCheckpointsByKey = {},
 ): LibraryDbRows {
   const series: SeriesRow[] = [];
   const chapters: ChapterRow[] = [];
@@ -122,7 +133,15 @@ export function snapshotToDbRows(
       record.comicsID,
       record,
     );
-    series.push(createSeriesRow(seriesKey, normalized));
+    series.push(
+      createSeriesRow(
+        seriesKey,
+        normalized,
+        Object.hasOwn(seriesCheckpointsByKey, seriesKey)
+          ? seriesCheckpointsByKey[seriesKey]
+          : {},
+      ),
+    );
     chapters.push(...createChapterRows(seriesKey, normalized));
     reads.push(...createReadRows(seriesKey, normalized));
   });
@@ -466,11 +485,16 @@ export async function persistSnapshot(
     scopes?: LibrarySignal["scopes"];
     seriesKeys?: string[];
     subscriptionCheckedAtByKey?: Record<string, number>;
+    seriesCheckpointsByKey?: SeriesCheckpointsByKey;
   } = {},
 ) {
   const normalized = migrateV2(snapshot as LegacyStore);
   await writeRowsToDb(
-    snapshotToDbRows(normalized, options.subscriptionCheckedAtByKey),
+    snapshotToDbRows(
+      normalized,
+      options.subscriptionCheckedAtByKey,
+      options.seriesCheckpointsByKey,
+    ),
     normalized.version,
   );
   if (options.cleanupLegacy) {
@@ -541,6 +565,7 @@ export async function ensureLibraryReady() {
             snapshotToDbRows(
               rowsToSnapshot(rows),
               getSubscriptionCheckedAtByKey(rows.subscriptions),
+              getSeriesCheckpointsByKey(rows.series),
             ),
             meta?.value?.version || getExtensionVersion(),
           );

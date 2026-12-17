@@ -1,4 +1,5 @@
 import type {
+  ChapterCheckpoints,
   ChapterRecord,
   LibraryUpdateRecord,
   SeriesKey,
@@ -145,7 +146,13 @@ export type LibraryDumpSeriesV2 = {
   lastRead: string;
   chapters: LibraryDumpChapterV2[];
   read?: string[];
+  // Update checkpoints; absent in dumps from older versions.
+  latestChapterID?: string;
+  latestChapterIDsByGroup?: Record<string, string>;
 };
+
+/** Update checkpoints of each series, kept beside snapshots that lack them. */
+export type SeriesCheckpointsByKey = Record<SeriesKey, ChapterCheckpoints>;
 
 export type LibraryDumpRowsV2 = {
   series: LibraryDumpSeriesV2[];
@@ -246,6 +253,31 @@ export function normalizeSeriesRecord(
     chapters: normalizedChapters,
     lastRead,
     read: uniqueStrings([...uniqueStrings(source.read), lastRead]),
+  };
+}
+
+/**
+ * Keeps only well-formed checkpoints. A missing `latestChapterID` means "not
+ * recorded" (callers then infer one), while an empty string is an explicit
+ * "no checkpoint" and is kept.
+ */
+export function normalizeChapterCheckpoints(
+  input: unknown,
+): ChapterCheckpoints {
+  const source = toRecord(input);
+  const groups = Object.entries(
+    toRecord(source.latestChapterIDsByGroup),
+  ).filter(
+    ([groupID, chapterID]) =>
+      Boolean(groupID) && typeof chapterID === "string" && Boolean(chapterID),
+  ) as Array<[string, string]>;
+  return {
+    ...(typeof source.latestChapterID === "string"
+      ? { latestChapterID: source.latestChapterID }
+      : {}),
+    ...(groups.length > 0
+      ? { latestChapterIDsByGroup: Object.fromEntries(groups) }
+      : {}),
   };
 }
 

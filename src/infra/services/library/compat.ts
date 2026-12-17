@@ -6,6 +6,7 @@ import {
 } from "./byteStreams";
 import { openLibraryDb, requestToPromise, transactionDone } from "./db";
 import {
+  getDumpSeriesCheckpointsByKey,
   isLibraryDumpV1,
   isLibraryDumpV2,
   LIBRARY_DUMP_FORMAT,
@@ -26,6 +27,7 @@ import {
 } from "./schema";
 import {
   ensureLibraryReady,
+  getSeriesCheckpointsByKey,
   getSubscriptionCheckedAtByKey,
   migrateLibrary,
   persistSnapshot,
@@ -41,6 +43,7 @@ async function loadLibrary() {
     subscriptionCheckedAtByKey: getSubscriptionCheckedAtByKey(
       rows.subscriptions,
     ),
+    seriesCheckpointsByKey: getSeriesCheckpointsByKey(rows.series),
   };
 }
 
@@ -125,13 +128,18 @@ export async function resetLibrary() {
 }
 
 export async function exportLibraryDump(): Promise<LibraryDumpV2> {
-  const { snapshot, subscriptionCheckedAtByKey } = await loadLibrary();
+  const { snapshot, subscriptionCheckedAtByKey, seriesCheckpointsByKey } =
+    await loadLibrary();
   return {
     format: LIBRARY_DUMP_FORMAT,
     formatVersion: 2,
     exportedAt: Date.now(),
     dbSchemaVersion: LIBRARY_DB_VERSION,
-    data: snapshotToCompactDumpRows(snapshot, subscriptionCheckedAtByKey),
+    data: snapshotToCompactDumpRows(
+      snapshot,
+      subscriptionCheckedAtByKey,
+      seriesCheckpointsByKey,
+    ),
   };
 }
 
@@ -166,6 +174,8 @@ function assertImportableLibrary(parsed: unknown) {
 export async function importLibraryDump(raw: unknown) {
   const parsed = await decodeImportPayload(raw);
   assertImportableLibrary(parsed);
+  const dump =
+    isLibraryDumpV2(parsed) || isLibraryDumpV1(parsed) ? parsed : null;
   const snapshot = isLibraryDumpV2(parsed)
     ? migrateCompactDump(parsed)
     : isLibraryDumpV1(parsed)
@@ -177,10 +187,12 @@ export async function importLibraryDump(raw: unknown) {
     signalSource: "importLibrary",
     scopes: ["series", "chapters", "subscriptions", "history", "updates"],
     seriesKeys: Object.keys(snapshot.seriesByKey || {}),
-    subscriptionCheckedAtByKey:
-      isLibraryDumpV2(parsed) || isLibraryDumpV1(parsed)
-        ? getSubscriptionCheckedAtByKey(parsed.data.subscriptions || [])
-        : {},
+    subscriptionCheckedAtByKey: dump
+      ? getSubscriptionCheckedAtByKey(dump.data.subscriptions)
+      : {},
+    seriesCheckpointsByKey: dump
+      ? getDumpSeriesCheckpointsByKey(dump.data.series)
+      : {},
   });
 }
 

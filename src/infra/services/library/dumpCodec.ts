@@ -8,14 +8,17 @@ import type {
   LibraryDumpChapterV2,
   LibraryDumpRowsV1,
   LibraryDumpRowsV2,
+  LibraryDumpSeriesV2,
   LibraryDumpV1,
   LibraryDumpV2,
   LibrarySnapshotV2,
+  SeriesCheckpointsByKey,
 } from "./schema";
 import {
   buildSeriesKey,
   createEmptyLibrarySnapshot,
   HISTORY_LIMIT,
+  normalizeChapterCheckpoints,
   normalizeSeriesRecord,
   SITE_KEYS,
   uniqueStrings,
@@ -51,6 +54,7 @@ export function snapshotToRows(snapshot: LibrarySnapshotV2): LibraryDumpRowsV1 {
 export function snapshotToCompactDumpRows(
   snapshot: LibrarySnapshotV2,
   subscriptionCheckedAtByKey: Record<string, number> = {},
+  seriesCheckpointsByKey: SeriesCheckpointsByKey = {},
 ): LibraryDumpRowsV2 {
   const normalizedEntries = Object.entries(snapshot.seriesByKey || {}).map(
     ([seriesKey, record]) =>
@@ -61,7 +65,7 @@ export function snapshotToCompactDumpRows(
   );
 
   return {
-    series: normalizedEntries.map(([, record]) => ({
+    series: normalizedEntries.map(([seriesKey, record]) => ({
       site: record.site,
       comicsID: record.comicsID,
       title: record.title,
@@ -79,6 +83,9 @@ export function snapshotToCompactDumpRows(
           };
         }),
       ...(record.read.length > 0 ? { read: uniqueStrings(record.read) } : {}),
+      ...(Object.hasOwn(seriesCheckpointsByKey, seriesKey)
+        ? normalizeChapterCheckpoints(seriesCheckpointsByKey[seriesKey])
+        : {}),
     })),
     subscriptions: uniqueStrings(snapshot.subscriptions).map((seriesKey) => {
       const checkedAt = normalizeCheckedAt(
@@ -97,6 +104,28 @@ export function snapshotToCompactDumpRows(
       }))
       .filter((item) => !!item.seriesKey && !!item.chapterID),
   };
+}
+
+/**
+ * Update checkpoints stored with dump series rows: v2 rows carry them when
+ * exported by this version, v1 rows always did as part of the runtime row.
+ * Series without them fall back to inferring the latest chapter on import.
+ */
+export function getDumpSeriesCheckpointsByKey(
+  series: unknown,
+): SeriesCheckpointsByKey {
+  const result: SeriesCheckpointsByKey = {};
+  for (const item of Array.isArray(series) ? series : []) {
+    const row = (item || {}) as { site?: unknown; comicsID?: unknown };
+    const site = row.site as LibraryDumpSeriesV2["site"];
+    const comicsID = String(row.comicsID || "");
+    if (!SITE_KEYS.includes(site) || !comicsID) continue;
+    const checkpoints = normalizeChapterCheckpoints(item);
+    if (Object.keys(checkpoints).length > 0) {
+      result[buildSeriesKey(site, comicsID)] = checkpoints;
+    }
+  }
+  return result;
 }
 
 export function compactDumpRowsToSnapshot(data: LibraryDumpRowsV2) {
