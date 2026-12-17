@@ -1404,6 +1404,55 @@ describe("library integration", () => {
     expect(feed.subscribe[0].lastReadTitle).toBe("Ch 1");
   });
 
+  it.each([
+    [
+      "a future dump version",
+      {
+        format: "comic-scroller-db-dump",
+        formatVersion: 3,
+        data: { series: [] },
+      },
+    ],
+    [
+      "a dump without its lists",
+      { format: "comic-scroller-db-dump", formatVersion: 2, data: {} },
+    ],
+    ["an unrelated JSON object", { name: "package", version: "1.0.0" }],
+    ["a JSON array", []],
+  ])("rejects %s without touching the library", async (_, payload) => {
+    await compat.importLibraryDump({
+      format: "comic-scroller-db-dump",
+      formatVersion: 2,
+      exportedAt: 1,
+      dbSchemaVersion: 7,
+      data: {
+        series: [
+          {
+            site: "dm5",
+            comicsID: "m123",
+            title: "Demo",
+            cover: "",
+            url: "https://www.dm5.com/m123/",
+            lastRead: "",
+            chapters: [],
+          },
+        ],
+        subscriptions: [{ seriesKey: "dm5:m123" }],
+        history: [],
+        updates: [],
+      },
+    });
+
+    await expect(
+      compat.importLibraryDump(
+        Uint8Array.from(Buffer.from(JSON.stringify(payload), "utf8")).buffer,
+      ),
+    ).rejects.toThrow();
+
+    const feed = await queries.getPopupFeedSnapshot();
+    expect(feed.subscribe.map((item) => item.title)).toEqual(["Demo"]);
+  });
+
   it("removes only history entries while preserving subscriptions and series data", async () => {
     await compat.importLibraryDump({
       format: "comic-scroller-db-dump",

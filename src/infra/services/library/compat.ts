@@ -8,6 +8,7 @@ import { openLibraryDb, requestToPromise, transactionDone } from "./db";
 import {
   isLibraryDumpV1,
   isLibraryDumpV2,
+  LIBRARY_DUMP_FORMAT,
   migrateCompactDump,
   migrateDump,
   snapshotToCompactDumpRows,
@@ -16,10 +17,12 @@ import type { LibraryDumpV2 } from "./schema";
 import {
   createEmptyLibrarySnapshot,
   getExtensionVersion,
+  LEGACY_STORAGE_KEYS,
   LIBRARY_DB_VERSION,
   LIBRARY_META_KEY,
   LIBRARY_SCHEMA_VERSION,
   META_STORE,
+  SITE_KEYS,
 } from "./schema";
 import {
   ensureLibraryReady,
@@ -124,7 +127,7 @@ export async function resetLibrary() {
 export async function exportLibraryDump(): Promise<LibraryDumpV2> {
   const { snapshot, subscriptionCheckedAtByKey } = await loadLibrary();
   return {
-    format: "comic-scroller-db-dump",
+    format: LIBRARY_DUMP_FORMAT,
     formatVersion: 2,
     exportedAt: Date.now(),
     dbSchemaVersion: LIBRARY_DB_VERSION,
@@ -137,8 +140,32 @@ export async function exportLibraryArchive() {
   return gzipJson(JSON.stringify(dump));
 }
 
+// Legacy keys that carry library data; version markers alone do not.
+const LEGACY_DATA_KEYS = [
+  ...LEGACY_STORAGE_KEYS.filter(
+    (key) => key !== "version" && key !== "schemaVersion",
+  ),
+  ...SITE_KEYS,
+];
+
+// Import replaces the whole library, so anything not positively recognized
+// must be rejected instead of migrating into an empty snapshot.
+function assertImportableLibrary(parsed: unknown) {
+  if (isLibraryDumpV2(parsed) || isLibraryDumpV1(parsed)) return;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("無法辨識的備份檔。");
+  }
+  if ((parsed as Record<string, unknown>).format === LIBRARY_DUMP_FORMAT) {
+    throw new Error("備份檔版本不受支援或內容不完整，請更新 Comic Scroller。");
+  }
+  if (!LEGACY_DATA_KEYS.some((key) => Object.hasOwn(parsed, key))) {
+    throw new Error("無法辨識的備份檔。");
+  }
+}
+
 export async function importLibraryDump(raw: unknown) {
   const parsed = await decodeImportPayload(raw);
+  assertImportableLibrary(parsed);
   const snapshot = isLibraryDumpV2(parsed)
     ? migrateCompactDump(parsed)
     : isLibraryDumpV1(parsed)

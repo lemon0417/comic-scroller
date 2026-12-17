@@ -167,28 +167,44 @@ export function compactDumpRowsToSnapshot(data: LibraryDumpRowsV2) {
   return snapshot;
 }
 
-export function isLibraryDumpV1(raw: unknown): raw is LibraryDumpV1 {
+export const LIBRARY_DUMP_FORMAT = "comic-scroller-db-dump";
+
+function hasDumpLists(raw: unknown, formatVersion: number, lists: string[]) {
   if (!raw || typeof raw !== "object") {
     return false;
   }
-  const candidate = raw as Partial<LibraryDumpV1>;
+  const candidate = raw as {
+    format?: unknown;
+    formatVersion?: unknown;
+    data?: unknown;
+  };
+  const data = candidate.data as Record<string, unknown> | null | undefined;
   return (
-    candidate.format === "comic-scroller-db-dump" &&
-    candidate.formatVersion === 1 &&
-    Boolean(candidate.data)
+    candidate.format === LIBRARY_DUMP_FORMAT &&
+    candidate.formatVersion === formatVersion &&
+    !!data &&
+    typeof data === "object" &&
+    lists.every((key) => Array.isArray(data[key]))
   );
 }
 
+export function isLibraryDumpV1(raw: unknown): raw is LibraryDumpV1 {
+  return hasDumpLists(raw, 1, [
+    "series",
+    "chapters",
+    "subscriptions",
+    "history",
+    "updates",
+  ]);
+}
+
 export function isLibraryDumpV2(raw: unknown): raw is LibraryDumpV2 {
-  if (!raw || typeof raw !== "object") {
-    return false;
-  }
-  const candidate = raw as Partial<LibraryDumpV2>;
-  return (
-    candidate.format === "comic-scroller-db-dump" &&
-    candidate.formatVersion === 2 &&
-    Boolean(candidate.data)
-  );
+  return hasDumpLists(raw, 2, [
+    "series",
+    "subscriptions",
+    "history",
+    "updates",
+  ]);
 }
 
 export function migrateDump(data: LibraryDumpV1) {

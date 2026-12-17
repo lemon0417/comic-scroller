@@ -74,6 +74,9 @@
 - 舊 storage、dump v1 / v2 與同步 v1 / v2 中的 SF／ComicBus 作品及關聯參照會略過，不會重新加入書庫；legacy `sf`／`comicbus` bucket 僅保留作為清理 key。8comic 使用獨立站點身分，不遷移舊 ComicBus 資料。
 
 ## 匯入匯出相容性
+- 匯入整份取代書庫，因此只接受可辨識的來源；以下情況直接拒絕、不寫入：
+  - `format: "comic-scroller-db-dump"` 但版本未知，或 `data` 缺少該版本的任一清單陣列
+  - 非物件 JSON，或不含任何 legacy 資料欄位（`version / schemaVersion` 這類版本標記不算）
 - 匯入支援：
   - legacy `chrome.storage` JSON
   - dump v1
