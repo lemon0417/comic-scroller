@@ -815,6 +815,7 @@ describe("library integration", () => {
         getRuntimeUrl: (path: string) => path,
         getUpdateCount: queries.getUpdateCount,
         isOnline: () => true,
+        keepAlive: noop,
         listBackgroundRefreshCandidates:
           queries.listBackgroundRefreshCandidates,
         markSubscriptionCheckedByKey: mutations.markSubscriptionCheckedByKey,
@@ -1077,6 +1078,7 @@ describe("library integration", () => {
         getRuntimeUrl: (path: string) => path,
         getUpdateCount: queries.getUpdateCount,
         isOnline: () => true,
+        keepAlive: noop,
         listBackgroundRefreshCandidates:
           queries.listBackgroundRefreshCandidates,
         markSubscriptionCheckedByKey: mutations.markSubscriptionCheckedByKey,

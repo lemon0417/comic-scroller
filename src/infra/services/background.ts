@@ -40,6 +40,8 @@ const UPDATE_NOTIFICATION_ID = "Comics Scroller Update";
 const BACKGROUND_UPDATE_BATCH_SIZE = 20;
 const BACKGROUND_UPDATE_CONCURRENCY = 4;
 const BACKGROUND_FETCH_TIMEOUT_MS = 15000;
+// Chrome stops a service worker after 30 seconds without extension API calls.
+const KEEP_ALIVE_INTERVAL_MS = 20_000;
 const RELEASE_AVAILABLE_NOTIFICATION_TITLE = "Comic Scroller 有新版本";
 export const LIBRARY_REFRESH_ALARM_NAME = "comcisScroller";
 export const EXTENSION_RELEASE_ALARM_NAME = "comicScrollerReleaseCheck";
@@ -64,6 +66,7 @@ type BackgroundServiceDeps = {
   getRuntimeUrl: (path: string) => string;
   getUpdateCount: typeof getUpdateCount;
   isOnline: () => boolean;
+  keepAlive: () => void;
   listBackgroundRefreshCandidates: typeof listBackgroundRefreshCandidates;
   markSubscriptionCheckedByKey: typeof markSubscriptionCheckedByKey;
   moveSeries: typeof moveSeries;
@@ -143,6 +146,7 @@ function getDefaultDeps(): BackgroundServiceDeps {
     getRuntimeUrl: (path) => chrome.runtime.getURL(path),
     getUpdateCount,
     isOnline: () => navigator.onLine,
+    keepAlive: () => void chrome.runtime.getPlatformInfo(),
     listBackgroundRefreshCandidates,
     markSubscriptionCheckedByKey,
     moveSeries,
@@ -293,12 +297,11 @@ async function checkSubscribedSeries(
       comicsID = moved.comicsID;
       seriesKey = buildSeriesKey(site, comicsID);
     }
-    const { addedCount } = await deps.applyBackgroundSeriesRefresh(
-      site,
-      comicsID,
-      snapshot,
-    );
+    const { addedCount, updatesCount } =
+      await deps.applyBackgroundSeriesRefresh(site, comicsID, snapshot);
     outcome = "success";
+    // Do not hold new reminders back until the slowest site has answered.
+    if (addedCount > 0) deps.setBadge(updatesCount);
 
     return {
       checked: 1,
@@ -384,8 +387,10 @@ export function runBackgroundUpdateSummary(
     return backgroundUpdateInFlight;
   }
 
+  const keepAliveTimer = setInterval(deps.keepAlive, KEEP_ALIVE_INTERVAL_MS);
   const trackedPromise = executeBackgroundUpdateSummary(deps, options).finally(
     () => {
+      clearInterval(keepAliveTimer);
       if (backgroundUpdateInFlight === trackedPromise) {
         backgroundUpdateInFlight = null;
       }

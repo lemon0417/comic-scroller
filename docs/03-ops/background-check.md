@@ -31,6 +31,8 @@
   - 搬移的 signal 帶 `movedSeries`（新舊 ID），不併入批次、立即送出；開著的 reader 會改用新 ID 繼續閱讀，不關閉分頁
 - 離線（`navigator.onLine` 為 false）時略過整輪，不更新任何檢查結果
 - 同一輪 repository invalidation 會合併成一個 library signal（作品搬移除外）
+- 每部作品新增提醒後立即更新 badge，不等整輪結束
+- 執行期間每 20 秒呼叫一次 extension API，避免 service worker 閒置 30 秒被 Chrome 終止
 
 ## 注意
 - 僅 `development` 模式提供入口；正式版與其他 mode 都不提供

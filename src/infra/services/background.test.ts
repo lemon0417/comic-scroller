@@ -49,6 +49,7 @@ function createBackgroundDeps(
     getRuntimeUrl: jest.fn((path: string) => `chrome-extension:///${path}`),
     getUpdateCount: jest.fn().mockResolvedValue(0),
     isOnline: () => true,
+    keepAlive: jest.fn(),
     listBackgroundRefreshCandidates: jest.fn().mockResolvedValue([]),
     markSubscriptionCheckedByKey: jest.fn(),
     moveSeries: jest.fn(),
@@ -588,6 +589,48 @@ describe("background service", () => {
       7,
       undefined,
     );
+  });
+
+  it("shows new reminders and stays alive while another site is stalled", async () => {
+    jest.useFakeTimers();
+    try {
+      const deps = createBackgroundDeps({
+        applyBackgroundSeriesRefresh: jest
+          .fn()
+          .mockResolvedValue({ updatesCount: 4, addedCount: 1 }),
+        getFetchChapters: () => (url) =>
+          url.includes("m-stuck")
+            ? NEVER
+            : of({
+                chapterList: ["m1"],
+                chapters: {
+                  m1: { title: "1", href: "https://www.dm5.com/m1/" },
+                },
+              }),
+        listBackgroundRefreshCandidates: jest
+          .fn()
+          .mockResolvedValue([
+            createRefreshCandidate(
+              "dm5:m-stuck",
+              "https://www.dm5.com/m-stuck/",
+            ),
+            createRefreshCandidate("dm5:m-ok", "https://www.dm5.com/m-ok/"),
+          ]),
+      });
+      const run = runBackgroundUpdateSummary(deps, { timeoutMs: 50_000 });
+
+      await jest.advanceTimersByTimeAsync(45_000);
+      expect(deps.setBadge).toHaveBeenCalledTimes(1);
+      expect(deps.setBadge).toHaveBeenCalledWith(4);
+      expect(deps.keepAlive).toHaveBeenCalledTimes(2);
+
+      await jest.advanceTimersByTimeAsync(5_000);
+      await expect(run).resolves.toMatchObject({ checked: 2, errors: 1 });
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(deps.keepAlive).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("skips the round while offline", async () => {
