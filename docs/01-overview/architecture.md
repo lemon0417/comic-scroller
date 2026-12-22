@@ -167,7 +167,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
   - 每輪先以單一 transaction 批次讀取最舊的 refresh candidates 與 series summary，不得由 worker 逐本回查 series
   - listener wiring 必須收斂非同步 rejection；需要保持 message channel 的 handler 在成功與失敗時都必須回覆
   - 更新檢查、安裝處理、通知點擊、ping 回應集中在 `src/infra/services/background.ts`；reader redirect 只呼叫 `@sites/readerRoute` 的 `matchReaderRoute()`，站點判斷由各 adapter 的 `matchReaderURL` 負責
-  - 訂閱更新檢查會依 `subscriptions.checkedAt` 由舊到新取批次輪詢
+  - 訂閱更新檢查會依 `subscriptions.checkedAt` 由舊到新，取已到期的作品批次輪詢
   - 無分組站點以 `series.latestChapterID` 為 checkpoint；提供 `chapterGroups` 的站點改以本機 `series.latestChapterIDsByGroup` 逐組比對，只將各列表 checkpoint 前方的章節視為新章
   - checkpoint 缺失或找不到時只刷新 baseline，不把既有舊章節加入 updates；分組站點只重建受影響組的 baseline，新增分組也先建立 baseline
   - 每次成功輪詢都刷新完整 `chapterList + chapters`；checkpoint 後方的 backfill 可更新 cache，但不加入 updates

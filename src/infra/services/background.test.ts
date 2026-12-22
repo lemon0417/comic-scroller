@@ -633,6 +633,19 @@ describe("background service", () => {
     }
   });
 
+  it("asks only for due series unless the check is forced", async () => {
+    const deps = createBackgroundDeps();
+    const options = { batchSize: 5, now: () => 7 };
+    await runBackgroundUpdateSummary(deps, options);
+    await runBackgroundUpdateSummary(deps, { ...options, force: true });
+    expect(
+      jest.mocked(deps.listBackgroundRefreshCandidates).mock.calls,
+    ).toEqual([
+      [5, 7],
+      [5, undefined],
+    ]);
+  });
+
   it("skips the round while offline", async () => {
     const deps = createBackgroundDeps({ isOnline: () => false });
     await expect(runBackgroundUpdateSummary(deps)).resolves.toMatchObject({
@@ -743,6 +756,8 @@ describe("background service", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(handled).toBe(true);
+    // A manual check covers series that are not due yet.
+    expect(runSummary).toHaveBeenCalledWith(undefined, { force: true });
     expect(sendResponse).toHaveBeenCalledWith({
       ok: true,
       at: 123,

@@ -84,6 +84,8 @@ type BackgroundUpdateOptions = {
   concurrency?: number;
   timeoutMs?: number;
   now?: () => number;
+  /** Also check series that are not due yet. */
+  force?: boolean;
 };
 
 type BackgroundReleaseSummary = {
@@ -345,12 +347,16 @@ async function executeBackgroundUpdateSummary(
       Math.floor(options.timeoutMs || BACKGROUND_FETCH_TIMEOUT_MS),
     ),
     now: options.now || (() => Date.now()),
+    force: options.force === true,
   };
 
   const [candidates, beforeCount] = await Promise.all([
     // Offline, every site would look broken.
     deps.isOnline()
-      ? deps.listBackgroundRefreshCandidates(normalizedOptions.batchSize)
+      ? deps.listBackgroundRefreshCandidates(
+          normalizedOptions.batchSize,
+          normalizedOptions.force ? undefined : normalizedOptions.now(),
+        )
       : [],
     deps.getUpdateCount(),
   ]);
@@ -489,7 +495,7 @@ export function handlePingBackgroundMessage(
   const now = options.now || (() => Date.now());
   const runSummary =
     options.runBackgroundUpdateSummary || runBackgroundUpdateSummary;
-  runSummary()
+  runSummary(undefined, { force: true })
     .then((summary) => {
       sendResponse({ ok: true, at: now(), summary });
     })

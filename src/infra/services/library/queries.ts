@@ -369,6 +369,7 @@ export async function isSeriesSubscribedByKey(seriesKey: string) {
 
 export async function listBackgroundRefreshCandidates(
   limit = Number.POSITIVE_INFINITY,
+  dueAt?: number,
 ): Promise<BackgroundRefreshCandidate[]> {
   await ensureLibraryReady();
   const db = await openLibraryDb();
@@ -382,6 +383,7 @@ export async function listBackgroundRefreshCandidates(
   const seriesKeys = await loadSubscriptionKeysByCheckedAtInTransaction(
     subscriptionsStore,
     limit,
+    dueAt,
   );
   // Point reads: the batch is small, while the series store also holds history-only rows.
   const seriesRows = await Promise.all(

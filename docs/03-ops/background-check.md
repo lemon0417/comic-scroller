@@ -18,6 +18,10 @@
 - 等待回應超過 120 秒會顯示可重試錯誤；背景工作可能仍在執行
 
 ## 更新語意
+- 每 10 分鐘一輪，只檢查到期的作品（`isSeriesCheckDue()`，容許提早 5 分鐘以對齊輪次）；手動檢查略過到期限制
+  - 成功、`unreadable`、`moved`：間隔 30 分鐘
+  - `blocked`、`unavailable`：30 分鐘起，每次連續失敗加倍，最長 24 小時
+  - `network`：下一輪就重試
 - 每輪最多處理 20 本，站點 HTTP concurrency 固定為 4，單筆 request 有 timeout
 - DM5 只使用 RSS 章節來源；8comic／漫畫櫃／包子漫畫／MYCOMIC 由作品 HTML 投影章節快照
 - 背景只刷新完整章節快照與 updates，不更動 title、cover、作品 URL 或閱讀進度

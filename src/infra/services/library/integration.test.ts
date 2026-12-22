@@ -831,7 +831,12 @@ describe("library integration", () => {
       // One series updated, with one new reminder per group.
       expect((await runBackgroundUpdateSummary(deps)).updated).toBe(1);
       expect(await queries.getUpdateCount()).toBe(groupIDs.length);
-      expect((await runBackgroundUpdateSummary(deps)).updated).toBe(0);
+      expect(await runBackgroundUpdateSummary(deps)).toMatchObject({
+        checked: 0,
+      });
+      expect(
+        await runBackgroundUpdateSummary(deps, { force: true }),
+      ).toMatchObject({ checked: 1, updated: 0 });
       const expectedCheckpoints = getChapterGroupCheckpoints(
         next.chapterGroups,
       );
@@ -1785,6 +1790,31 @@ describe("library integration", () => {
       expect.objectContaining({ seriesKey: "dm5:m-oldest" }),
       expect.objectContaining({ seriesKey: "dm5:m-newest" }),
     ]);
+
+    // A series that is not due must not use up the batch.
+    const minute = 60_000;
+    await mutations.markSubscriptionCheckedByKey(
+      "dm5:m-oldest",
+      minute,
+      "blocked",
+    );
+    await mutations.markSubscriptionCheckedByKey(
+      "dm5:m-oldest",
+      2 * minute,
+      "blocked",
+    );
+    await mutations.markSubscriptionCheckedByKey(
+      "dm5:m-newest",
+      3 * minute,
+      "success",
+    );
+    const listDue = async (at: number) =>
+      (await queries.listBackgroundRefreshCandidates(1, at * minute)).map(
+        ({ seriesKey }) => seriesKey,
+      );
+    await expect(listDue(20)).resolves.toEqual([]);
+    await expect(listDue(33)).resolves.toEqual(["dm5:m-newest"]);
+    await expect(listDue(62)).resolves.toEqual(["dm5:m-oldest"]);
   });
 
   it("keeps check results until the next outcome and through rewrites", async () => {

@@ -1,3 +1,5 @@
+import { isSeriesCheckDue } from "@domain/library";
+
 import { requestToPromise } from "./db";
 import type {
   ChapterRecord,
@@ -43,9 +45,14 @@ async function readRowsFromCursor<T>(
   options: {
     limit?: number;
     direction?: IDBCursorDirection;
+    filter?: (row: T) => boolean;
   } = {},
 ) {
-  const { limit = Number.POSITIVE_INFINITY, direction = "next" } = options;
+  const {
+    limit = Number.POSITIVE_INFINITY,
+    direction = "next",
+    filter,
+  } = options;
   return new Promise<T[]>((resolve, reject) => {
     const rows: T[] = [];
     const request = source.openCursor(undefined, direction);
@@ -56,7 +63,8 @@ async function readRowsFromCursor<T>(
         resolve(rows);
         return;
       }
-      rows.push(cursor.value as T);
+      const row = cursor.value as T;
+      if (!filter || filter(row)) rows.push(row);
       if (rows.length >= limit) {
         resolve(rows);
         return;
@@ -79,10 +87,14 @@ export async function loadRowsByPositionInTransaction<
   );
 }
 
+/** Oldest check first. With `dueAt`, only series due for a check by then. */
 export async function loadSubscriptionKeysByCheckedAtInTransaction(
   store: IDBObjectStore,
   limit = Number.POSITIVE_INFINITY,
+  dueAt?: number,
 ) {
+  const isDue = (row: SubscriptionRow) =>
+    dueAt === undefined || isSeriesCheckDue(row, dueAt);
   if (hasIndex(store, "checkedAtPosition")) {
     const rows = await readRowsFromCursor<SubscriptionRow>(
       store.index("checkedAtPosition"),
@@ -90,13 +102,14 @@ export async function loadSubscriptionKeysByCheckedAtInTransaction(
         limit: Number.isFinite(limit)
           ? Math.max(0, limit)
           : Number.POSITIVE_INFINITY,
+        filter: isDue,
       },
     );
     return rows.map((row) => row.seriesKey).filter(Boolean);
   }
 
   const rows = await requestToPromise<SubscriptionRow[]>(store.getAll());
-  return sortSubscriptionRowsByCheckedAt(rows)
+  return sortSubscriptionRowsByCheckedAt(rows.filter(isDue))
     .slice(0, Number.isFinite(limit) ? Math.max(0, limit) : rows.length)
     .map((row) => row.seriesKey)
     .filter(Boolean);

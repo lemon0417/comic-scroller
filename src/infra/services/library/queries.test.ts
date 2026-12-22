@@ -602,7 +602,7 @@ describe("library queries", () => {
       "dm5:m-middle",
     ]);
 
-    await expect(listBackgroundRefreshCandidates(2)).resolves.toEqual([
+    await expect(listBackgroundRefreshCandidates(2, 1000)).resolves.toEqual([
       {
         seriesKey: "dm5:m-oldest",
         site: "dm5",
@@ -622,7 +622,7 @@ describe("library queries", () => {
     );
     expect(
       rows.loadSubscriptionKeysByCheckedAtInTransaction,
-    ).toHaveBeenCalledWith(subscriptionsStore, 2);
+    ).toHaveBeenCalledWith(subscriptionsStore, 2, 1000);
     expect(seriesStore.get).toHaveBeenCalledTimes(2);
     expect(seriesStore.get).toHaveBeenCalledWith("dm5:m-middle");
     expect(seriesStore.getAll).not.toHaveBeenCalled();
