@@ -1,9 +1,10 @@
-import { defineConfig, type Plugin } from "vite";
-import react from "@vitejs/plugin-react";
-import svgr from "vite-plugin-svgr";
-import path from "path";
 import fs from "fs";
 import { createRequire } from "module";
+import path from "path";
+
+import react from "@vitejs/plugin-react";
+import { defineConfig, type Plugin } from "vite";
+import svgr from "vite-plugin-svgr";
 
 const require = createRequire(import.meta.url);
 const {
@@ -53,12 +54,7 @@ export default defineConfig(({ mode }) => ({
   base: "./",
   root: rootDir,
   publicDir: "public",
-  plugins: [
-    react(),
-    svgr(),
-    copyManifest(mode),
-    developerBuildGuard(mode),
-  ],
+  plugins: [react(), svgr(), copyManifest(mode), developerBuildGuard(mode)],
   resolve: {
     alias: {
       "@utils/devLog": path.join(

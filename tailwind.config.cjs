@@ -1,9 +1,11 @@
-const withOpacity = (variable) => ({ opacityValue }) => {
-  if (opacityValue === undefined) {
-    return `rgb(var(${variable}) / 1)`;
-  }
-  return `rgb(var(${variable}) / ${opacityValue})`;
-};
+const withOpacity =
+  (variable) =>
+  ({ opacityValue }) => {
+    if (opacityValue === undefined) {
+      return `rgb(var(${variable}) / 1)`;
+    }
+    return `rgb(var(${variable}) / ${opacityValue})`;
+  };
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {

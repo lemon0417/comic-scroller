@@ -28,8 +28,8 @@
     "site:check": "yarn workspace @comic-scroller/site astro check",
     "release:metadata": "node scripts/generate-release-metadata.mjs",
     "release:notes": "node scripts/generate-release-notes.mjs",
-    "format": "oxfmt src",
-    "format:check": "oxfmt --check src",
+    "format": "oxfmt src scripts '*.{cjs,mts}'",
+    "format:check": "oxfmt --check src scripts '*.{cjs,mts}'",
     "lint": "oxlint --report-unused-disable-directives-severity=warn src",
     "lint:fix": "oxlint --report-unused-disable-directives-severity=warn --fix src",
     "test": "jest"

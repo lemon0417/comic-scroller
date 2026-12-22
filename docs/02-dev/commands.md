@@ -13,7 +13,7 @@
 
 ## 品質檢查
 - `yarn lint` / `yarn lint:fix`：Oxlint（`oxlint.config.mts`）
-- `yarn format` / `yarn format:check`：Oxfmt，涵蓋整個 `src/`（包含 manifest JSON 與 CSS；含 import 宣告排序；`src/sites/*/fixtures/` 由 `.oxfmtrc.json` 的 `ignorePatterns` 排除）
+- `yarn format` / `yarn format:check`：Oxfmt，涵蓋 `src/`（包含 manifest JSON 與 CSS）、`scripts/` 與根目錄設定檔（含 import 宣告排序；`src/sites/*/fixtures/` 由 `.oxfmtrc.json` 的 `ignorePatterns` 排除）
 - `yarn test`
 - `yarn typecheck`
 

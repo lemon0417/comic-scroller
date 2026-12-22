@@ -1,25 +1,25 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
-const root = resolve(new URL('.', import.meta.url).pathname, '..');
-const pkgPath = resolve(root, 'package.json');
+const root = resolve(new URL(".", import.meta.url).pathname, "..");
+const pkgPath = resolve(root, "package.json");
 const manifestPaths = [
-  resolve(root, 'src/manifest/manifest.json'),
-  resolve(root, 'src/manifest/manifest.dev.json'),
+  resolve(root, "src/manifest/manifest.json"),
+  resolve(root, "src/manifest/manifest.dev.json"),
 ];
 
-const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
 
-const pkgVersion = String(pkg.version || '').trim();
+const pkgVersion = String(pkg.version || "").trim();
 
 if (!pkgVersion) {
-  console.error('Release check failed: missing version in package.json');
+  console.error("Release check failed: missing version in package.json");
   process.exit(1);
 }
 
 for (const manifestPath of manifestPaths) {
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  const manifestVersion = String(manifest.version || '').trim();
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const manifestVersion = String(manifest.version || "").trim();
 
   if (!manifestVersion) {
     console.error(`Release check failed: missing version in ${manifestPath}`);
@@ -35,14 +35,14 @@ for (const manifestPath of manifestPaths) {
 }
 
 const tagName = String(
-  process.env.COMIC_SCROLLER_RELEASE_TAG || process.env.GITHUB_REF_NAME || '',
+  process.env.COMIC_SCROLLER_RELEASE_TAG || process.env.GITHUB_REF_NAME || "",
 ).trim();
 const shouldValidateTag =
   Boolean(process.env.COMIC_SCROLLER_RELEASE_TAG) ||
-  process.env.GITHUB_REF_TYPE === 'tag';
+  process.env.GITHUB_REF_TYPE === "tag";
 
 if (tagName && shouldValidateTag) {
-  const tagVersion = tagName.startsWith('v') ? tagName.slice(1) : tagName;
+  const tagVersion = tagName.startsWith("v") ? tagName.slice(1) : tagName;
 
   if (!/^\d+\.\d+\.\d+$/.test(tagVersion)) {
     console.error(`Release check failed: invalid release tag "${tagName}".`);
