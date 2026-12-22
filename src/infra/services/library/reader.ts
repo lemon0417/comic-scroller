@@ -10,7 +10,6 @@ export {
 export {
   getReaderSeriesState,
   getReaderSeriesSyncState,
-  getSeriesCover,
   getSeriesSnapshot,
   isSeriesSubscribedByKey,
 } from "./queries";

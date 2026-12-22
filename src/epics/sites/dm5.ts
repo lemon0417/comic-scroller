@@ -3,10 +3,8 @@ import {
   imageLoadFailed,
   loadImgSrc,
 } from "@domain/actions/reader";
-import { buildSeriesKey } from "@domain/library";
-import { getSeriesCover } from "@infra/services/library/reader";
 import { parseDm5ChapterPage, resolveDm5ImageUrl } from "@sites/dm5/chapter";
-import { fetchMeta$ } from "@sites/dm5/meta";
+import { fetchCover$, fetchMeta$ } from "@sites/dm5/meta";
 import { devLog } from "@utils/devLog";
 import { ofType } from "redux-observable";
 import { EMPTY, from, of, timeout } from "rxjs";
@@ -16,7 +14,6 @@ import {
   finalize,
   mergeMap,
   filter as rxFilter,
-  map as rxMap,
 } from "rxjs/operators";
 
 import type { AppEpic } from "../types";
@@ -33,8 +30,6 @@ export const DM5_IMAGE_REQUEST_TIMEOUT_MS = 10000;
 const isDm5PaywalledImageList = (imgList: Array<{ type?: string }>) =>
   imgList[0]?.type === "paywall";
 const inFlightImageSrcRequests = new Set<string>();
-// Series whose cover was already fetched in this reader tab.
-const refreshedCoverSeries = new Set<string>();
 
 function buildImageRequestKey(id: number, src: string) {
   return `${id}:${src}`;
@@ -174,28 +169,7 @@ export const fetchChapterEpic = createFetchChapterEpic({
   baseURL,
   fetchChapterImages$,
   fetchMeta$,
-  onMetaLoaded: (payload, meta) => {
-    if (meta.cover) {
-      refreshedCoverSeries.add(buildSeriesKey("dm5", payload.seriesID));
-    }
-    devLog("dm5:fetchChapter:metaLoaded", {
-      seriesSlug: payload.seriesID,
-      title: meta.title || "",
-      cover: meta.cover,
-      chapterListLength: meta.chapterList.length,
-      currentChapterID: payload.chapterID,
-    });
-  },
-  // RSS has no cover, so refreshing it costs one extra request per series.
-  resolveFetchMetaOptions$: (payload) => {
-    const seriesKey = buildSeriesKey("dm5", payload.seriesID);
-    if (!refreshedCoverSeries.has(seriesKey)) {
-      return of({ includeCover: true, deferCover: true });
-    }
-    return from(getSeriesCover(seriesKey)).pipe(
-      rxMap((cover) => ({ includeCover: !cover, deferCover: !cover })),
-    );
-  },
+  fetchCover$,
 });
 
 export const updateReadEpic = createUpdateReadEpic("dm5");

@@ -15,9 +15,9 @@ chrome-extension://<ext-id>/app.html?site=dm5&chapter=m1753397
 若章節頁 URL 帶有 `?cs_open_native=1`，則視為刻意回原站閱讀，background 不會重導。
 
 ## 2) 作品 metadata 抓取
-來源：`src/sites/dm5/meta.ts`（`fetchMeta$`）
+來源：`src/sites/dm5/meta.ts`（`fetchMeta$`、`fetchCover$`）
 
-章節列表與章節標題優先改由 RSS XML 取得。作品頁 URL 若符合：
+章節列表與章節標題只由 RSS XML 取得。作品頁 URL 必須符合：
 ```
 https://www.dm5.com/manhua-<slug>/
 ```
@@ -31,23 +31,16 @@ RSS XML 使用 `fast-xml-parser` 轉成 object tree 後，從 `<channel>` / `<it
 - `chapterList`：由 `<item><link>` 的 `/m\d+/` 萃取 chapter ID
 - `chapters[chapterID] = { title, href }`
 
-RSS XML 沒有 cover；前景 metadata 流程需要封面時，會再抓一次作品頁 HTML，只解析：
-- `.banner_detail .cover > img` 的 `src`
+不使用作品頁 HTML 作為章節 fallback：作品頁的章節順序因作品而異（由新到舊或由舊到新都有），會讓更新 checkpoint 指向舊章節，RSS 恢復後把舊章節誤報為更新。以下情況直接回報錯誤，不寫入任何資料：
+- RSS request 失敗
+- RSS 沒有任何可用章節連結（已下架作品回傳 200 與空內容）
+- 作品 URL 不是 `manhua-*`，在送出 request 前拒絕
 
-封面屬於次要資訊，只有 reader／前景 metadata 流程會為它抓作品頁 HTML。同一個 reader 分頁內，每部作品成功取得一次封面後就不再重抓；書庫沒有封面時例外。
+背景更新只送出 RSS request；失敗時保留既有章節，等下次輪詢。reader 中 metadata 失敗時圖片仍可閱讀，但該次沒有章節列表，也不記錄閱讀進度。
 
-reader 流程抓取 cover 採兩段式 hydration：
-- 先發出只有 `title + chapterList + chapters` 的最小 metadata，讓 header / 章節列表 / 訂閱狀態先完成初始化
-- cover 抓到後再補一筆帶 `cover` 的 metadata；reader flow 對這一筆只寫入封面，不重跑 metadata 更新，避免把閱讀位置寫回開啟時的章節
+RSS XML 沒有 cover。`fetchCover$` 另外抓作品頁 HTML，以不依賴 DOM 的字串 parser 只取 `.banner_detail .cover > img` 的 `src`。reader 每次開啟作品時，在 metadata 寫入後才抓取並只更新封面欄位，不影響閱讀位置；失敗時保留既有封面。
 
 封面主機 `mhfm<N>us.cdnmanhua.net` 已停用（連線後不回應），同一路徑改由 `mhfm<N>tw.cdndm5.com` 提供。既有資料在讀取時由 `src/domain/library/cover.ts` 的 `resolveCoverURL()` 轉換。
-
-背景更新固定使用 chapter snapshot：RSS 成功時只送出一個 RSS request，不抓封面或等待 cover hydration。以下情況仍使用既有作品 HTML parser，但背景只接收 `chapterList + chapters`：
-- RSS request 失敗
-- RSS 沒有任何可用章節連結
-- 作品 URL 不是 `manhua-*`，無法推導 RSS URL（相容已儲存的 legacy URL）
-
-RSS 與作品 HTML 會在前景 metadata 流程併發取得。RSS 需要 fallback 時會重用該次作品 HTML request；若該 request 也失敗，不會立刻對同一 URL 發出第三次無退避請求。封面解析或請求失敗時，RSS 的最小 metadata 仍可使用。
 
 ## 3) 章節頁抓取
 來源：
@@ -121,6 +114,6 @@ CDN 需要 Referer 與成人 Cookie，由 `public/rules.json` 注入：
 
 Fixtures 位於 `src/sites/dm5/fixtures/`，來源與精簡方式見該目錄 README。測試共同使用 `readSiteFixture("dm5", filename)`，所有 HTTP 回應 mock，不載入 fixture 圖片或執行 packer。
 
-電鋸人與百煉成神各保留三個 RSS item 與作品 HTML 代表章節，驗證 RSS 順序、封面 hydration、背景 RSS-only、RSS 失敗／空清單後的 HTML fallback，以及 DOM／無 DOM 解析。HTML 保留原站的順序與 VIP lock 標記，不要求與 RSS 順序相同。
+電鋸人與百煉成神各保留三個 RSS item 與作品 HTML 代表章節，驗證 RSS 順序、單次 metadata、背景章節快照、RSS 失敗／空清單的錯誤，以及作品頁封面解析。
 
 免費章節 `m1768478` 保留 30 頁的變數宣告與第一頁完整 chapterfun response，驗證空請求 key 及 response 圖片 key。VIP 章節 `m462489` 保留實際購買按鈕，驗證 placeholder、關閉預載、不請求圖片及 `cs_open_native=1` 連結。兩份舊 packer 常數移入獨立 `.js` fixtures，原有 fallback/schema 測試仍保留。

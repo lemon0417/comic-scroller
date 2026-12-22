@@ -1,8 +1,6 @@
 import type { ChapterRecord } from "@domain/library";
 import { XMLParser } from "fast-xml-parser";
 
-import type { SiteMeta } from "../types";
-
 const baseURL = "https://www.dm5.com";
 const dm5ChapterHosts = new Set(["www.dm5.com", "tel.dm5.com"]);
 const dm5ChapterPathRegex = /^\/(m\d+)\/?$/i;
@@ -18,23 +16,11 @@ const stripTags = (input: string) =>
     .trim();
 
 export function resolveDm5RssUrl(comicUrl: string) {
-  try {
-    const parsedUrl = new URL(comicUrl);
-    const pathname = parsedUrl.pathname.replace(/^\/+|\/+$/g, "");
-    if (!pathname.startsWith("manhua-")) {
-      return comicUrl;
-    }
-    return `${parsedUrl.origin}/rss-${pathname.slice("manhua-".length)}/`;
-  } catch {
-    return comicUrl;
-  }
+  const parsedUrl = new URL(comicUrl);
+  const slug = /^\/manhua-([^/]+)\/?$/.exec(parsedUrl.pathname)?.[1];
+  if (!slug) throw new Error("Invalid DM5 series URL.");
+  return `${parsedUrl.origin}/rss-${slug}/`;
 }
-
-const pickBlock = (source: string, marker: string) => {
-  const idx = source.indexOf(marker);
-  if (idx === -1) return source;
-  return source.slice(idx, idx + 20000);
-};
 
 function parseDm5ChapterLink(rawUrl: string) {
   if (!rawUrl.trim()) {
@@ -81,79 +67,6 @@ function toRssItems(value: unknown): Array<Record<string, unknown>> {
   return [];
 }
 
-const parseCoverFromDocument = (doc: Document) =>
-  (doc.querySelector(".banner_detail .cover > img") as HTMLImageElement | null)
-    ?.src || "";
-
-const parseCoverFromHtml = (html: string) => {
-  const coverMatch =
-    /banner_detail[\s\S]*?class="cover"[\s\S]*?<img[^>]+src="([^"]+)"/i.exec(
-      html,
-    );
-  return coverMatch ? coverMatch[1] : "";
-};
-
-const parseLegacyFromDocument = (doc: Document) => {
-  const chapterNodes = doc.querySelectorAll<HTMLAnchorElement>(
-    "#chapterlistload li > a",
-  );
-  const title = (
-    doc.querySelector(".banner_detail .info > .title")?.textContent || ""
-  )
-    .trim()
-    .split(/\s+/)[0];
-  const cover = parseCoverFromDocument(doc);
-  const chapterEntries = Array.from(chapterNodes).flatMap((node) => {
-    const chapterLink = parseDm5ChapterLink(node.getAttribute("href") || "");
-    return chapterLink
-      ? [
-          {
-            ...chapterLink,
-            title: node.textContent?.trim().replaceAll(/\s+/g, " ") || "",
-          },
-        ]
-      : [];
-  });
-  const chapterList = chapterEntries.map(({ chapterID }) => chapterID);
-  const chapters = chapterEntries.reduce<Record<string, ChapterRecord>>(
-    (acc, { chapterID, href, title: chapterTitle }) => {
-      acc[chapterID] = {
-        title: chapterTitle,
-        href,
-      };
-      return acc;
-    },
-    {},
-  );
-  return { title, cover, chapterList, chapters };
-};
-
-const parseLegacyFromHtml = (html: string) => {
-  const block = pickBlock(html, "chapterlistload");
-  const anchorRegex = /<a[^>]+href="\/(m\d+\/?)"[^>]*>([\s\S]*?)<\/a>/gi;
-  const titleMatch =
-    /banner_detail[\s\S]*?class="title"[^>]*>([^<]+)/i.exec(html) ||
-    /<title>([^<]+)</i.exec(html);
-  const title =
-    stripTags(titleMatch ? titleMatch[1] : "").split(/\s+/)[0] || "";
-  const cover = parseCoverFromHtml(html);
-
-  const chapterList: string[] = [];
-  const chapters: Record<string, ChapterRecord> = {};
-  let match: RegExpExecArray | null;
-  while ((match = anchorRegex.exec(block))) {
-    const chapterLink = parseDm5ChapterLink(match[1]);
-    const chapterTitle = stripTags(match[2]);
-    if (!chapterLink) continue;
-    chapterList.push(chapterLink.chapterID);
-    chapters[chapterLink.chapterID] = {
-      title: chapterTitle,
-      href: chapterLink.href,
-    };
-  }
-  return { title, cover, chapterList, chapters };
-};
-
 const parseRssMeta = (xml: string) => {
   const parsedXml = toRecord(rssXmlParser.parse(xml));
   const channel = toRecord(toRecord(parsedXml.rss).channel);
@@ -184,20 +97,10 @@ export function parseDm5RssMetaStrict(xml: string) {
   return meta;
 }
 
-export function parseDm5CoverMeta(html: string) {
-  const Parser = globalThis.DOMParser;
-  if (Parser) {
-    const doc = new Parser().parseFromString(html, "text/html");
-    return parseCoverFromDocument(doc);
-  }
-  return parseCoverFromHtml(html);
-}
-
-export function parseDm5LegacyMeta(html: string): SiteMeta {
-  const Parser = globalThis.DOMParser;
-  if (Parser) {
-    const doc = new Parser().parseFromString(html, "text/html");
-    return parseLegacyFromDocument(doc);
-  }
-  return parseLegacyFromHtml(html);
+export function parseDm5Cover(html: string) {
+  const coverMatch =
+    /banner_detail[\s\S]*?class="cover"[\s\S]*?<img[^>]+src="([^"]+)"/i.exec(
+      html,
+    );
+  return coverMatch ? coverMatch[1] : "";
 }

@@ -34,15 +34,15 @@ import {
   applyReadProgress,
   applySeriesCover,
 } from "@infra/services/library/reader";
-import type { FetchMetaOptions, SiteMeta, SiteMetaFetcher } from "@sites/types";
+import type { SiteMeta, SiteMetaFetcher } from "@sites/types";
 import { devLog } from "@utils/devLog";
 import { ofType } from "redux-observable";
-import { defer, EMPTY, from, merge, type Observable, of } from "rxjs";
+import { concat, defer, EMPTY, from, merge, type Observable, of } from "rxjs";
 import {
   catchError,
-  concatMap,
   defaultIfEmpty,
   finalize,
+  ignoreElements,
   mergeMap,
   filter as rxFilter,
   map as rxMap,
@@ -64,10 +64,8 @@ type ReaderFlowConfig = {
   baseURL: string;
   fetchChapterImages$: (chapterID: string) => Observable<ReaderChapterPayload>;
   fetchMeta$: SiteMetaFetcher;
-  onMetaLoaded?: (payload: ReaderChapterPayload, meta: SiteMeta) => void;
-  resolveFetchMetaOptions$?: (
-    payload: ReaderChapterPayload,
-  ) => Observable<FetchMetaOptions>;
+  /** For sites whose metadata has no cover. Failing here affects nothing else. */
+  fetchCover$?: (comicUrl: string) => Observable<string>;
 };
 
 export function normalizeReaderSiteMeta(meta: SiteMeta): SiteMeta {
@@ -340,10 +338,26 @@ export function createFetchImgListEpic(
     );
 }
 
-export function createFetchChapterEpic(config: ReaderFlowConfig): AppEpic {
-  const resolveFetchMetaOptions$ =
-    config.resolveFetchMetaOptions$ || (() => of({}));
+function refreshSeriesCover$(
+  { fetchCover$, site }: ReaderFlowConfig,
+  { comicUrl, seriesID }: ReaderChapterPayload,
+) {
+  if (!fetchCover$) return EMPTY;
+  return defer(() => fetchCover$(comicUrl)).pipe(
+    mergeMap((cover) => applySeriesCover(site, seriesID, cover)),
+    ignoreElements(),
+    catchError((error: unknown) => {
+      devLog("reader:fetchCover:error", {
+        reason: error instanceof Error ? error.message : String(error),
+        seriesID,
+        site,
+      });
+      return EMPTY;
+    }),
+  );
+}
 
+export function createFetchChapterEpic(config: ReaderFlowConfig): AppEpic {
   return (action$, state$) =>
     action$.pipe(
       ofType(FETCH_CHAPTER),
@@ -374,12 +388,8 @@ export function createFetchChapterEpic(config: ReaderFlowConfig): AppEpic {
             }
             return merge(
               of(...buildInitialChapterActions(payload)),
-              defer(() => resolveFetchMetaOptions$(payload)).pipe(
-                mergeMap((fetchMetaOptions) =>
-                  config.fetchMeta$(payload.comicUrl, fetchMetaOptions),
-                ),
-                // Sequential, so a late cover finds the series already stored.
-                concatMap((rawMeta, emissionIndex) => {
+              defer(() => config.fetchMeta$(payload.comicUrl)).pipe(
+                mergeMap((rawMeta) => {
                   if (
                     getReaderGeneration(state$) !== readerGeneration ||
                     state$?.value?.comics?.persistenceInvalidated
@@ -387,17 +397,7 @@ export function createFetchChapterEpic(config: ReaderFlowConfig): AppEpic {
                     return EMPTY;
                   }
                   const meta = normalizeReaderSiteMeta(rawMeta);
-                  config.onMetaLoaded?.(payload, meta);
-                  if (emissionIndex > 0) {
-                    return from(
-                      applySeriesCover(
-                        config.site,
-                        payload.seriesID,
-                        meta.cover || "",
-                      ),
-                    ).pipe(mergeMap(() => EMPTY));
-                  }
-                  return from(
+                  const metadataActions$ = from(
                     applyReaderSeriesState(
                       config.site,
                       payload.seriesID,
@@ -435,6 +435,11 @@ export function createFetchChapterEpic(config: ReaderFlowConfig): AppEpic {
                         subscribed,
                       });
                     }),
+                  );
+                  // The cover needs the series row, so it is stored last.
+                  return concat(
+                    metadataActions$,
+                    refreshSeriesCover$(config, payload),
                   );
                 }),
                 catchError((error: unknown) => {

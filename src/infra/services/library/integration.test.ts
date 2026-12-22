@@ -1280,7 +1280,8 @@ describe("library integration", () => {
       ...before,
       series: { ...before.series, cover: "new.jpg" },
     });
-    await expect(queries.getSeriesCover("dm5:removed")).resolves.toBe("");
+    const removed = await queries.getReaderSeriesState("dm5:removed");
+    expect(removed.series).toBeFalsy();
   });
 
   it("keeps series metadata unchanged during a background chapter refresh", async () => {

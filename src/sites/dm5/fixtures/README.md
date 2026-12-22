@@ -25,6 +25,6 @@
 - 作品 HTML 經不執行 script 的 HTML parser 擷取原有 title／cover／li 元素，再置於最小容器；保留內部巢狀標記與 VIP lock，不保留廣告、推薦或整部章節清單。
 - RSS 保留 channel title 與選定的原始 item；不改 item 順序、章節 ID 或標題。RSS 與作品 HTML 的順序差異是樣本特徵。
 - 章節 HTML 保留原始 DM5 變數宣告、作品連結、隱藏 key 與付費按鈕；packer 字串完整保留。
-- metadata 測試涵蓋 RSS、cover hydration、背景 RSS-only、HTML fallback，以及 DOM／無 DOM runtime。
+- metadata 測試涵蓋 RSS、背景章節快照、RSS 失敗／空清單，以及作品頁封面。
 - reader 測試涵蓋免費圖片解析、VIP placeholder、停止預載與不發送圖片請求；VIP 原站連結帶 `cs_open_native=1`。
 - 簽章／圖片 key 為固定解析資料，過期不影響離線測試。更新樣本時同步更新明確預期輸出，不以 parser 自身產生預期值。

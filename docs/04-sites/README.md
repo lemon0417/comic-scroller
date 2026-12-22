@@ -7,6 +7,7 @@ Codex 處理站點 / parser / manifest / DNR / redirect 類任務時，優先使
 ## 必查位置
 - Metadata adapter：`src/sites/<site>/adapter.ts`、`src/sites/<site>/meta.ts`
 - 背景章節來源：registry 呼叫 `fetchMeta(url, { includeCover: false })`，再投影成 `chapterList + chapters` 快照，保留可選 `chapterGroups`；各站仍可在 metadata fetcher 內選擇 RSS、API 或作品 HTML
+- 獨立封面來源：metadata 不含封面的站點，在 reader epic 設定 `fetchCover$`；metadata 寫入後才執行，只更新封面，失敗不影響其他資料
 - Metadata registry：`src/sites/registry.ts`
 - Reader epic：`src/epics/sites/<site>.ts`
 - 原站章節連結：adapter 的 `getChapterURL` 與 registry 的 `getNativeChapterURL`；共用失敗畫面使用帶 `cs_open_native=1` 的原站連結

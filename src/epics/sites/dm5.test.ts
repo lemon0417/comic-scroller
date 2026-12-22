@@ -11,7 +11,6 @@ import comicsReducer from "@domain/reducers/comics";
 import {
   applyReaderSeriesState,
   applySeriesCover,
-  getSeriesCover,
 } from "@infra/services/library/reader";
 import { lastValueFrom, NEVER, of, Subject } from "rxjs";
 import { ajax } from "rxjs/ajax";
@@ -33,7 +32,6 @@ jest.mock("@infra/services/library/reader", () => ({
   applyReaderSeriesState: jest.fn(),
   applyReadProgress: jest.fn(),
   applySeriesCover: jest.fn(() => Promise.resolve()),
-  getSeriesCover: jest.fn(),
 }));
 
 describe("dm5 fetchImgSrcEpic", () => {
@@ -204,7 +202,6 @@ describe("dm5 captured reader flows", () => {
       ...originalChrome,
       action: { setBadgeText: jest.fn() },
     };
-    (getSeriesCover as jest.Mock).mockResolvedValue("");
     (applyReaderSeriesState as jest.Mock).mockResolvedValue({
       readChapterIDs: [],
       subscribed: true,
@@ -255,24 +252,20 @@ describe("dm5 captured reader flows", () => {
     return { actions, state$, ajaxMock };
   }
 
-  it("refreshes a stored cover once per series in a reader tab", async () => {
-    (getSeriesCover as jest.Mock).mockResolvedValue("https://old.test/1.jpg");
-    const seriesRequests = () =>
-      (globalThis.fetch as jest.Mock).mock.calls.filter(([url]) =>
-        String(url).includes("/manhua-"),
-      );
-
+  it("stores the cover from the series page after the RSS metadata", async () => {
     await hydrate("m1768478", "dianjuren");
-    expect(seriesRequests()).toHaveLength(1);
+
+    expect(
+      (globalThis.fetch as jest.Mock).mock.calls.map(([url]) => url),
+    ).toEqual([
+      "https://www.dm5.com/rss-dianjuren/",
+      "https://www.dm5.com/manhua-dianjuren/",
+    ]);
     expect(applySeriesCover).toHaveBeenCalledWith(
       "dm5",
       "manhua-dianjuren",
-      expect.stringMatching(/^https:\/\/mhfm\d+tw\.cdndm5\.com\//),
+      "https://mhfm6tw.cdndm5.com/47/46568/20190708225456_450x600_101.jpg",
     );
-
-    await hydrate("m1768478", "dianjuren");
-    expect(seriesRequests()).toHaveLength(0);
-    expect(applySeriesCover).toHaveBeenCalledTimes(1);
   });
 
   it("hydrates the free reader and resolves a visible image using captured chapterfun", async () => {

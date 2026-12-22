@@ -220,39 +220,52 @@ describe("readerFlow", () => {
     expect(applyReadProgress).not.toHaveBeenCalled();
   });
 
-  it("stores a late cover alone instead of repeating the metadata update", async () => {
-    const meta = {
-      title: "Demo",
-      cover: "",
-      chapterList: ["c1"],
-      chapters: { c1: { title: "C1", href: "https://example.com/c1" } },
-    };
-    const output = await lastValueFrom(
-      createFetchChapterEpic({
-        site: "dm5",
-        baseURL: "https://www.dm5.com",
-        fetchChapterImages$: () =>
-          of({
-            chapterID: "c1",
-            seriesID: "demo-series",
-            comicUrl: "https://example.com/demo",
-            imgList: [{ chapter: "c1", src: "https://example.com/c1-1.jpg" }],
-          }),
-        fetchMeta$: () => of(meta, { ...meta, cover: "new.jpg" }),
-      })(of(fetchChapter("c1")), {} as any).pipe(toArray()),
-    );
+  it.each([
+    ["stores", () => of("new.jpg"), 1],
+    ["ignores a failed", () => throwError(() => new Error("down")), 0],
+  ] as const)(
+    "%s separate cover without repeating the metadata update",
+    async (_label, fetchCover$, coverWrites) => {
+      const output = await lastValueFrom(
+        createFetchChapterEpic({
+          site: "dm5",
+          baseURL: "https://www.dm5.com",
+          fetchChapterImages$: () =>
+            of({
+              chapterID: "c1",
+              seriesID: "demo-series",
+              comicUrl: "https://example.com/demo",
+              imgList: [{ chapter: "c1", src: "https://example.com/c1-1.jpg" }],
+            }),
+          fetchMeta$: () =>
+            of({
+              title: "Demo",
+              chapterList: ["c1"],
+              chapters: { c1: { title: "C1", href: "https://example.com/c1" } },
+            }),
+          fetchCover$,
+        })(of(fetchChapter("c1")), {} as any).pipe(toArray()),
+      );
 
-    expect(applyReaderSeriesState).toHaveBeenCalledTimes(1);
-    expect(applySeriesCover).toHaveBeenCalledTimes(1);
-    expect(applySeriesCover).toHaveBeenCalledWith(
-      "dm5",
-      "demo-series",
-      "new.jpg",
-    );
-    expect(
-      output.filter((action) => action.type === updateChapterNowIndex(0).type),
-    ).toHaveLength(1);
-  });
+      expect(applyReaderSeriesState).toHaveBeenCalledTimes(1);
+      expect(applySeriesCover).toHaveBeenCalledTimes(coverWrites);
+      if (coverWrites) {
+        expect(applySeriesCover).toHaveBeenCalledWith(
+          "dm5",
+          "demo-series",
+          "new.jpg",
+        );
+      }
+      expect(output).toEqual(
+        expect.arrayContaining([updateChapterList(["c1"])]),
+      );
+      expect(
+        output.filter(
+          (action) => action.type === updateChapterNowIndex(0).type,
+        ),
+      ).toHaveLength(1);
+    },
+  );
 
   it("keeps handling chapters after a chapter request errors", async () => {
     const fetchChapterImages$ = jest

@@ -19,7 +19,7 @@
 
 ## 更新語意
 - 每輪最多處理 20 本，站點 HTTP concurrency 固定為 4，單筆 request 有 timeout
-- DM5 使用 RSS-first 章節來源；8comic／漫畫櫃／包子漫畫／MYCOMIC 由作品 HTML 投影章節快照
+- DM5 只使用 RSS 章節來源；8comic／漫畫櫃／包子漫畫／MYCOMIC 由作品 HTML 投影章節快照
 - 背景只刷新完整章節快照與 updates，不更動 title、cover、作品 URL 或閱讀進度
 - 新章節在寫入的同一個 transaction 內，以當下的 checkpoint（`latestChapterID`／`latestChapterIDsByGroup`）比對，並排除已讀章節；抓取期間 reader 推進 checkpoint 不會重複產生提醒
 - checkpoint 不存在或已從章節列表消失時只重建 baseline，不回報更新（匯入 dump 後的第一輪屬此情況）

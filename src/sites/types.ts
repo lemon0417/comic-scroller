@@ -3,7 +3,6 @@ import type { Observable } from "rxjs";
 
 export type FetchMetaOptions = {
   includeCover?: boolean;
-  deferCover?: boolean;
 };
 
 export type SiteMeta = {
@@ -13,7 +12,6 @@ export type SiteMeta = {
 
 export type SiteChapterSnapshot = SeriesChapterSnapshot;
 
-/** With `deferCover`, a second emission may follow that only adds the cover. */
 export type SiteMetaFetcher = (
   url: string,
   options?: FetchMetaOptions,
