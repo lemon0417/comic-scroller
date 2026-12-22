@@ -103,6 +103,25 @@ describe("ManageApp", () => {
     );
   }
 
+  function openUnsubscribeDialog() {
+    fireEvent.click(
+      screen.getByRole("button", { name: "One Piece 的更多操作" }),
+    );
+    fireEvent.click(screen.getByRole("menuitem", { name: "取消追蹤" }));
+  }
+
+  function createUpdate(chapter: number, overrides = {}) {
+    return createFeedEntry({
+      category: "update",
+      key: `update_${chapter}`,
+      index: 0,
+      chapterID: `m${chapter}`,
+      updateChapterID: `m${chapter}`,
+      updateChapterTitle: `Ch ${chapter}`,
+      ...overrides,
+    });
+  }
+
   it("excludes developer controls and normalizes developer URLs in production", () => {
     window.history.replaceState({}, "", "/manage.html?tab=developer");
     renderEmptyManage();
@@ -188,12 +207,12 @@ describe("ManageApp", () => {
 
     expect(requestPopupData).toHaveBeenCalledWith("manage");
     expect(
-      screen.getByRole("heading", { level: 1, name: "書庫" }),
+      screen.getByRole("heading", { level: 1, name: "紀錄" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByText("追蹤、閱讀紀錄與資料管理。"),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "移除" }));
+    fireEvent.click(screen.getByRole("button", { name: "移除紀錄" }));
 
     expect(
       screen.getByRole("dialog", { name: "移除閱讀紀錄" }),
@@ -201,8 +220,12 @@ describe("ManageApp", () => {
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
     expect(requestRemoveCard).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "移除" }));
     fireEvent.click(screen.getByRole("button", { name: "移除紀錄" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "移除紀錄",
+      }),
+    );
 
     expect(requestRemoveCard).toHaveBeenCalledWith({
       category: "history",
@@ -458,7 +481,7 @@ describe("ManageApp", () => {
     );
 
     fireEvent.click(screen.getByRole("tab", { name: "追蹤 1" }));
-    fireEvent.click(screen.getByRole("button", { name: "棄坑" }));
+    openUnsubscribeDialog();
     const dialog = screen.getByRole("dialog", { name: "取消追蹤作品" });
 
     expect(dialog).toBeInTheDocument();
@@ -520,7 +543,7 @@ describe("ManageApp", () => {
     );
 
     fireEvent.click(screen.getByRole("tab", { name: "追蹤 1" }));
-    fireEvent.click(screen.getByRole("button", { name: "棄坑" }));
+    openUnsubscribeDialog();
     let dialog = screen.getByRole("dialog", { name: "取消追蹤作品" });
     fireEvent.click(
       within(dialog).getByRole("checkbox", {
@@ -529,7 +552,7 @@ describe("ManageApp", () => {
     );
     fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
     expect(requestRemoveCard).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "棄坑" }));
+    openUnsubscribeDialog();
     dialog = screen.getByRole("dialog", { name: "取消追蹤作品" });
     expect(within(dialog).getByRole("checkbox")).toBeChecked();
     fireEvent.click(
@@ -587,7 +610,7 @@ describe("ManageApp", () => {
     );
 
     fireEvent.click(screen.getByRole("tab", { name: "追蹤 1" }));
-    fireEvent.click(screen.getByRole("button", { name: "繼續" }));
+    fireEvent.click(screen.getByRole("button", { name: "繼續閱讀 One Piece" }));
 
     await waitFor(() =>
       expect(chrome.tabs.create).toHaveBeenCalledWith({
@@ -666,7 +689,7 @@ describe("ManageApp", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "追蹤 200" }));
 
-    const renderedRows = document.querySelectorAll(".series-row");
+    const renderedRows = document.querySelectorAll(".series-tile");
     expect(renderedRows.length).toBeGreaterThan(0);
     expect(renderedRows.length).toBeLessThan(subscribe.length);
   });
@@ -767,40 +790,107 @@ describe("ManageApp", () => {
     });
   });
 
-  it("renders dismiss update as a secondary action button", () => {
-    render(
-      <TestManageApp
-        hydrationStatus="ready"
-        activeAction={null}
-        notice={null}
-        exportUrl=""
-        exportFilename=""
-        update={[
-          createFeedEntry({
-            category: "update",
-            key: "update_1",
-            title: "One Piece",
-            updateChapterTitle: "Ch 1124",
-            lastReadTitle: "Ch 1123",
-          }),
-        ]}
-        subscribe={[]}
-        history={[]}
-        continueReading={null}
-        requestPopupData={jest.fn()}
-        requestExportConfig={jest.fn()}
-        requestImportConfig={jest.fn()}
-        requestResetConfig={jest.fn()}
-        requestRemoveCard={jest.fn()}
-        clearExportConfig={jest.fn()}
-        clearPopupNotice={jest.fn()}
-      />,
+  it("dismisses the only update of a series by chapter", () => {
+    const requestRemoveCard = jest.fn();
+    window.history.replaceState({}, "", "/manage.html?tab=updates");
+    renderEmptyManage({ update: [createUpdate(7)], requestRemoveCard });
+
+    expect(screen.getByText("1 部作品，1 個新章節")).toBeInTheDocument();
+    const dismissButton = screen.getByRole("button", { name: "略過" });
+    expect(dismissButton).toHaveClass("ds-btn-quiet");
+    fireEvent.click(dismissButton);
+
+    expect(requestRemoveCard).toHaveBeenCalledWith({
+      category: "update",
+      index: 0,
+      comicsID: "123",
+      chapterID: "m7",
+      site: "dm5",
+    });
+  });
+
+  it("groups updates by series, expands them and dismisses the whole series", async () => {
+    const requestRemoveCard = jest.fn();
+    window.history.replaceState({}, "", "/manage.html?tab=updates");
+    renderEmptyManage({
+      update: [7, 6, 5, 4, 3, 2, 1].map((chapter) => createUpdate(chapter)),
+      requestRemoveCard,
+    });
+
+    expect(document.querySelectorAll(".series-row")).toHaveLength(1);
+    const chips = () =>
+      screen
+        .getAllByRole("button", { name: /^Ch / })
+        .map((chip) => chip.textContent);
+    expect(chips()).toEqual(["Ch 1", "Ch 2", "Ch 3", "Ch 4", "Ch 5"]);
+    fireEvent.click(screen.getByRole("button", { name: "還有 2 章" }));
+    expect(chips()).toHaveLength(7);
+
+    fireEvent.click(screen.getByRole("button", { name: "從最早的讀起" }));
+    await waitFor(() =>
+      expect(chrome.tabs.create).toHaveBeenCalledWith({
+        url: "chrome-extension://test/app.html?site=dm5&chapter=m1",
+      }),
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: "更新 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "全部略過" }));
+    expect(requestRemoveCard).toHaveBeenCalledWith({
+      category: "update",
+      index: 0,
+      comicsID: "123",
+      site: "dm5",
+    });
+  });
 
-    const dismissButton = screen.getByRole("button", { name: "略過" });
-    expect(dismissButton).toHaveClass("ds-btn-secondary");
-    expect(dismissButton.querySelector("svg")).toBeNull();
+  it("filters followed series by updates and by site", () => {
+    window.history.replaceState({}, "", "/manage.html?tab=following");
+    renderEmptyManage({
+      update: [createUpdate(7)],
+      subscribe: [
+        createFeedEntry({ category: "subscribe", key: "s1" }),
+        createFeedEntry({
+          category: "subscribe",
+          key: "s2",
+          comicsID: "9",
+          title: "Naruto",
+        }),
+        createFeedEntry({
+          category: "subscribe",
+          key: "s3",
+          comicsID: "10",
+          site: "mycomic",
+          siteLabel: "MYCOMIC",
+          title: "Bleach",
+        }),
+      ],
+    });
+    const titles = () =>
+      Array.from(document.querySelectorAll(".series-tile h2")).map(
+        (title) => title.textContent,
+      );
+
+    expect(titles()).toEqual(["One Piece", "Naruto", "Bleach"]);
+    expect(screen.getByText("新 1 章")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "有新章節" }));
+    expect(titles()).toEqual(["One Piece"]);
+    fireEvent.click(screen.getByRole("button", { name: "MYCOMIC" }));
+    expect(titles()).toEqual(["Bleach"]);
+  });
+
+  it("switches the following tab between covers and a list", () => {
+    const setFollowingView = jest.fn();
+    window.history.replaceState({}, "", "/manage.html?tab=following");
+    const subscribe = [createFeedEntry({ category: "subscribe" })];
+    const { unmount } = renderEmptyManage({ subscribe, setFollowingView });
+    fireEvent.click(screen.getByRole("button", { name: "清單" }));
+    expect(setFollowingView).toHaveBeenCalledWith("list");
+    unmount();
+
+    renderEmptyManage({ subscribe, followingView: "list" });
+    expect(document.querySelectorAll(".series-row")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "取消追蹤" }));
+    expect(
+      screen.getByRole("dialog", { name: "取消追蹤作品" }),
+    ).toBeInTheDocument();
   });
 });

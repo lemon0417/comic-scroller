@@ -2,6 +2,7 @@ import {
   CLEAR_EXPORT_CONFIG,
   CLEAR_POPUP_NOTICE,
   FINISH_LIBRARY_REMOVAL,
+  HYDRATE_FOLLOWING_VIEW,
   HYDRATE_POPUP_FEED,
   type PopupAction,
   REQUEST_CLEANUP_UNSUBSCRIBED_SERIES,
@@ -15,6 +16,7 @@ import {
   REQUEST_SYNC_LIBRARY_NOW,
   SET_EXPORT_CONFIG,
   SET_EXTENSION_RELEASE_NOTICE,
+  SET_FOLLOWING_VIEW,
   SET_LIBRARY_SYNC_STATUS,
   SET_POPUP_NOTICE,
 } from "@domain/actions/popup";
@@ -25,6 +27,10 @@ import {
   type LibrarySyncStatus,
   type PopupFeedSnapshot,
 } from "@domain/library";
+import {
+  DEFAULT_FOLLOWING_VIEW,
+  type FollowingView,
+} from "@domain/uiPreferences";
 import type { UnknownAction } from "redux";
 
 export type HydrationSource = "load" | "import" | "reset";
@@ -51,6 +57,7 @@ export type PopupState = {
   exportUrl: string;
   exportFilename: string;
   librarySyncStatus: LibrarySyncStatus;
+  followingView: FollowingView;
 };
 
 const initialState: PopupState = {
@@ -62,6 +69,7 @@ const initialState: PopupState = {
   exportUrl: "",
   exportFilename: "",
   librarySyncStatus: createEmptyLibrarySyncStatus(),
+  followingView: DEFAULT_FOLLOWING_VIEW,
 };
 
 function resolveSuccessNotice(source?: HydrationSource) {
@@ -183,6 +191,9 @@ export default function popupState(
         exportUrl: "",
         exportFilename: "",
       };
+    case SET_FOLLOWING_VIEW:
+    case HYDRATE_FOLLOWING_VIEW:
+      return { ...state, followingView: action.view };
     case CLEAR_POPUP_NOTICE:
       return {
         ...state,

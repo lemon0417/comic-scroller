@@ -62,7 +62,9 @@ describe("App", () => {
     (clearSeriesData) => {
       const props = subscriptionProps();
       render(<TestApp {...props} />);
-      const trigger = screen.getByRole("button", { name: "取消追蹤" });
+      const trigger = screen.getByRole("button", {
+        name: "已追蹤，取消追蹤",
+      });
       trigger.focus();
       fireEvent.click(trigger);
       let dialog = screen.getByRole("dialog", { name: "取消追蹤作品" });
@@ -135,7 +137,7 @@ describe("App", () => {
   });
 
   it("renders accessible reader header controls", () => {
-    const { container } = render(
+    render(
       <TestApp
         fetchChapter={jest.fn()}
         updateSubscribe={jest.fn()}
@@ -160,18 +162,19 @@ describe("App", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "上一章" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "下一章" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "取消追蹤" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "已追蹤，取消追蹤" }),
+    ).toBeEnabled();
     expect(
       screen.getByRole("button", { name: "進入全螢幕" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "縮放 100%" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "顯示 100%" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
     expect(
       screen.queryByRole("toolbar", { name: "圖片縮放工具" }),
     ).not.toBeInTheDocument();
-    expect(container.querySelector(".reader-zoom-mode")).toBeNull();
     expect(screen.getByRole("link", { name: "One Piece" })).toHaveAttribute(
       "href",
       "https://dm5.com/one-piece",
@@ -237,7 +240,7 @@ describe("App", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: "縮放 90%" });
+    const trigger = screen.getByRole("button", { name: "顯示 90%" });
 
     fireEvent.click(trigger);
 
@@ -246,13 +249,13 @@ describe("App", () => {
       screen.getByRole("toolbar", { name: "圖片縮放工具" }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "關閉縮放工具" }));
+    fireEvent.click(screen.getByRole("button", { name: "關閉顯示設定" }));
 
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveFocus();
 
     fireEvent.click(trigger);
-    screen.getByRole("button", { name: "關閉縮放工具" }).focus();
+    screen.getByRole("button", { name: "關閉顯示設定" }).focus();
     fireEvent.keyDown(document, { key: "Escape" });
 
     expect(
@@ -264,7 +267,7 @@ describe("App", () => {
   it("closes the zoom toolbar on outside pointer down or when opening chapters", () => {
     render(<TestApp {...subscriptionProps()} readerZoomPercent={100} />);
 
-    const trigger = screen.getByRole("button", { name: "縮放 100%" });
+    const trigger = screen.getByRole("button", { name: "顯示 100%" });
     const zoomToolbar = () =>
       screen.queryByRole("toolbar", { name: "圖片縮放工具" });
 
@@ -321,7 +324,7 @@ describe("App", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "縮放 90%" }));
+    fireEvent.click(screen.getByRole("button", { name: "顯示 90%" }));
 
     fireEvent.click(screen.getByRole("button", { name: "全部" }));
     fireEvent.click(screen.getByRole("button", { name: "縮小圖片" }));
@@ -334,6 +337,30 @@ describe("App", () => {
     expect(adjustReaderImageScale).toHaveBeenCalledWith(-0.1);
     expect(adjustReaderImageScale).toHaveBeenCalledWith(0.1);
     expect(resetReaderImageScale).toHaveBeenCalledWith("selected");
+  });
+
+  it("applies the reading background and dispatches a new choice", () => {
+    const setReaderBackground = jest.fn();
+    const { container } = render(
+      <TestApp
+        {...subscriptionProps()}
+        readerBackground="black"
+        setReaderBackground={setReaderBackground}
+      />,
+    );
+
+    expect(container.querySelector(".reader-shell")).toHaveAttribute(
+      "data-background",
+      "black",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "顯示 100%" }));
+    const choices = within(screen.getByRole("group", { name: "閱讀背景" }));
+    expect(choices.getByRole("button", { name: "黑" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(choices.getByRole("button", { name: "白" }));
+    expect(setReaderBackground).toHaveBeenCalledWith("white");
   });
 
   it("only fetches the initial chapter once across rerenders", () => {

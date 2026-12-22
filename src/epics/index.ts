@@ -6,6 +6,7 @@ import imageRetryEpic from "./imageRetryEpic";
 import navigationEpic from "./navigationEpic";
 import pendingChapterGateEpic from "./pendingChapterGateEpic";
 import readerLocationEpic from "./readerLocationEpic";
+import readerPreferencesEpic from "./readerPreferencesEpic";
 import readerSyncEpic from "./readerSyncEpic";
 import resizeEpic from "./resizeEpic";
 import scrollEpic from "./scrollEpic";
@@ -39,6 +40,7 @@ export function createRootEpic(site: string) {
     subscribeEpic,
     readerLocationEpic,
     readerSyncEpic,
+    readerPreferencesEpic,
     fetchImgListEpic,
     updateReadEpic,
   );

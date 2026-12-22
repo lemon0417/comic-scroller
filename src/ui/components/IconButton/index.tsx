@@ -1,5 +1,5 @@
 import { cn } from "@utils/cn";
-import type { ReactNode } from "react";
+import { forwardRef, type ReactNode } from "react";
 
 type IconButtonProps = {
   children?: ReactNode;
@@ -9,22 +9,24 @@ type IconButtonProps = {
   disabled?: boolean;
 };
 
-export default function IconButton({
-  children,
-  onClickHandler,
-  ariaLabel,
-  className,
-  disabled = false,
-}: IconButtonProps) {
-  return (
-    <button
-      type="button"
-      className={cn("ds-icon-button", className)}
-      aria-label={ariaLabel}
-      disabled={disabled}
-      onClick={disabled ? undefined : onClickHandler}
-    >
-      {children}
-    </button>
-  );
-}
+const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
+  function IconButton(
+    { children, onClickHandler, ariaLabel, className, disabled = false },
+    ref,
+  ) {
+    return (
+      <button
+        ref={ref}
+        type="button"
+        className={cn("ds-icon-button", className)}
+        aria-label={ariaLabel}
+        disabled={disabled}
+        onClick={disabled ? undefined : onClickHandler}
+      >
+        {children}
+      </button>
+    );
+  },
+);
+
+export default IconButton;

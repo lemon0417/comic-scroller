@@ -6,6 +6,7 @@ import type {
   ReaderSeriesSyncPayload,
   ReaderZoomTarget,
 } from "@domain/reducers/comics/types";
+import type { ReaderBackground } from "@domain/uiPreferences";
 
 export const FETCH_CHAPTER = "FETCH_CHAPTER";
 export const FETCH_IMAGE_SRC = "FETCH_IMAGE_SRC";
@@ -120,6 +121,8 @@ export const CLEAR_LEADING_EVICTION_RESTORE = "CLEAR_LEADING_EVICTION_RESTORE";
 export const SET_READER_ZOOM_TARGET = "SET_READER_ZOOM_TARGET";
 export const ADJUST_READER_IMAGE_SCALE = "ADJUST_READER_IMAGE_SCALE";
 export const RESET_READER_IMAGE_SCALE = "RESET_READER_IMAGE_SCALE";
+export const SET_READER_BACKGROUND = "SET_READER_BACKGROUND";
+export const HYDRATE_READER_BACKGROUND = "HYDRATE_READER_BACKGROUND";
 
 export function updateTitle(data: string) {
   return { type: UPDATE_TITLE, data } as const;
@@ -210,6 +213,16 @@ export function resetReaderImageScale(zoomTarget?: ReaderZoomTarget) {
   return { type: RESET_READER_IMAGE_SCALE, zoomTarget } as const;
 }
 
+/** The reader picked a background; this choice is saved. */
+export function setReaderBackground(background: ReaderBackground) {
+  return { type: SET_READER_BACKGROUND, background } as const;
+}
+
+/** Applies the saved background when the reader page opens. */
+export function hydrateReaderBackground(background: ReaderBackground) {
+  return { type: HYDRATE_READER_BACKGROUND, background } as const;
+}
+
 export function updateSiteInfo(
   site: string,
   baseURL: string,
@@ -290,6 +303,8 @@ export type ReaderAction =
   | ReturnType<typeof setReaderZoomTarget>
   | ReturnType<typeof adjustReaderImageScale>
   | ReturnType<typeof resetReaderImageScale>
+  | ReturnType<typeof setReaderBackground>
+  | ReturnType<typeof hydrateReaderBackground>
   | ReturnType<typeof updateSiteInfo>
   | ReturnType<typeof setChapterLoadFailed>
   | ReturnType<typeof evictLeadingImageChapters>

@@ -2,10 +2,10 @@ import Button from "@components/Button";
 import Content from "@components/Content";
 import CountBadge from "@components/CountBadge";
 import EmptyState from "@components/EmptyState";
-import List from "@components/List";
+import Icon from "@components/Icon";
 import LoadingRows from "@components/LoadingRows";
 import ReleaseNoticeToast from "@components/ReleaseNoticeToast";
-import SeriesRow from "@components/SeriesRow";
+import SeriesCover from "@components/SeriesCover";
 import { getNoticeAutoDismissMs, Toast, ToastRegion } from "@components/Toast";
 import {
   clearPopupNotice,
@@ -13,26 +13,47 @@ import {
   requestDismissExtensionReleaseNotice,
   requestPopupData,
 } from "@domain/actions/popup";
-import { getPopupUpdateCount, type PopupFeedEntry } from "@domain/library";
+import {
+  getPopupUpdateCount,
+  getUpdateChapterTitle,
+  groupUpdatesBySeries,
+  type SeriesUpdateGroup,
+} from "@domain/library";
 import {
   type PopupViewProps,
   selectPopupView,
 } from "@domain/selectors/popupView";
-import { openManagePage, openReaderPage } from "@utils/navigation";
-import { useEffect } from "react";
+import {
+  getLastReadText,
+  openContinueReading,
+  openUpdateChapter,
+} from "@ui/feedEntry";
+import { openManagePage } from "@utils/navigation";
+import { useEffect, useMemo } from "react";
 import { connect } from "react-redux";
 
-function SectionTitle({ title, count }: { title: string; count?: number }) {
+function PopupUpdateRow({ group }: { group: SeriesUpdateGroup }) {
+  const { earliest, latest } = group;
   return (
-    <div className="popup-section-header">
-      <h2 className="popup-section-title">
-        {title}
-        {typeof count === "number" ? (
-          <CountBadge aria-label={`更新數：${count}`}>{count}</CountBadge>
-        ) : null}
-      </h2>
-      <div className="popup-section-rule" aria-hidden="true" />
-    </div>
+    <button
+      type="button"
+      className="popup-update-row"
+      title={`從 ${getUpdateChapterTitle(earliest)} 開始閱讀`}
+      onClick={() => openUpdateChapter(earliest)}
+    >
+      <SeriesCover
+        className="popup-update-row__cover"
+        cover={latest.cover}
+        title={latest.title}
+      />
+      <span className="popup-update-row__copy">
+        <span className="popup-update-row__title">{latest.title}</span>
+        <span className="popup-update-row__meta">
+          更新到 {getUpdateChapterTitle(latest)}
+        </span>
+      </span>
+      <span className="popup-update-row__site">{latest.siteLabel}</span>
+    </button>
   );
 }
 
@@ -83,17 +104,62 @@ function PopupAppComponent(props: PopupAppProps) {
     requestPopupDataProp("popup");
   };
 
+  const updateGroups = useMemo(() => groupUpdatesBySeries(update), [update]);
+  const showHero = !isLoading && !loadFailed && continueReading;
+  const openLibrary = () => openManagePage("following");
+
   return (
     <div className="popup-shell">
-      <header className="popup-header">
-        <h1 className="popup-title min-w-0">更新</h1>
-        <Button variant="secondary" onClick={() => openManagePage("following")}>
-          管理
-        </Button>
-      </header>
-      <Content variant="popup" className="popup-content">
+      {showHero ? (
+        <header className="popup-hero">
+          <h1 className="sr-only">更新</h1>
+          <SeriesCover
+            className="popup-hero__cover"
+            cover={continueReading.cover}
+            title={continueReading.title}
+          />
+          <div className="popup-hero__copy">
+            <h2 className="popup-hero__title">
+              <a
+                className="popup-hero__link"
+                href={continueReading.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {continueReading.title}
+              </a>
+            </h2>
+            <p className="popup-hero__meta">
+              {getLastReadText(continueReading)}
+            </p>
+            <p className="popup-hero__meta">
+              最新 {continueReading.lastChapterTitle}
+            </p>
+            <div className="popup-hero__actions">
+              <Button
+                variant="primary"
+                className="popup-hero__continue"
+                onClick={() => openContinueReading(continueReading)}
+              >
+                繼續閱讀
+              </Button>
+              <Button variant="secondary" onClick={openLibrary}>
+                書庫
+              </Button>
+            </div>
+          </div>
+        </header>
+      ) : (
+        <header className="popup-header">
+          <h1 className="popup-title">更新</h1>
+          <Button variant="secondary" onClick={openLibrary}>
+            書庫
+          </Button>
+        </header>
+      )}
+      <Content variant="popup">
         {isLoading ? (
-          <LoadingRows variant="popup" />
+          <LoadingRows variant="popup" count={5} />
         ) : loadFailed ? (
           <EmptyState
             role="alert"
@@ -105,88 +171,42 @@ function PopupAppComponent(props: PopupAppProps) {
               </Button>
             }
           />
-        ) : (
-          <List className="popup-list">
-            {continueReading ? (
-              <section className="popup-section">
-                <SectionTitle title="繼續閱讀" />
-                <SeriesRow
-                  variant="popup"
-                  title={continueReading.title}
-                  titleHref={continueReading.url}
-                  siteLabel={continueReading.siteLabel}
-                  cover={continueReading.cover}
-                  summary={`上次閱讀：${continueReading.lastReadTitle}`}
-                  detail={`最新章節：${continueReading.lastChapterTitle}`}
-                  actions={[
-                    {
-                      icon: "arrow",
-                      label: "繼續",
-                      variant: "primary",
-                      onClick: () =>
-                        openReaderPage(
-                          continueReading.site,
-                          continueReading.continueChapterID,
-                          continueReading.continueHref,
-                        ),
-                    },
-                  ]}
-                />
-              </section>
+        ) : updateGroups.length > 0 ? (
+          <section>
+            <div className="popup-section-header">
+              <h2 className="popup-section-title">有新章節</h2>
+              <CountBadge aria-label={`更新數：${displayUpdateCount}`}>
+                共 {displayUpdateCount} 章
+              </CountBadge>
+            </div>
+            {updateGroups.map((group) => (
+              <PopupUpdateRow key={group.key} group={group} />
+            ))}
+            {updatesTruncated ? (
+              <p className="popup-note">
+                僅顯示最新 {POPUP_UPDATE_LIMIT} 筆，請前往書庫查看全部。
+              </p>
             ) : null}
-
-            {update.length > 0 ? (
-              <section className="popup-section">
-                <SectionTitle title="最新更新" count={displayUpdateCount} />
-                {updatesTruncated ? (
-                  <p className="mb-2 px-1 text-[12px] leading-5 text-comic-muted">
-                    僅顯示最新 {POPUP_UPDATE_LIMIT} 筆，請前往管理頁查看全部。
-                  </p>
-                ) : null}
-                <div className="popup-feed-list">
-                  {update.map((item: PopupFeedEntry) => (
-                    <SeriesRow
-                      key={item.key}
-                      variant="popup"
-                      title={item.title}
-                      titleHref={item.url}
-                      siteLabel={item.siteLabel}
-                      cover={item.cover}
-                      summary={`新章節：${item.updateChapterTitle || item.lastChapterTitle}`}
-                      detail={`上次閱讀：${item.lastReadTitle}`}
-                      actions={[
-                        {
-                          icon: "arrow",
-                          label: "閱讀",
-                          variant: "primary",
-                          onClick: () =>
-                            openReaderPage(
-                              item.site,
-                              item.updateChapterID || item.lastChapterID,
-                              item.updateChapterHref ||
-                                item.lastChapterHref ||
-                                item.url,
-                            ),
-                        },
-                      ]}
-                    />
-                  ))}
-                </div>
-              </section>
-            ) : continueReading ? (
-              <EmptyState
-                title="目前沒有新章節"
-                description="可繼續上次閱讀，或前往管理頁查看收藏。"
-              />
-            ) : (
-              <EmptyState
-                title="尚無更新"
-                description="可先到閱讀頁追蹤作品。"
-              />
-            )}
-          </List>
+          </section>
+        ) : continueReading ? (
+          <EmptyState
+            title="目前沒有新章節"
+            description="可繼續上次閱讀，或前往書庫查看追蹤的作品。"
+          />
+        ) : (
+          <EmptyState title="尚無更新" description="可先到閱讀頁追蹤作品。" />
         )}
       </Content>
+      {!isLoading && updateGroups.length > 0 ? (
+        <button
+          type="button"
+          className="popup-footer"
+          onClick={() => openManagePage("updates")}
+        >
+          查看全部更新
+          <Icon name="next" size={16} />
+        </button>
+      ) : null}
       <ToastRegion>
         {extensionReleaseNotice ? (
           <ReleaseNoticeToast

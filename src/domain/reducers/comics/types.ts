@@ -1,4 +1,5 @@
 import type { ReaderImageFailureStage } from "@domain/actions/reader";
+import type { ReaderBackground } from "@domain/uiPreferences";
 
 export type ComicsChapterRecord = {
   title: string;
@@ -82,6 +83,7 @@ export type ComicsState = {
   readerGeneration: number;
   readerGlobalScale: number;
   readerZoomTarget: ReaderZoomTarget;
+  readerBackground: ReaderBackground;
   read: string[];
   renderBeginIndex: number;
   renderEndIndex: number;

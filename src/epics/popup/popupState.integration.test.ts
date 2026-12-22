@@ -159,6 +159,7 @@ describe("popup state integration", () => {
       popup: {
         feed: data,
         extensionReleaseNotice: null,
+        followingView: "covers",
         hydrationStatus: "ready",
         activeAction: null,
         notice: null,
@@ -195,6 +196,7 @@ describe("popup state integration", () => {
           continueReading: null,
         },
         extensionReleaseNotice: null,
+        followingView: "covers",
         hydrationStatus: "ready",
         activeAction: null,
         notice: {
@@ -244,6 +246,7 @@ describe("popup state integration", () => {
           continueReading: null,
         },
         extensionReleaseNotice: null,
+        followingView: "covers",
         hydrationStatus: "ready",
         activeAction: null,
         notice: {

@@ -2,102 +2,105 @@
 
 ## 1. Visual Theme & Atmosphere
 
-Comic Scroller is a warm, reader-first product interface built around the idea of a **clear reading desk**. Parchment surfaces make the browser extension feel calm and familiar, while deep ink keeps controls trustworthy and easy to scan. The interface should become visually quiet as soon as the comic pages appear.
+Comic Scroller is a reader-first product interface with a **clear sky** palette (晴藍): white surfaces, blue-black ink, and one confident blue. The colour in the interface should come from the comic covers. Controls stay easy to find and become visually quiet as soon as comic pages appear.
 
-- **Density:** Daily App Balanced, 6/10. Popup and library views are compact enough for frequent use without becoming cockpit-dense.
-- **Variance:** Predictable Symmetric, 3/10. Repeated reader and library actions stay in familiar positions; asymmetry is reserved for content-led website compositions.
-- **Motion:** Static Restrained, 2/10. Motion confirms state changes and loading only; it never competes with reading.
-- **Personality:** Clean, intuitive, bright, local, and dependable.
-- **Source of truth:** Extension surfaces define the product language. The website may use more whitespace and larger type, but it must retain the same parchment, ink, and single-accent hierarchy.
-
-The physical scene is a manga reader returning to a softly lit reading desk: the comic is the subject, the parchment UI is the desk, and controls remain close at hand without becoming decoration.
+- **Density:** Daily App Balanced, 5/10. Rows are compact, but each series gets a real portrait cover.
+- **Variance:** Predictable, 3/10. Repeated reader and library actions stay in familiar positions.
+- **Motion:** Static Restrained, 2/10. Motion confirms state changes and loading only.
+- **Personality:** Clean, bright, direct, local, and dependable.
+- **Scope:** This document describes the extension (reader, popup, manage). The website under `site/` still uses its earlier parchment look and has not been moved to this system.
+- **Source of truth:** `--cs-color-*` variables and component classes in `src/styles/tailwind.css`.
 
 ## 2. Color Palette & Roles
 
-- **Parchment Canvas** (`#ECE6D6`) — Dominant brand color and primary application background. This is the visual field users should associate with Comic Scroller.
-- **Soft Parchment** (`#F8F4E9`) — Loading surfaces, subdued rows, and secondary background layers.
-- **Paper Surface** (`#FFFDF7`) — Flat application surfaces, controls, toolbars, dialogs, and popovers.
-- **Parchment Hover** (`#FCF8ED`) — Quiet hover state over Paper Surface.
-- **Pressed Parchment** (`#EFE8D6`) — Stronger hover or pressed state when a surface change must be obvious.
-- **Tab Wash** (`#E0D8C4`) — Retained warm neutral token. Current text tabs use transparent backgrounds rather than a filled navigation rail.
-- **Charcoal Ink** (`#131311`) — Primary text, high-emphasis icons, and the darkest brand mark. Never substitute pure black.
-- **Shadow Ink** (`#261F17`) — Brand-mark foreground and warm elevation tint.
-- **Soft Ink** (`#38342D`) — Secondary headings and standard controls.
-- **Muted Umber** (`#746B5C`) — Metadata and supporting text that remains comfortably legible.
-- **Parchment Line** (`#CCC2AB`) — One-pixel structural borders and dividers.
-- **Reader Blue** (`#1F52B1`) — The single functional accent for primary actions, current selection, follow state, and focus rings. It is not the dominant brand color and must not become a decorative background field.
-- **Reader Blue Pressed** (`#143B87`) — Hover and active state within the Reader Blue accent family only.
-- **Delete Red** (`#9A362F`) with **Delete Wash** (`#FDEFE9`) — Destructive text, borders, and confirmation surfaces only.
-- **Success Wash** (`#EBF6E2`) — Successful completion feedback only; do not use green as a routine accent.
-- **Cover Fallback** (`#DCD3BE`) — Missing cover and media placeholder blocks.
+- **White Surface** (`#FFFFFF`) — Page background, toolbars, dialogs, menus and popovers.
+- **Side Surface** (`#F5F8FB`) — Manage navigation, loading surfaces and quiet row hover.
+- **Field** (`#EFF3F8`) — Search inputs and the view toggle.
+- **Hover** (`#E8EEF5`) — Hover state of quiet controls.
+- **Hero Blue** (`#EDF4FC`) — The popup's continue-reading area only.
+- **Selected Blue** (`#DFECFB`) — Current tab, current chapter, open reader tool, selected zoom target.
+- **Ink** (`#182230`) — Primary text and icons. Shadows use the same hue.
+- **Soft Ink** (`#303E50`) — Secondary button text and body copy.
+- **Muted Ink** (`#526072`) — Metadata and supporting text.
+- **Line** (`#DCE3EB`) — One-pixel borders and dividers.
+- **Primary Blue** (`#1769D2`), pressed (`#0F54AD`) — Primary actions, new-chapter markers, follow state and focus rings.
+- **Danger** (`#B3261E`) with wash (`#FDF0EF`) — Destructive text, outlines and error feedback.
+- **Success Wash** (`#E8F5EC`) — Completion feedback only.
+- **Cover Fallback** (`#D6E0EC`) — Missing covers.
+- **Reader Desk** — Gray (`#E8EDF3`, default), White (`#FFFFFF`) or Black (`#111111`), chosen by the reader. Text placed directly on the desk must use `--cs-reader-desk-ink` or `--cs-reader-desk-muted`, never the page ink.
 
-Use one warm neutral family throughout; do not mix these parchment and umber values with cool slate grays. Ordinary surfaces stay flat; spacing, fine dividers, and the Parchment Canvas → Soft Parchment → Paper Surface stack establish grouping. Shadows distinguish temporary dialogs and popovers. The brand icon uses parchment, ink, and a Paper Surface separation halo only; Reader Blue stays out of the mark.
+Blue is the only accent. Do not add a second accent for "new"; new chapters use Primary Blue.
 
 ## 3. Typography Rules
 
-- **Display:** Avenir Next, `ui-sans-serif`, `system-ui`, sans-serif; 28px, weight 600, 36px line-height, letter-spacing `-0.03em`. Reserve for the manage-page title.
-- **Headline:** Avenir Next with the same fallbacks; 18px, weight 600, 24px line-height, letter-spacing `-0.02em`. Use for settings sections, the popup heading, and reader-state headings.
-- **Title:** Avenir Next with the same fallbacks; 14px for popup series, 15px for manage series, and 16px for dialogs, weight 600. Series titles use 20px line-height; dialog tracking is `-0.02em`.
-- **Body:** Avenir Next with the same fallbacks; 14px, weight 400–500, line-height 1.5–1.7. Keep prose at or below 65 characters per line.
-- **Label:** Avenir Next with the same fallbacks; 11–14px, weight 500–700. Use 11px for site labels, 12px for buttons and compact metadata, 13px for section labels and counts, and 14px for text tabs (13px below 640px).
-- **Mono:** `ui-monospace`, SFMono-Regular, Consolas, monospace. Use only for code, versions, IDs, or diagnostic values.
+One system sans stack with Traditional Chinese faces: `system-ui`, PingFang TC, Segoe UI, Microsoft JhengHei, Noto Sans TC. No remote fonts.
 
-Hierarchy comes from weight, ink strength, and spacing rather than oversized type. Software UI uses sans-serif only: no Inter, generic serif, editorial display face, or mono-forward styling. Labels and task-critical text must never rely on low-opacity color to communicate hierarchy.
+- **Page title:** 28px / 36px, weight 700. One per manage tab.
+- **Popup hero title:** 20px / 28px, weight 700, at most two lines.
+- **Section title:** 15–17px, weight 600.
+- **Series title:** 15–16px / 24px, weight 600.
+- **Body:** 14px / 24px, at most 65 characters per line.
+- **Label and metadata:** 13px. Nothing is smaller than 13px.
+- **Numbers** in counts, percentages and sizes use tabular figures.
+
+Hierarchy comes from weight, ink strength and spacing. Do not use negative letter-spacing on Chinese text.
 
 ## 4. Component Stylings
 
-- **Primary buttons:** Reader Blue fill, Paper Surface text, 8px corner radius, 12px semibold label, and `8px 14px` padding. Hover uses Reader Blue Pressed; active feedback translates the button down by 1px. Focus uses a visible 2px Reader Blue ring with a parchment offset.
-- **Secondary buttons:** Paper Surface fill, Soft Ink text, 1px Parchment Line border, and Parchment Hover feedback. They share the same height, radius, and typography as primary buttons.
-- **Danger buttons:** Delete Wash fill with Delete Red text and border. Copy must state exactly what will be removed and what will remain.
-- **Icon buttons:** Familiar line icons inside 36–44px square targets with 8–12px radius. Always provide an accessible label and visible focus state.
-- **Ordinary surfaces:** Lists, settings sections, popup content, and reader chrome remain flat, without enclosing rounded cards or shadows. Use spacing and 1px Parchment Line dividers to group content.
-- **Dialogs and popovers:** Paper Surface fill, 12px dialog radius, and 8px popover radius. Their warm shadow is `0 12px 36px rgba(38, 31, 23, 0.14)`. The smaller `0 2px 6px rgba(38, 31, 23, 0.12)` shadow is used for the switch thumb, not ordinary content surfaces.
-- **Series rows:** Flat rows with 16px vertical padding, a 40px square cover in popup or 48px in manage, and 6px cover radius. Site label, two-line-clamped title and status, and grouped actions form the row; a bottom divider and quiet hover wash provide separation and feedback.
-- **Tabs:** Transparent text tabs sit on a 1px divider, with a 48px height. The current tab uses a 2px Reader Blue underline, stronger ink, semibold text, and selected semantics. Tab counts remain plain tabular text rather than pills.
-- **Reader pages:** Centered, unframed images form one continuous rail with zero gap between rows. Page surfaces have no border, corner radius, shadow, or added padding.
-- **Inputs:** Label above, optional helper text below, error below the field. Paper Surface fill, 1px Parchment Line border, 8–12px radius, and Reader Blue focus ring. Never use floating labels.
-- **Loading:** Skeletons match the exact cover, row, or content dimensions. A looping spinner is permitted only for a compact isolated action, never as decorative ambient motion.
-- **Empty states:** Explain what belongs in the space and provide the single most useful next action. Do not stop at “No data.”
-- **Errors:** Keep errors inline when recovery is local; show a clearly labeled retry action and preserve already loaded reading content.
-- **Toasts:** Action results and failures, plus the new-version notice, appear as toasts in one bottom-centered region outside the content flow, so they never push lists or comic pages. Each toast is a Paper Surface (Success Wash or Delete Wash by tone) with the 8px popover radius and the popover shadow, at most 420px wide. It enters with a 180ms opacity and 8px rise. Success and info toasts close after 4 seconds, paused while hovered or focused. Error toasts and the new-version notice stay until dismissed. Persistent state stays inline: sync status in options, the popup's first-load failure, and developer diagnostics.
-- **Brand mark:** A vertical parchment manga volume on a transparent canvas, with an ink outline, spine, and cover panel. An ink downward arrow overlaps the lower-right cover in the foreground; a Paper Surface halo separates the layers. The volume must fill the available toolbar frame and remain recognizable at 16px.
-
-Every interactive component defines default, hover, focus, active, disabled, loading, and error behavior where applicable. Use the same component vocabulary in reader, popup, and manage views.
+- **Primary button:** Primary Blue fill, white text, 8px radius, 13px semibold. One per row or area.
+- **Secondary button:** White fill, Line border.
+- **Quiet button:** Text only, for low-emphasis row actions such as 略過 and 移除紀錄.
+- **Danger button:** White fill with Danger outline and text. The confirm dialog states exactly what is removed and what stays.
+- **Icons:** `src/ui/components/Icon`, 24px grid, 1.8px round strokes. Icons are decorative; the control carries the label. Icon-only controls need an accessible name.
+- **Covers:** Portrait 5:7 with a 4–6px radius: 100×140 in the popup hero, 40×56 in popup rows, 60×84 in manage rows, fluid in the cover wall. Without a cover, show the first character of the title on Cover Fallback.
+- **Series row:** Cover, title, one status line, optional extra content, actions at the right; divider below.
+- **Update row:** A series row with chapter chips, oldest first. Five chips, then 「還有 N 章」 expands the rest. Long chip labels truncate. Chapter titles are free text, so never compute number ranges from them.
+- **Cover wall:** Tiles at least 140px wide with 24px gaps. 「新 N 章」 sits on the cover's lower-left edge. The cover continues reading; everything else is in the ⋯ menu.
+- **Menu:** White, 8px radius, 40px items, placed under its trigger and closed by scrolling, resizing, Escape, Tab or an outside press.
+- **Navigation tabs:** 44px items on Side Surface; the current one is filled with Selected Blue. Counts are plain figures at the right.
+- **Filter chips:** Full-radius outline, filled Primary Blue when selected.
+- **Search field:** 40px, Field fill, leading search icon, no border.
+- **Dialogs and popovers:** White, 12px radius (menus 8px), shadow `0 12px 36px rgb(24 34 48 / 0.14)`. Ordinary surfaces have no shadow.
+- **Loading:** Skeletons match cover and row dimensions.
+- **Empty states:** Say what belongs here and the most useful next step.
+- **Errors:** Inline when recovery is local, with a retry action; keep loaded content.
+- **Toasts:** Action results and the new-version notice appear in one bottom-centered region outside the content flow, at most 420px wide. Success and info toasts close after 4 seconds, paused while hovered or focused. Error toasts and the new-version notice stay until dismissed.
 
 ## 5. Layout Principles
 
-- Reader content owns the visual hierarchy. At 640px and above, navigation occupies one 48px toolbar row; below 640px, title and actions occupy two rows totaling 96px. The shared `getReaderHeaderHeight` geometry in `src/domain/utils/readerLayout.ts` keeps the toolbar, canvas offset, image sizing, and scrolling aligned; the zoom popover sits 8px below the toolbar.
-- Comic pages stay centered in a continuous rail, at most 1120px wide at the default scale, with zero vertical image gap. The canvas begins directly below the toolbar; no decorative page frame interrupts the reading flow.
-- Popup and manage views use one primary reading path: resume or inspect updates first, then manage secondary data.
-- Manage uses a flat full-height shell, at most 1184px wide, with 32px side padding reduced to 16px below 640px. The title and text tabs remain above notices, search, and an independently scrolling virtual list. Settings use plain sections separated by dividers in a column at most 800px wide.
-- Popup uses a direct header with title and manage action above scrolling sections and divider-separated rows. The total update count sits immediately after the latest-updates section title with an 8px gap, before the divider. The extension popup ranges from 500–680px wide and 440–700px high; it has no inset outer card. Content side padding is 20px, reduced to 16px below 640px.
-- Below 640px, manage row actions move under their text and shared action targets reach 44px. Popup rows retain horizontal actions down to 400px, then place actions under the text. Titles and metadata wrap or clamp within the available width.
-- Use Flexbox for toolbars and control groups, and CSS Grid for cover/copy/action rows and two-dimensional arrangements. Do not simulate grids with percentage calculations.
-- Contain long-form website content with a readable max-width. Product lists may run wider when their data requires it.
-- Keep elements in separate spatial zones. Menus, dialogs, and popovers must not overlap or clip task-critical content unexpectedly.
-- Avoid equal three-card marketing rows. Prefer a single focused panel, an asymmetric two-column composition, or a dense list according to the content.
-- Below 768px, multi-column website layouts collapse to one column, touch targets reach at least 44px, and horizontal overflow is forbidden.
-- Use `min-height: 100dvh` for full-viewport web surfaces. Do not use fixed `100vh` when mobile browser chrome can resize the viewport.
-- The documentation website may use a left-aligned content-led hero with one primary action. The extension itself never uses hero layouts.
+### Popup
+- 500–680px wide and 440–700px high.
+- Hero with the last-read series and one large 「繼續閱讀」; 「書庫」 is secondary. Without a last-read series, a plain title bar replaces the hero.
+- Below it, one row per series with new chapters. The whole row opens the earliest loaded update. Rows show no per-series count, because the popup only loads the latest 50 updates.
+- 「查看全部更新」 stays fixed at the bottom.
+
+### Reader
+- The toolbar is always visible: 48px in one row, or 96px in two rows below 640px. Geometry is shared through `getReaderHeaderHeight` in `src/domain/utils/readerLayout.ts`.
+- Chapter controls carry text (「章節」「上一章」「下一章」). Below 840px, 上一章／下一章／追蹤 show icons only.
+- Reading is continuous scroll. Do not add page numbers, page switching or a progress bar.
+- Comic pages form one centered rail, at most 1120px wide at 100%, with no gaps, frames or shadows.
+- **Chapter junction:** a 72px row on the desk with small muted text, 「第 115 話 結束 — 第 116 話」. It has no card, fill or button.
+- **Display popover:** image size (全部／本頁, minus, percentage, plus) and reading background.
+- **Chapter panel:** a 288px modal panel at the left, below the toolbar, over a light backdrop. It covers the page instead of pushing it: image heights depend on the viewport width, so resizing the canvas would move the reading position. One 44px row per chapter with search; read chapters are muted, unread ones semibold.
+
+### Manage
+- 208px navigation at the left with sync status at the bottom, content at the right. Below 800px the navigation becomes a row at the top.
+- Each tab has a title, a one-line summary and its tools (search, view toggle) in one header. Lists scroll independently and are virtualized.
+- Options use two columns, explanation left and controls right, ordered from routine to destructive; reset is last.
+- Below 640px, row actions move under the text and targets are at least 44px high.
 
 ## 6. Motion & Interaction
 
-- Standard state transitions last 150–220ms and use an ease-out-quart or ease-out-quint curve. Never use linear, bounce, or elastic easing.
-- Animate only `transform`, `opacity`, or a restrained color transition. Do not animate layout dimensions or positions such as `top`, `left`, `width`, or `height`.
-- Active feedback may translate a button by 1px. Dialogs may use a short opacity and scale entrance when it improves orientation.
-- Loading indicators may loop while work is actually pending. Idle controls, navigation, cards, and brand elements never pulse, float, shimmer, or type indefinitely.
-- Lists render immediately. Do not delay reading data with waterfall reveals or decorative page-load choreography.
-- Preserve scroll position and reading continuity across updates. Motion must never move the comic away from the reader’s current place.
-- Every animation has a `prefers-reduced-motion: reduce` alternative using an instant state change or short crossfade.
+- State transitions last 150–220ms with an ease-out curve. Animate only `transform`, `opacity` or colour.
+- Never move the comic away from the reader's current place.
+- Lists render immediately, without staggered reveals.
+- `prefers-reduced-motion: reduce` turns animation off.
+- Every interactive element has a visible 2px Primary Blue focus ring. Inside clipping containers the ring is inset.
 
 ## 7. Anti-Patterns (Banned)
 
-- No pure black, cool slate palette, purple/neon accent, gradient text, outer glow, or decorative glassmorphism.
-- No blue-dominant brand surfaces. Reader Blue is a functional state color only.
-- No Inter, generic serif, decorative display font, or custom cursor.
-- No overlapping text and imagery, clipped controls, or absolute-positioned decoration that competes with comic pages.
-- No identical three-column card grid, nested cards, hero metrics, numbered section scaffolding, or repeated uppercase eyebrows.
-- No decorative perpetual motion, bouncing chevrons, “Scroll to explore,” “Swipe down,” or staggered list reveals.
-- No emojis as interface icons, generic placeholder identities, fake round statistics, broken stock-image links, or AI copywriting clichés such as “Elevate,” “Seamless,” “Unleash,” and “Next-Gen.”
-- No unexplained destructive action, inaccessible icon-only control, invisible focus state, or required text below WCAG AA contrast.
-- No visual embellishment that competes with manga pages or makes local data actions feel unpredictable.
+- No beige or parchment surfaces, second accent colour, gradients, glow or glassmorphism in the extension.
+- No framed, filled or oversized chapter junction.
+- No cards around rows, nested cards or decorative counters.
+- No unexplained destructive action, unlabeled icon control, invisible focus state or text below WCAG AA contrast.
+- No emojis as interface icons and no decorative perpetual motion.

@@ -49,24 +49,14 @@ type TabsListProps = {
   ariaLabel?: string;
   children: ReactNode;
   className?: string;
-  variant?: "default" | "manage";
 };
 
-function TabsList({
-  ariaLabel,
-  children,
-  className,
-  variant = "default",
-}: TabsListProps) {
+function TabsList({ ariaLabel, children, className }: TabsListProps) {
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={cn(
-        "ds-tabbar",
-        variant !== "default" ? `ds-tabbar--${variant}` : undefined,
-        className,
-      )}
+      className={cn("ds-tabbar", className)}
     >
       {children}
     </div>
@@ -77,10 +67,9 @@ type TabProps = {
   value: string;
   children?: ReactNode;
   className?: string;
-  variant?: "default" | "manage";
 };
 
-function Tab({ value, children, className, variant = "default" }: TabProps) {
+function Tab({ value, children, className }: TabProps) {
   const context = useContext(TabsContext);
   if (!context) {
     throw new Error("Tab must be used within <Tabs>.");
@@ -143,7 +132,6 @@ function Tab({ value, children, className, variant = "default" }: TabProps) {
       className={cn(
         "ds-tab",
         isActive ? "ds-tab-active" : undefined,
-        variant !== "default" ? `ds-tab--${variant}` : undefined,
         className,
       )}
       onClick={() => context.onValueChange(value)}

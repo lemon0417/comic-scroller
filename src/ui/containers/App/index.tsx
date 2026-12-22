@@ -1,3 +1,4 @@
+import Icon from "@components/Icon";
 import IconButton from "@components/IconButton";
 import { Toast, ToastRegion } from "@components/Toast";
 import UnsubscribeSeriesDialog from "@components/UnsubscribeSeriesDialog";
@@ -10,6 +11,7 @@ import {
   navigateChapter,
   requestUnsubscribeSeries,
   resetReaderImageScale,
+  setReaderBackground,
   setReaderZoomTarget,
   toggleSubscribe,
 } from "@domain/actions/reader";
@@ -19,18 +21,17 @@ import {
   type ReaderZoomTarget,
 } from "@domain/reducers/comics";
 import {
+  DEFAULT_READER_BACKGROUND,
+  READER_BACKGROUNDS,
+  type ReaderBackground,
+} from "@domain/uiPreferences";
+import {
   getReaderHeaderHeight,
   getReaderImageScalePercent,
   READER_IMAGE_SCALE_MAX,
   READER_IMAGE_SCALE_MIN,
   READER_IMAGE_SCALE_STEP,
 } from "@domain/utils/readerLayout";
-import PrevIcon from "@imgs/circle-left.svg?react";
-import NextIcon from "@imgs/circle-right.svg?react";
-import FullscreenEnterIcon from "@imgs/fullscreen-enter.svg?react";
-import FullscreenExitIcon from "@imgs/fullscreen-exit.svg?react";
-import MenuIcon from "@imgs/menu.svg?react";
-import TagIcon from "@imgs/tag.svg?react";
 import { devLog } from "@utils/devLog";
 import {
   type CSSProperties,
@@ -62,6 +63,7 @@ type AppStateProps = {
   canUseSelectedReaderZoom: boolean;
   readerZoomPercent: number;
   readerZoomTarget: ReaderZoomTarget;
+  readerBackground: ReaderBackground;
 };
 
 type AppDispatchProps = {
@@ -70,6 +72,7 @@ type AppDispatchProps = {
   fetchChapter: typeof fetchChapter;
   navigateChapter: typeof navigateChapter;
   resetReaderImageScale: typeof resetReaderImageScale;
+  setReaderBackground: typeof setReaderBackground;
   setReaderZoomTarget: typeof setReaderZoomTarget;
   toggleSubscribe: typeof toggleSubscribe;
   requestUnsubscribeSeries: typeof requestUnsubscribeSeries;
@@ -82,47 +85,23 @@ type AppOwnProps = {
 
 type AppProps = AppOwnProps & AppStateProps & AppDispatchProps;
 
-function getTagIconClass(chapterTitle: string, subscribe: boolean) {
-  if (chapterTitle === "") {
-    return "fill-current text-comic-ink/25 transition-colors duration-150";
-  }
-  if (subscribe) {
-    return "fill-current text-comic-accent transition-colors duration-150";
-  }
-  return "fill-current text-comic-ink/60 transition-colors duration-150";
-}
+const READER_BACKGROUND_LABELS: Record<ReaderBackground, string> = {
+  white: "白",
+  gray: "灰",
+  black: "黑",
+};
 
-function getNavigationIconClass(enabled: boolean) {
-  if (!enabled) {
-    return "fill-current text-comic-ink/25 transition-colors duration-150";
-  }
-  return "fill-current text-comic-ink/60 transition-colors duration-150";
-}
-
-function getFullscreenIconClass(isFullscreen: boolean) {
-  if (isFullscreen) {
-    return "fill-current text-comic-accent transition-colors duration-150";
-  }
-  return "fill-current text-comic-ink/60 transition-colors duration-150";
-}
-
-function getZoomModeButtonClass(active: boolean) {
-  return active
-    ? "reader-zoom-mode-button reader-zoom-mode-button-active"
-    : "reader-zoom-mode-button";
-}
-
-const READER_ZOOM_TOOLS_ID = "reader-zoom-tools";
+const READER_DISPLAY_SETTINGS_ID = "reader-display-settings";
 
 function App(props: AppProps) {
   const hasFetchedInitialChapterRef = useRef(false);
-  const readerZoomTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const readerZoomPopoverRef = useRef<HTMLDivElement | null>(null);
+  const displayTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const displayPopoverRef = useRef<HTMLDivElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(() =>
     Boolean(document.fullscreenElement),
   );
   const [showChapterList, setShowChapterList] = useState(false);
-  const [showReaderZoomTools, setShowReaderZoomTools] = useState(false);
+  const [showDisplaySettings, setShowDisplaySettings] = useState(false);
   const [unsubscribeDialog, setUnsubscribeDialog] = useState<{
     seriesKey: string;
     title: string;
@@ -145,9 +124,11 @@ function App(props: AppProps) {
     prevable,
     readerZoomPercent = 100,
     readerZoomTarget = "all",
+    readerBackground = DEFAULT_READER_BACKGROUND,
     resetReaderImageScale: resetReaderImageScaleProp = () => undefined,
     seriesKey,
     site,
+    setReaderBackground: setReaderBackgroundProp = () => undefined,
     setReaderZoomTarget: setReaderZoomTargetProp = () => undefined,
     subscribe,
     subscriptionPending = false,
@@ -203,13 +184,13 @@ function App(props: AppProps) {
     };
   }, []);
 
-  const closeReaderZoomTools = useCallback(() => {
-    setShowReaderZoomTools(false);
-    readerZoomTriggerRef.current?.focus();
+  const closeDisplaySettings = useCallback(() => {
+    setShowDisplaySettings(false);
+    displayTriggerRef.current?.focus();
   }, []);
 
   useEffect(() => {
-    if (!showReaderZoomTools) {
+    if (!showDisplaySettings) {
       return undefined;
     }
 
@@ -218,7 +199,7 @@ function App(props: AppProps) {
         return;
       }
       event.preventDefault();
-      closeReaderZoomTools();
+      closeDisplaySettings();
     };
 
     const handlePointerDown = (event: PointerEvent) => {
@@ -227,12 +208,12 @@ function App(props: AppProps) {
         return;
       }
       if (
-        readerZoomPopoverRef.current?.contains(target) ||
-        readerZoomTriggerRef.current?.contains(target)
+        displayPopoverRef.current?.contains(target) ||
+        displayTriggerRef.current?.contains(target)
       ) {
         return;
       }
-      setShowReaderZoomTools(false);
+      setShowDisplaySettings(false);
     };
 
     document.addEventListener("keydown", handleKeyDown);
@@ -241,10 +222,10 @@ function App(props: AppProps) {
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("pointerdown", handlePointerDown);
     };
-  }, [closeReaderZoomTools, showReaderZoomTools]);
+  }, [closeDisplaySettings, showDisplaySettings]);
 
   const showChapterListHandler = useCallback(() => {
-    setShowReaderZoomTools(false);
+    setShowDisplaySettings(false);
     setShowChapterList((prevState) => !prevState);
   }, []);
 
@@ -316,13 +297,14 @@ function App(props: AppProps) {
     resetReaderImageScaleProp(readerZoomTarget);
   }, [readerZoomTarget, resetReaderImageScaleProp]);
 
-  const toggleReaderZoomToolsHandler = useCallback(() => {
-    setShowReaderZoomTools((prevState) => !prevState);
+  const toggleDisplaySettingsHandler = useCallback(() => {
+    setShowDisplaySettings((prevState) => !prevState);
   }, []);
 
   return (
     <div
       className="reader-shell"
+      data-background={readerBackground}
       data-compact={innerWidth > 0 && innerWidth < 640}
       style={
         {
@@ -332,148 +314,176 @@ function App(props: AppProps) {
     >
       <header className="reader-toolbar">
         <div className="reader-info">
-          <IconButton
-            ariaLabel="開啟章節列表"
-            onClickHandler={showChapterListHandler}
+          <button
+            type="button"
+            className="reader-tool reader-tool--chapters"
+            aria-label="開啟章節列表"
+            aria-haspopup="dialog"
+            aria-expanded={showChapterList}
+            onClick={showChapterListHandler}
           >
-            <MenuIcon className="fill-current text-comic-ink/60" />
-          </IconButton>
+            <Icon name="chapters" size={20} />
+            <span>章節</span>
+          </button>
           <div className="reader-title">
-            <span className="reader-brand">Comic Scroller</span>
-            <span
-              className="hidden h-4 w-px shrink-0 bg-comic-line lg:inline-block"
-              aria-hidden="true"
-            />
             <a
               className="reader-title-link"
               target="_blank"
               rel="noreferrer"
               href={url}
             >{`${title}`}</a>
-            <span className="reader-title-divider" aria-hidden="true">
-              /
-            </span>
             <span className="reader-chapter-title">
               {chapterList.length > 0 ? chapterTitle : "載入中..."}
             </span>
           </div>
         </div>
         <div className="reader-actions">
-          <IconButton
-            ariaLabel="上一章"
-            disabled={!prevable}
-            onClickHandler={prevable ? prevChapterHandler : undefined}
-          >
-            <PrevIcon className={getNavigationIconClass(prevable)} />
-          </IconButton>
-          <IconButton
-            ariaLabel="下一章"
-            disabled={!nextable}
-            onClickHandler={nextable ? nextChapterHandler : undefined}
-          >
-            <NextIcon className={getNavigationIconClass(nextable)} />
-          </IconButton>
           <button
             type="button"
-            className="reader-zoom-trigger"
-            ref={readerZoomTriggerRef}
-            aria-controls={READER_ZOOM_TOOLS_ID}
-            aria-expanded={showReaderZoomTools}
-            onClick={toggleReaderZoomToolsHandler}
+            className="reader-tool"
+            aria-label="上一章"
+            disabled={!prevable}
+            onClick={prevChapterHandler}
           >
-            <span className="reader-zoom-trigger-label">縮放</span>
-            <span className="reader-zoom-trigger-value">
-              {readerZoomPercent}%
-            </span>
+            <Icon name="previous" />
+            <span className="reader-tool__label">上一章</span>
           </button>
-          {showReaderZoomTools ? (
+          <button
+            type="button"
+            className="reader-tool"
+            aria-label="下一章"
+            disabled={!nextable}
+            onClick={nextChapterHandler}
+          >
+            <span className="reader-tool__label">下一章</span>
+            <Icon name="next" />
+          </button>
+          <button
+            type="button"
+            className="reader-tool"
+            ref={displayTriggerRef}
+            aria-controls={READER_DISPLAY_SETTINGS_ID}
+            aria-expanded={showDisplaySettings}
+            onClick={toggleDisplaySettingsHandler}
+          >
+            顯示 {readerZoomPercent}%
+          </button>
+          {showDisplaySettings ? (
             <div
-              ref={readerZoomPopoverRef}
-              id={READER_ZOOM_TOOLS_ID}
-              className="reader-zoom-popover"
-              role="toolbar"
-              aria-label="圖片縮放工具"
+              ref={displayPopoverRef}
+              id={READER_DISPLAY_SETTINGS_ID}
+              className="reader-display-popover"
+              role="group"
+              aria-label="顯示設定"
             >
-              <button
-                type="button"
-                className={getZoomModeButtonClass(readerZoomTarget === "all")}
-                aria-pressed={readerZoomTarget === "all"}
-                onClick={setAllZoomTargetHandler}
+              <div className="reader-display-popover__heading">
+                <span>圖片大小</span>
+                <IconButton
+                  ariaLabel="關閉顯示設定"
+                  onClickHandler={closeDisplaySettings}
+                >
+                  <Icon name="close" />
+                </IconButton>
+              </div>
+              <div
+                className="reader-display-popover__controls"
+                role="toolbar"
+                aria-label="圖片縮放工具"
               >
-                全部
-              </button>
-              <button
-                type="button"
-                className={getZoomModeButtonClass(
-                  readerZoomTarget === "selected",
-                )}
-                aria-pressed={readerZoomTarget === "selected"}
-                disabled={!canUseSelectedReaderZoom}
-                onClick={setSelectedZoomTargetHandler}
+                <button
+                  type="button"
+                  className="reader-option"
+                  aria-pressed={readerZoomTarget === "all"}
+                  onClick={setAllZoomTargetHandler}
+                >
+                  全部
+                </button>
+                <button
+                  type="button"
+                  className="reader-option"
+                  aria-pressed={readerZoomTarget === "selected"}
+                  disabled={!canUseSelectedReaderZoom}
+                  onClick={setSelectedZoomTargetHandler}
+                >
+                  本頁
+                </button>
+                <button
+                  type="button"
+                  className="reader-option"
+                  aria-label="縮小圖片"
+                  disabled={!canDecreaseReaderZoom}
+                  onClick={decreaseZoomHandler}
+                >
+                  <Icon name="minus" />
+                </button>
+                <button
+                  type="button"
+                  className="reader-option reader-option--value"
+                  aria-label={`重設圖片縮放，目前 ${readerZoomPercent}%`}
+                  title="重設為 100%"
+                  onClick={resetZoomHandler}
+                >
+                  {readerZoomPercent}%
+                </button>
+                <button
+                  type="button"
+                  className="reader-option"
+                  aria-label="放大圖片"
+                  disabled={!canIncreaseReaderZoom}
+                  onClick={increaseZoomHandler}
+                >
+                  <Icon name="plus" />
+                </button>
+              </div>
+              <div className="reader-display-popover__heading">閱讀背景</div>
+              <div
+                className="reader-display-popover__controls"
+                role="group"
+                aria-label="閱讀背景"
               >
-                本頁
-              </button>
-              <IconButton
-                ariaLabel="縮小圖片"
-                className="reader-zoom-step"
-                disabled={!canDecreaseReaderZoom}
-                onClickHandler={
-                  canDecreaseReaderZoom ? decreaseZoomHandler : undefined
-                }
-              >
-                <span className="reader-zoom-step-label">-</span>
-              </IconButton>
-              <button
-                type="button"
-                className="reader-zoom-percent"
-                aria-label={`重設圖片縮放，目前 ${readerZoomPercent}%`}
-                onClick={resetZoomHandler}
-              >
-                {readerZoomPercent}%
-              </button>
-              <IconButton
-                ariaLabel="放大圖片"
-                className="reader-zoom-step"
-                disabled={!canIncreaseReaderZoom}
-                onClickHandler={
-                  canIncreaseReaderZoom ? increaseZoomHandler : undefined
-                }
-              >
-                <span className="reader-zoom-step-label">+</span>
-              </IconButton>
-              <button
-                type="button"
-                className="reader-zoom-close-button"
-                aria-label="關閉縮放工具"
-                onClick={closeReaderZoomTools}
-              />
+                {READER_BACKGROUNDS.map((background) => (
+                  <button
+                    key={background}
+                    type="button"
+                    className={`reader-swatch reader-swatch--${background}`}
+                    aria-pressed={readerBackground === background}
+                    onClick={() => setReaderBackgroundProp(background)}
+                  >
+                    {READER_BACKGROUND_LABELS[background]}
+                  </button>
+                ))}
+              </div>
             </div>
           ) : undefined}
-          <IconButton
-            ariaLabel={subscribe ? "取消追蹤" : "追蹤作品"}
+          <button
+            type="button"
+            className="reader-tool"
+            aria-label={subscribe ? "已追蹤，取消追蹤" : "追蹤作品"}
             disabled={
               chapterTitle === "" ||
               subscriptionPending ||
               persistenceInvalidated
             }
-            onClickHandler={chapterTitle !== "" ? subscribeHandler : undefined}
+            onClick={subscribeHandler}
           >
-            <TagIcon className={getTagIconClass(chapterTitle, subscribe)} />
-          </IconButton>
-          <IconButton
-            ariaLabel={isFullscreen ? "離開全螢幕" : "進入全螢幕"}
-            onClickHandler={fullscreenHandler}
+            <span className={subscribe ? "text-comic-accent" : undefined}>
+              <Icon name="bookmark" filled={subscribe} />
+            </span>
+            <span className="reader-tool__label">
+              {subscribe ? "已追蹤" : "追蹤"}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="reader-tool"
+            aria-label={isFullscreen ? "離開全螢幕" : "進入全螢幕"}
+            onClick={fullscreenHandler}
           >
-            {isFullscreen ? (
-              <FullscreenExitIcon
-                className={getFullscreenIconClass(isFullscreen)}
-              />
-            ) : (
-              <FullscreenEnterIcon
-                className={getFullscreenIconClass(isFullscreen)}
-              />
-            )}
-          </IconButton>
+            <Icon
+              name={isFullscreen ? "fullscreen-exit" : "fullscreen"}
+              size={20}
+            />
+          </button>
         </div>
       </header>
       <ImageContainer />
@@ -565,6 +575,7 @@ function mapStateToProps({ comics }: { comics: ComicsState }): AppStateProps {
     canUseSelectedReaderZoom: typeof comics.selectedImageId === "number",
     readerZoomPercent: getReaderImageScalePercent(activeReaderZoomScale),
     readerZoomTarget: comics.readerZoomTarget,
+    readerBackground: comics.readerBackground,
   };
 }
 
@@ -574,6 +585,7 @@ const connectedApp = connect(mapStateToProps, {
   fetchChapter,
   navigateChapter,
   resetReaderImageScale,
+  setReaderBackground,
   setReaderZoomTarget,
   toggleSubscribe,
   requestUnsubscribeSeries,

@@ -1,4 +1,5 @@
 import Content from "@components/Content";
+import Icon from "@components/Icon";
 import ReleaseNoticeToast from "@components/ReleaseNoticeToast";
 import Tabs, { getTabPanelProps } from "@components/Tabs";
 import { getNoticeAutoDismissMs, Toast, ToastRegion } from "@components/Toast";
@@ -14,15 +15,18 @@ import {
   requestResetConfig,
   requestSetLibrarySyncEnabled,
   requestSyncLibraryNow,
+  setFollowingView,
 } from "@domain/actions/popup";
 import {
   createEmptyLibrarySyncStatus,
+  groupUpdatesBySeries,
   type PopupFeedEntry,
 } from "@domain/library";
 import {
   type PopupViewProps,
   selectPopupView,
 } from "@domain/selectors/popupView";
+import { DEFAULT_FOLLOWING_VIEW } from "@domain/uiPreferences";
 import { IS_DEVELOPMENT_BUILD } from "@utils/buildMode";
 import type { ChangeEventHandler } from "react";
 import {
@@ -36,16 +40,23 @@ import {
 } from "react";
 import { connect } from "react-redux";
 
+import {
+  filterFollowingRows,
+  FOLLOWING_FILTER_ALL,
+  FOLLOWING_FILTER_UPDATED,
+  getFollowingFilterOptions,
+} from "./filters";
 import { ManageConfirmDialog } from "./ManageConfirmDialog";
 import { ManageDataPanel } from "./ManageDataPanel";
 import ManageDeveloperPanel from "./ManageDeveloperPanel";
 import { ManageFeedList } from "./ManageFeedList";
 import { matchesManageSearchQuery, normalizeManageSearchQuery } from "./search";
+import { getSyncSummary } from "./syncText";
 import {
   getInitialTab,
+  getManagePageSummary,
   getManageTabLabel,
   getManageTabOptions,
-  getRowsForManageTab,
   renderTabLabel,
 } from "./tabs";
 import type { ManageDialogState, ManageFeedTab, ManageTab } from "./types";
@@ -62,6 +73,7 @@ type ManageAppProps = PopupViewProps & {
   requestResetConfig: typeof requestResetConfig;
   requestSetLibrarySyncEnabled: typeof requestSetLibrarySyncEnabled;
   requestSyncLibraryNow: typeof requestSyncLibraryNow;
+  setFollowingView: typeof setFollowingView;
 };
 
 function ManageAppComponent(props: ManageAppProps) {
@@ -77,6 +89,7 @@ function ManageAppComponent(props: ManageAppProps) {
     update,
     subscribe,
     history,
+    followingView = DEFAULT_FOLLOWING_VIEW,
     requestDismissExtensionReleaseNotice:
       requestDismissExtensionReleaseNoticeProp,
     requestPopupData: requestPopupDataProp,
@@ -88,6 +101,7 @@ function ManageAppComponent(props: ManageAppProps) {
       undefined,
     requestSyncLibraryNow: requestSyncLibraryNowProp = () => undefined,
     requestRemoveCard: requestRemoveCardProp,
+    setFollowingView: setFollowingViewProp = () => undefined,
     clearExportConfig: clearExportConfigProp,
     clearPopupNotice: clearPopupNoticeProp,
   } = props;
@@ -99,6 +113,7 @@ function ManageAppComponent(props: ManageAppProps) {
   });
   const [localError, setLocalError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedFilter, setSelectedFilter] = useState(FOLLOWING_FILTER_ALL);
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const normalizedSearchQuery = useMemo(
     () => normalizeManageSearchQuery(deferredSearchQuery),
@@ -140,26 +155,68 @@ function ManageAppComponent(props: ManageAppProps) {
     history: history.length,
   };
 
-  const currentRows = useMemo(
-    () =>
-      getRowsForManageTab(selectedTab, {
-        updates: update,
-        following: subscribe,
-        history,
-      }),
-    [history, selectedTab, subscribe, update],
+  const updateGroups = useMemo(() => groupUpdatesBySeries(update), [update]);
+  const updatesByKey = useMemo(
+    () => new Map(updateGroups.map((group) => [group.key, group])),
+    [updateGroups],
   );
+  const filterOptions = useMemo(
+    () => getFollowingFilterOptions(subscribe),
+    [subscribe],
+  );
+  // The last series of a site can be removed while its filter is selected.
+  const followingFilter = filterOptions.some(
+    (option) => option.value === selectedFilter,
+  )
+    ? selectedFilter
+    : FOLLOWING_FILTER_ALL;
 
-  const filteredRows = useMemo(() => {
-    if (!normalizedSearchQuery) {
-      return currentRows;
-    }
-    return currentRows.filter((item) =>
+  const visibleGroups = useMemo(
+    () =>
+      updateGroups.filter((group) =>
+        matchesManageSearchQuery(group.latest, normalizedSearchQuery),
+      ),
+    [normalizedSearchQuery, updateGroups],
+  );
+  const visibleRows = useMemo(() => {
+    const rows =
+      selectedTab === "following"
+        ? filterFollowingRows(subscribe, followingFilter, updatesByKey)
+        : history;
+    return rows.filter((item) =>
       matchesManageSearchQuery(item, normalizedSearchQuery),
     );
-  }, [currentRows, normalizedSearchQuery]);
+  }, [
+    followingFilter,
+    history,
+    normalizedSearchQuery,
+    selectedTab,
+    subscribe,
+    updatesByKey,
+  ]);
 
+  const isUpdatesTab = selectedTab === "updates";
+  const isFollowingTab = selectedTab === "following";
+  const totalCount = isUpdatesTab
+    ? updateGroups.length
+    : isFollowingTab
+      ? subscribe.length
+      : history.length;
+  const visibleCount = isUpdatesTab ? visibleGroups.length : visibleRows.length;
   const isSearching = normalizedSearchQuery.length > 0;
+  const updatedFollowingCount = useMemo(
+    () =>
+      filterFollowingRows(subscribe, FOLLOWING_FILTER_UPDATED, updatesByKey)
+        .length,
+    [subscribe, updatesByKey],
+  );
+  const pageSummary = getManagePageSummary(selectedTab, {
+    followingCount: subscribe.length,
+    historyCount: history.length,
+    updateCount: update.length,
+    updatedSeriesCount: updateGroups.length,
+    updatedFollowingCount,
+  });
   const actionNotice = localError
     ? { tone: "error" as const, message: localError }
     : notice;
@@ -300,40 +357,93 @@ function ManageAppComponent(props: ManageAppProps) {
 
   return (
     <div className="manage-shell">
-      <header className="manage-topbar">
-        <h1 className="manage-title">書庫</h1>
-      </header>
-
-      <Tabs
-        id={tabsId}
-        value={selectedTab}
-        onValueChange={(value) => setSelectedTab(value as ManageTab)}
-      >
-        <Tabs.List
-          ariaLabel="書庫分類"
-          variant="manage"
-          className="manage-tabbar"
+      <div className="manage-sidebar">
+        <p className="manage-brand">書庫</p>
+        <Tabs
+          id={tabsId}
+          value={selectedTab}
+          onValueChange={(value) => setSelectedTab(value as ManageTab)}
         >
-          {getManageTabOptions().map((tab) => (
-            <Tabs.Trigger
-              key={tab}
-              variant="manage"
-              className="manage-tab"
-              value={tab}
-            >
-              {renderTabLabel(getManageTabLabel(tab), tabCounts[tab])}
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-      </Tabs>
+          <Tabs.List ariaLabel="書庫分類">
+            {getManageTabOptions().map((tab) => (
+              <Tabs.Trigger key={tab} value={tab}>
+                {renderTabLabel(getManageTabLabel(tab), tabCounts[tab])}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        </Tabs>
+        {isLoading ? null : (
+          <button
+            type="button"
+            className="manage-sync-status"
+            onClick={() => setSelectedTab("data")}
+          >
+            <Icon name="sync" size={16} />
+            {getSyncSummary(librarySyncStatus)}
+          </button>
+        )}
+      </div>
 
       <Content
         {...getTabPanelProps(tabsId, selectedTab)}
         variant="manage"
-        className={`manage-content ${
-          isSettingsTab ? "overflow-y-auto" : "overflow-hidden"
-        }`}
+        className={isSettingsTab ? "overflow-y-auto" : "overflow-hidden"}
       >
+        <header className="manage-header">
+          <div className="manage-header__copy">
+            <h1 className="manage-title">{getManageTabLabel(selectedTab)}</h1>
+            {isLoading && !isSettingsTab ? null : (
+              <p className="manage-subtitle">{pageSummary}</p>
+            )}
+          </div>
+          {isSettingsTab ? null : (
+            <div className="manage-tools">
+              {isSearching ? (
+                <span className="manage-search-count" aria-live="polite">
+                  {visibleCount} / {totalCount}
+                </span>
+              ) : null}
+              <label className="ds-search manage-search">
+                <Icon name="search" />
+                <span className="sr-only">搜尋作品名或 ID</span>
+                <input
+                  type="search"
+                  className="ds-search__input"
+                  placeholder="搜尋作品名或 ID"
+                  value={searchQuery}
+                  disabled={isLoading}
+                  onChange={handleSearchQueryChange}
+                />
+              </label>
+              {isFollowingTab ? (
+                <div
+                  className="manage-view-toggle"
+                  role="group"
+                  aria-label="顯示方式"
+                >
+                  <button
+                    type="button"
+                    className="manage-view-toggle__button"
+                    aria-label="封面"
+                    aria-pressed={followingView === "covers"}
+                    onClick={() => setFollowingViewProp("covers")}
+                  >
+                    <Icon name="covers" />
+                  </button>
+                  <button
+                    type="button"
+                    className="manage-view-toggle__button"
+                    aria-label="清單"
+                    aria-pressed={followingView === "list"}
+                    onClick={() => setFollowingViewProp("list")}
+                  >
+                    <Icon name="list" />
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </header>
         {isDataTab ? (
           <ManageDataPanel
             busy={busy}
@@ -352,30 +462,35 @@ function ManageAppComponent(props: ManageAppProps) {
           <ManageDeveloperPanel busy={busy} />
         ) : (
           <div className="manage-list-layout">
-            <div className="manage-search-row">
-              <label className="manage-search-field">
-                <span className="sr-only">搜尋作品名或 ID</span>
-                <input
-                  type="search"
-                  className="manage-search-input"
-                  placeholder="搜尋作品名或 ID"
-                  value={searchQuery}
-                  disabled={isLoading}
-                  onChange={handleSearchQueryChange}
-                />
-              </label>
-              <div className="manage-search-count" aria-live="polite">
-                {isSearching
-                  ? `${filteredRows.length} / ${currentRows.length}`
-                  : `${currentRows.length} 筆`}
+            {isFollowingTab && !isLoading && subscribe.length > 0 ? (
+              <div
+                className="manage-filters"
+                role="group"
+                aria-label="篩選追蹤作品"
+              >
+                {filterOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className="manage-filter"
+                    aria-pressed={option.value === followingFilter}
+                    onClick={() => setSelectedFilter(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
-            </div>
+            ) : null}
             <ManageFeedList
               busy={busy}
-              currentRows={currentRows}
-              filteredRows={filteredRows}
+              totalCount={totalCount}
+              rows={visibleRows}
+              updateGroups={visibleGroups}
+              updatesByKey={updatesByKey}
               isLoading={isLoading}
               isSearching={isSearching}
+              followingFilter={followingFilter}
+              followingView={followingView}
               searchKey={normalizedSearchQuery}
               selectedTab={selectedTab as ManageFeedTab}
               onRemoveCard={requestRemoveCardProp}
@@ -437,4 +552,5 @@ export default connect(selectPopupView, {
   requestResetConfig,
   requestSetLibrarySyncEnabled,
   requestSyncLibraryNow,
+  setFollowingView,
 })(ManageAppComponent);

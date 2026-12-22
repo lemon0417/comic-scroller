@@ -3,6 +3,7 @@
 ## 核心資料流
 - `IndexedDB` 是主要持久化資料來源（source of truth）
 - `chrome.storage.local` 只承擔跨 context 同步 signal 與小型設定
+  - 顯示設定每項各用一個 key：`uiReaderBackground`（閱讀背景）、`uiFollowingView`（追蹤頁版面），由 `src/infra/services/uiPreferences.ts` 讀寫
 - `chrome.storage.sync` 只允許作為輕量 library sync payload，不得取代 IndexedDB 或承載完整章節快取
 - UI 觸發 action
 - reducers 同步更新頁面內 state（session / view state）
@@ -88,8 +89,8 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
 - popup/manage feed 以一次 bulk read 載入 referenced series，再於單次操作內篩選；updates 需要的章節摘要仍使用受 limit 約束的 point reads
 - popup / manage 的刪除語意分三層：
   - `history -> 移除`：只刪 `history` row，不刪作品、章節、追蹤或更新
-  - `subscribe -> 棄坑`：預設只取消追蹤並清除該作品的更新提醒
-  - `subscribe -> 棄坑 + 清除資料`：才使用 `removeSeriesCascade` 刪除作品資料、章節快取、追蹤、紀錄與更新
+  - `subscribe -> 取消追蹤`：預設只取消追蹤並清除該作品的更新提醒
+  - `subscribe -> 取消追蹤 + 清除資料`：才使用 `removeSeriesCascade` 刪除作品資料、章節快取、追蹤、紀錄與更新
 - `history -> 移除`、`unsubscribe-only`、`dismiss update` 都不直接做 cascade delete
 - 但 repository 會在 mutation 後檢查該作品是否已不再被 `subscriptions / history / updates` 任一列表引用
 - 若作品已成為 orphan cache，會自動回收 `series + chapters`

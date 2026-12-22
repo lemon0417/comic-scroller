@@ -1,93 +1,142 @@
-import Button from "@components/Button";
+import Icon from "@components/Icon";
+import IconButton from "@components/IconButton";
 import { navigateChapter } from "@domain/actions/reader";
 import type { ComicsChapterRecord, ComicsState } from "@domain/reducers/comics";
 import useDialogFocus from "@ui/hooks/useDialogFocus";
-import { type MouseEvent, useCallback, useRef } from "react";
+import {
+  type MouseEvent,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { connect } from "react-redux";
-import { Grid } from "react-window";
-
 import {
-  CHAPTER_LIST_HEIGHT,
-  CHAPTER_OVERSCAN_COUNT,
-  CHAPTER_ROW_HEIGHT,
-  getChapterColumnCount,
-  getChapterGridWidth,
-  useChapterGridLayout,
-} from "./layout";
-import {
-  getChapterColumnWidth,
-  VirtualChapterCell,
-} from "./VirtualChapterCell";
+  List,
+  type ListImperativeAPI,
+  type RowComponentProps,
+} from "react-window";
 
-type ChapterListStateProps = {
-  chapterList: string[];
-  chapters: Record<string, ComicsChapterRecord>;
-  columnCount: number;
-  currentChapterID: string;
-  currentChapterRowIndex: number;
-  gridWidth: number;
-  readSet: Set<string>;
-};
+const CHAPTER_ROW_HEIGHT = 44;
+const CHAPTER_LIST_DEFAULT_HEIGHT = 520;
+const CHAPTER_OVERSCAN_COUNT = 8;
 
 type ChapterListOwnProps = {
   show: boolean;
   showChapterListHandler: () => void;
 };
 
-type ChapterListDispatchProps = {
-  navigateChapter: typeof navigateChapter;
+type ChapterListStateProps = {
+  chapterList: string[];
+  chapterNowIndex: number;
+  chapters: Record<string, ComicsChapterRecord>;
+  read: string[];
 };
 
 type ChapterListProps = ChapterListOwnProps &
-  ChapterListStateProps &
-  ChapterListDispatchProps;
+  ChapterListStateProps & {
+    navigateChapter: typeof navigateChapter;
+  };
 
-const EMPTY_CHAPTER_LIST: string[] = [];
-const EMPTY_CHAPTERS: Record<string, ComicsChapterRecord> = {};
-const EMPTY_READ_SET = new Set<string>();
+type ChapterItem = {
+  chapterID: string;
+  /** Position in the full chapter list, not in the filtered one. */
+  index: number;
+  title: string;
+};
 
-function ChapterList(props: ChapterListProps) {
-  const {
-    chapterList,
-    chapters,
-    columnCount,
-    currentChapterID,
-    currentChapterRowIndex,
-    gridWidth,
-    navigateChapter,
-    readSet,
-    show,
-    showChapterListHandler,
-  } = props;
+type ChapterRowProps = {
+  chapterNowIndex: number;
+  items: ChapterItem[];
+  onChapterSelect: (event: MouseEvent<HTMLButtonElement>) => void;
+  readSet: Set<string>;
+};
 
-  const {
-    bodyRefHandler,
-    closeButtonRef,
-    contentGridWidth,
-    gridRefHandler,
-    gridResizeHandler,
-    handleClose,
-    outerGridWidth,
-  } = useChapterGridLayout({
-    show,
-    currentChapterRowIndex,
-    fallbackGridWidth: gridWidth,
-    chapterList,
-    columnCount,
-    readSet,
-  });
+function ChapterRow({
+  ariaAttributes,
+  chapterNowIndex,
+  index,
+  items,
+  onChapterSelect,
+  readSet,
+  style,
+}: RowComponentProps<ChapterRowProps>) {
+  const item = items[index];
+  if (!item) {
+    return null;
+  }
+  const isCurrent = item.index === chapterNowIndex;
+  const isRead = !isCurrent && readSet.has(item.chapterID);
+  const state = isCurrent ? "current" : isRead ? "read" : "unread";
+
+  return (
+    <div {...ariaAttributes} className="reader-chapter-row" style={style}>
+      <button
+        type="button"
+        className={`reader-chapter-item reader-chapter-item--${state}`}
+        aria-current={isCurrent ? "true" : undefined}
+        title={item.title}
+        data-chapter-index={item.index}
+        onClick={onChapterSelect}
+      >
+        <span className="min-w-0 flex-1 truncate">{item.title}</span>
+        {isCurrent || isRead ? (
+          <span className="reader-chapter-item__state">
+            {isCurrent ? "閱讀中" : "已讀"}
+          </span>
+        ) : null}
+      </button>
+    </div>
+  );
+}
+
+function ChapterSheet({
+  chapterList,
+  chapterNowIndex,
+  chapters,
+  navigateChapter,
+  read,
+  showChapterListHandler: onClose,
+}: ChapterListProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
-
-  const onClose = useCallback(() => {
-    handleClose(showChapterListHandler);
-  }, [handleClose, showChapterListHandler]);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const listRef = useRef<ListImperativeAPI | null>(null);
+  const initialRowIndexRef = useRef(chapterNowIndex);
+  const [query, setQuery] = useState("");
+  const normalizedQuery = useDeferredValue(query).trim().toLowerCase();
+  const readSet = useMemo(() => new Set(read), [read]);
+  const items = useMemo(
+    () =>
+      chapterList
+        .map<ChapterItem>((chapterID, index) => ({
+          chapterID,
+          index,
+          title: chapters[chapterID]?.title || chapterID,
+        }))
+        .filter((item) => item.title.toLowerCase().includes(normalizedQuery)),
+    [chapterList, chapters, normalizedQuery],
+  );
 
   useDialogFocus({
-    open: show,
+    open: true,
     dialogRef,
     initialFocusRef: closeButtonRef,
     onEscape: onClose,
   });
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const index = initialRowIndexRef.current;
+      if (listRef.current && index >= 0 && index < chapterList.length) {
+        listRef.current.scrollToRow({ index, align: "center" });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+    // Only the opening position; later updates must not move the list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const chapterSelectHandler = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -99,136 +148,95 @@ function ChapterList(props: ChapterListProps) {
     [navigateChapter, onClose],
   );
 
-  if (!show) {
-    return null;
-  }
-
   return (
-    <div className="ds-dialog-backdrop" onClick={onClose} role="presentation">
+    <div
+      className="reader-chapter-backdrop"
+      onClick={onClose}
+      role="presentation"
+    >
       <div
         ref={dialogRef}
-        className="ds-dialog ds-dialog--wide"
+        className="reader-chapter-sheet"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="chapter-list-title"
+        tabIndex={-1}
       >
-        <div className="reader-chapter-dialog__header">
+        <div className="reader-chapter-sheet__header">
           <h2 id="chapter-list-title" className="ds-dialog__title">
             章節
           </h2>
-          <Button ref={closeButtonRef} variant="secondary" onClick={onClose}>
-            關閉
-          </Button>
+          <span className="reader-chapter-sheet__count">
+            共 {chapterList.length} 章
+          </span>
+          <IconButton
+            ref={closeButtonRef}
+            ariaLabel="關閉"
+            onClickHandler={onClose}
+          >
+            <Icon name="close" />
+          </IconButton>
         </div>
-        <div ref={bodyRefHandler} className="reader-chapter-dialog__body">
-          <Grid
-            cellComponent={VirtualChapterCell}
-            cellProps={{
-              chapterList,
-              chapters,
-              columnCount,
-              currentChapterID,
-              gridWidth: contentGridWidth,
+        <label className="ds-search reader-chapter-sheet__search">
+          <Icon name="search" />
+          <span className="sr-only">搜尋章節</span>
+          <input
+            type="search"
+            className="ds-search__input"
+            placeholder="搜尋章節"
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+          />
+        </label>
+        {items.length > 0 ? (
+          <List
+            className="reader-chapter-list popup-scrollbar"
+            defaultHeight={CHAPTER_LIST_DEFAULT_HEIGHT}
+            listRef={listRef}
+            overscanCount={CHAPTER_OVERSCAN_COUNT}
+            rowComponent={ChapterRow}
+            rowCount={items.length}
+            rowHeight={CHAPTER_ROW_HEIGHT}
+            rowProps={{
+              chapterNowIndex,
+              items,
               onChapterSelect: chapterSelectHandler,
               readSet,
             }}
-            className="reader-chapter-grid popup-scrollbar"
-            columnCount={columnCount}
-            columnWidth={getChapterColumnWidth}
-            gridRef={gridRefHandler}
-            onResize={gridResizeHandler}
-            overscanCount={CHAPTER_OVERSCAN_COUNT}
-            rowCount={Math.ceil(chapterList.length / columnCount)}
-            rowHeight={CHAPTER_ROW_HEIGHT}
-            style={{
-              height: CHAPTER_LIST_HEIGHT,
-              overflowX: "hidden",
-              overflowY: "auto",
-              width: outerGridWidth,
-            }}
           />
-        </div>
+        ) : (
+          <p className="reader-chapter-sheet__empty" role="status">
+            {chapterList.length > 0 ? "找不到符合的章節。" : "尚未載入章節。"}
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
-function createChapterListStateSelector() {
-  let previousShow = false;
-  let previousChapterList: string[] = EMPTY_CHAPTER_LIST;
-  let previousChapters: Record<string, ComicsChapterRecord> = EMPTY_CHAPTERS;
-  let previousChapterNowIndex = -1;
-  let previousInnerWidth = 0;
-  let previousRead: string[] = EMPTY_CHAPTER_LIST;
-  let previousResult: ChapterListStateProps = {
-    chapterList: EMPTY_CHAPTER_LIST,
-    chapters: EMPTY_CHAPTERS,
-    columnCount: 1,
-    currentChapterID: "",
-    currentChapterRowIndex: 0,
-    gridWidth: getChapterGridWidth(0),
-    readSet: EMPTY_READ_SET,
-  };
-
-  return function mapStateToProps(
-    { comics }: { comics: ComicsState },
-    ownProps: ChapterListOwnProps,
-  ): ChapterListStateProps {
-    if (!ownProps.show) {
-      if (!previousShow) {
-        return previousResult;
-      }
-      previousShow = false;
-      previousResult = {
-        chapterList: EMPTY_CHAPTER_LIST,
-        chapters: EMPTY_CHAPTERS,
-        columnCount: 1,
-        currentChapterID: "",
-        currentChapterRowIndex: 0,
-        gridWidth: getChapterGridWidth(0),
-        readSet: EMPTY_READ_SET,
-      };
-      return previousResult;
-    }
-
-    const { read, chapterList, chapters, chapterNowIndex, innerWidth } = comics;
-
-    if (
-      previousShow &&
-      previousChapterList === chapterList &&
-      previousChapters === chapters &&
-      previousChapterNowIndex === chapterNowIndex &&
-      previousInnerWidth === innerWidth &&
-      previousRead === read
-    ) {
-      return previousResult;
-    }
-
-    const columnCount = getChapterColumnCount(innerWidth);
-
-    previousShow = true;
-    previousChapterList = chapterList;
-    previousChapters = chapters;
-    previousChapterNowIndex = chapterNowIndex;
-    previousInnerWidth = innerWidth;
-    previousRead = read;
-    previousResult = {
-      chapterList,
-      chapters,
-      columnCount,
-      currentChapterID: chapterList[chapterNowIndex] || "",
-      currentChapterRowIndex: Math.max(
-        0,
-        Math.floor(chapterNowIndex / columnCount),
-      ),
-      gridWidth: getChapterGridWidth(innerWidth),
-      readSet: new Set(read),
-    };
-    return previousResult;
-  };
+function ChapterList(props: ChapterListProps) {
+  // Mounted per opening, so the search text and scroll position start fresh.
+  return props.show ? <ChapterSheet {...props} /> : null;
 }
 
-export default connect(createChapterListStateSelector, {
-  navigateChapter,
-})(ChapterList);
+const HIDDEN_STATE: ChapterListStateProps = {
+  chapterList: [],
+  chapterNowIndex: -1,
+  chapters: {},
+  read: [],
+};
+
+function mapStateToProps(
+  { comics }: { comics: ComicsState },
+  { show }: ChapterListOwnProps,
+): ChapterListStateProps {
+  // Reading keeps updating these fields; skip that work while closed.
+  if (!show) {
+    return HIDDEN_STATE;
+  }
+  const { chapterList, chapterNowIndex, chapters, read } = comics;
+  return { chapterList, chapterNowIndex, chapters, read };
+}
+
+export default connect(mapStateToProps, { navigateChapter })(ChapterList);

@@ -94,28 +94,20 @@ describe("PopupApp", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "更新" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("繼續閱讀與新章節")).not.toBeInTheDocument();
-    expect(screen.getByText("繼續閱讀")).toBeInTheDocument();
-    expect(screen.getByText("最新更新")).toBeInTheDocument();
     expect(
-      screen.getByText("僅顯示最新 50 筆，請前往管理頁查看全部。"),
+      screen.getByRole("heading", { level: 2, name: "有新章節" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "閱讀" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Chainsaw Man" })).toHaveAttribute(
+    expect(
+      screen.getByText("僅顯示最新 50 筆，請前往書庫查看全部。"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "One Piece" })).toHaveAttribute(
       "href",
       "https://dm5.com/series",
     );
-    expect(
-      screen.queryByRole("button", { name: "開啟作品" }),
-    ).not.toBeInTheDocument();
-    const count = screen.getByLabelText("更新數：78");
-    expect(count).toHaveTextContent("78");
-    expect(count.closest("h2")).toBe(screen.getByText("最新更新"));
-    expect(screen.getByText("最新更新")).toHaveAccessibleName(/最新更新.*78/);
-    expect(container.querySelector(".popup-header .ds-count-badge")).toBeNull();
-    expect(screen.getByText("繼續閱讀")).not.toContainElement(count);
+    expect(screen.getByLabelText("更新數：78")).toHaveTextContent("共 78 章");
+    expect(container.querySelectorAll(".popup-update-row")).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "管理" }));
+    fireEvent.click(screen.getByRole("button", { name: "書庫" }));
 
     await waitFor(() =>
       expect(chrome.tabs.create).toHaveBeenCalledWith({
@@ -153,8 +145,8 @@ describe("PopupApp", () => {
 
     expect(requestPopupData).toHaveBeenCalledWith("popup");
     expect(screen.queryByLabelText(/^更新數/)).not.toBeInTheDocument();
-    expect(screen.queryByText("最新更新")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "繼續" }));
+    expect(screen.queryByText("有新章節")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "繼續閱讀" }));
 
     await waitFor(() =>
       expect(chrome.tabs.create).toHaveBeenCalledWith({
@@ -178,9 +170,9 @@ describe("PopupApp", () => {
     );
 
     expect(
-      screen.queryByText("僅顯示最新 50 筆，請前往管理頁查看全部。"),
+      screen.queryByText("僅顯示最新 50 筆，請前往書庫查看全部。"),
     ).not.toBeInTheDocument();
-    expect(screen.getByLabelText("更新數：1")).toHaveTextContent("1");
+    expect(screen.getByLabelText("更新數：1")).toHaveTextContent("共 1 章");
   });
 
   it("uses the feed length when no explicit update total is supplied", () => {
@@ -200,8 +192,48 @@ describe("PopupApp", () => {
     );
 
     const count = screen.getByLabelText("更新數：2");
-    expect(count).toHaveTextContent("2");
-    expect(count.closest("h2")).toBe(screen.getByText("最新更新"));
+    expect(count).toHaveTextContent("共 2 章");
+  });
+
+  it("shows one row per series and starts at its earliest update", async () => {
+    const chapter = (id: string) => ({
+      key: `update_${id}`,
+      chapterID: `m${id}`,
+      updateChapterID: `m${id}`,
+      updateChapterTitle: `Ch ${id}`,
+    });
+    const { container } = render(
+      <TestPopupApp
+        hydrationStatus="ready"
+        update={[
+          createFeedEntry(chapter("12")),
+          createFeedEntry({ ...chapter("5"), comicsID: "9", title: "Naruto" }),
+          createFeedEntry(chapter("11")),
+        ]}
+        updatesTruncated={false}
+        continueReading={null}
+        extensionReleaseNotice={null}
+        requestDismissExtensionReleaseNotice={jest.fn()}
+        requestPopupData={jest.fn()}
+      />,
+    );
+
+    expect(container.querySelectorAll(".popup-update-row")).toHaveLength(2);
+    const row = screen.getByRole("button", { name: /One Piece/ });
+    expect(row).toHaveTextContent("更新到 Ch 12");
+    fireEvent.click(row);
+    await waitFor(() =>
+      expect(chrome.tabs.create).toHaveBeenCalledWith({
+        url: "chrome-extension://test/app.html?site=dm5&chapter=m11",
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "查看全部更新" }));
+    await waitFor(() =>
+      expect(chrome.tabs.create).toHaveBeenCalledWith({
+        url: "chrome-extension://test/manage.html?tab=updates",
+      }),
+    );
   });
 
   it("does not show an update count while loading", () => {
@@ -220,7 +252,7 @@ describe("PopupApp", () => {
 
     expect(screen.getByLabelText("載入中")).toBeInTheDocument();
     expect(screen.queryByLabelText(/^更新數/)).not.toBeInTheDocument();
-    expect(screen.queryByText("最新更新")).not.toBeInTheDocument();
+    expect(screen.queryByText("有新章節")).not.toBeInTheDocument();
   });
 
   it("keeps the empty state without an update count", () => {
@@ -239,7 +271,7 @@ describe("PopupApp", () => {
 
     expect(screen.getByText("尚無更新")).toBeInTheDocument();
     expect(screen.queryByLabelText(/^更新數/)).not.toBeInTheDocument();
-    expect(screen.queryByText("最新更新")).not.toBeInTheDocument();
+    expect(screen.queryByText("有新章節")).not.toBeInTheDocument();
   });
 
   it("shows a load failure with retry instead of the empty state", () => {

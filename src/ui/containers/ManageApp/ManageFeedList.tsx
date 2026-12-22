@@ -1,165 +1,26 @@
 import EmptyState from "@components/EmptyState";
 import LoadingRows from "@components/LoadingRows";
-import SeriesRow from "@components/SeriesRow";
-import { requestRemoveCard } from "@domain/actions/popup";
-import type { PopupFeedEntry } from "@domain/library";
-import { openReaderPage } from "@utils/navigation";
-import { useMemo } from "react";
-import {
-  List,
-  type RowComponentProps,
-  useDynamicRowHeight,
-} from "react-window";
+import type { requestRemoveCard } from "@domain/actions/popup";
+import type { PopupFeedEntry, SeriesUpdateGroup } from "@domain/library";
+import type { FollowingView } from "@domain/uiPreferences";
 
+import { ManageFollowingCovers } from "./ManageFollowingCovers";
+import { ManageSeriesList } from "./ManageSeriesList";
+import { ManageUpdateList } from "./ManageUpdateList";
 import { MANAGE_TAB_CONFIG } from "./tabs";
 import type { ManageFeedTab } from "./types";
 
-const MANAGE_ROW_DEFAULT_HEIGHT = 112;
-const MANAGE_LIST_OVERSCAN_COUNT = 6;
-
-type ManageRowsListProps = {
-  busy: boolean;
-  selectedTab: ManageFeedTab;
-  rows: PopupFeedEntry[];
-  onRequestAbandonSeries: (item: PopupFeedEntry) => void;
-  onRequestHistoryRemoval: (item: PopupFeedEntry) => void;
-  onRemoveCard: typeof requestRemoveCard;
-};
-
-function ManageFeedRow({
-  ariaAttributes,
-  busy,
-  index,
-  onRequestAbandonSeries,
-  onRequestHistoryRemoval,
-  onRemoveCard,
-  rows,
-  selectedTab,
-  style,
-}: RowComponentProps<ManageRowsListProps>) {
-  const item = rows[index];
-  if (!item) {
-    return null;
-  }
-
-  if (selectedTab === "updates") {
-    return (
-      <div {...ariaAttributes} style={style}>
-        <SeriesRow
-          variant="manage"
-          title={item.title}
-          titleHref={item.url}
-          siteLabel={item.siteLabel}
-          cover={item.cover}
-          summary={`新章節：${item.updateChapterTitle || item.lastChapterTitle}`}
-          detail={`上次閱讀：${item.lastReadTitle}`}
-          actions={[
-            {
-              icon: "arrow",
-              label: "閱讀",
-              variant: "primary",
-              onClick: () =>
-                openReaderPage(
-                  item.site,
-                  item.updateChapterID || item.lastChapterID,
-                  item.updateChapterHref || item.lastChapterHref || item.url,
-                ),
-            },
-            {
-              label: "略過",
-              disabled: busy,
-              onClick: () =>
-                onRemoveCard({
-                  category: "update",
-                  index: item.index,
-                  comicsID: item.comicsID,
-                  chapterID: item.chapterID,
-                  site: item.site,
-                }),
-            },
-          ]}
-        />
-      </div>
-    );
-  }
-
-  if (selectedTab === "following") {
-    return (
-      <div {...ariaAttributes} style={style}>
-        <SeriesRow
-          variant="manage"
-          title={item.title}
-          titleHref={item.url}
-          siteLabel={item.siteLabel}
-          cover={item.cover}
-          summary={`上次閱讀：${item.lastReadTitle}`}
-          detail={`最新章節：${item.lastChapterTitle}`}
-          actions={[
-            {
-              icon: "arrow",
-              label: "繼續",
-              variant: "primary",
-              onClick: () =>
-                openReaderPage(
-                  item.site,
-                  item.continueChapterID,
-                  item.continueHref,
-                ),
-            },
-            {
-              icon: "tag",
-              label: "棄坑",
-              variant: "danger",
-              disabled: busy,
-              onClick: () => onRequestAbandonSeries(item),
-            },
-          ]}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div {...ariaAttributes} style={style}>
-      <SeriesRow
-        variant="manage"
-        title={item.title}
-        titleHref={item.url}
-        siteLabel={item.siteLabel}
-        cover={item.cover}
-        summary={`上次閱讀：${item.lastReadTitle}`}
-        detail={`最新章節：${item.lastChapterTitle}`}
-        actions={[
-          {
-            icon: "arrow",
-            label: "繼續",
-            variant: "primary",
-            onClick: () =>
-              openReaderPage(
-                item.site,
-                item.continueChapterID,
-                item.continueHref,
-              ),
-          },
-          {
-            icon: "trash",
-            label: "移除",
-            variant: "danger",
-            disabled: busy,
-            onClick: () => onRequestHistoryRemoval(item),
-          },
-        ]}
-      />
-    </div>
-  );
-}
-
 type ManageFeedListProps = {
   busy: boolean;
-  currentRows: PopupFeedEntry[];
-  filteredRows: PopupFeedEntry[];
+  /** Series in the tab before search and filters. */
+  totalCount: number;
+  rows: PopupFeedEntry[];
+  updateGroups: SeriesUpdateGroup[];
+  updatesByKey: ReadonlyMap<string, SeriesUpdateGroup>;
   isLoading: boolean;
   isSearching: boolean;
+  followingFilter: string;
+  followingView: FollowingView;
   searchKey: string;
   selectedTab: ManageFeedTab;
   onRemoveCard: typeof requestRemoveCard;
@@ -169,54 +30,25 @@ type ManageFeedListProps = {
 
 export function ManageFeedList({
   busy,
-  currentRows,
-  filteredRows,
+  totalCount,
+  rows,
+  updateGroups,
+  updatesByKey,
   isLoading,
   isSearching,
+  followingFilter,
+  followingView,
   searchKey,
   selectedTab,
   onRemoveCard,
   onRequestAbandonSeries,
   onRequestHistoryRemoval,
 }: ManageFeedListProps) {
-  const rowHeights = useDynamicRowHeight({
-    defaultRowHeight: MANAGE_ROW_DEFAULT_HEIGHT,
-    key: `${selectedTab}:${searchKey}`,
-  });
-
-  const rowProps = useMemo<ManageRowsListProps>(
-    () => ({
-      busy,
-      selectedTab,
-      rows: filteredRows,
-      onRequestAbandonSeries,
-      onRequestHistoryRemoval,
-      onRemoveCard,
-    }),
-    [
-      busy,
-      filteredRows,
-      onRemoveCard,
-      onRequestAbandonSeries,
-      onRequestHistoryRemoval,
-      selectedTab,
-    ],
-  );
-
   if (isLoading) {
-    return <LoadingRows count={4} />;
+    return <LoadingRows count={5} />;
   }
 
-  if (isSearching && currentRows.length > 0 && filteredRows.length === 0) {
-    return (
-      <EmptyState
-        title="找不到符合的作品"
-        description="請用作品名或作品 ID 搜尋。"
-      />
-    );
-  }
-
-  if (currentRows.length === 0) {
+  if (totalCount === 0) {
     const config = MANAGE_TAB_CONFIG[selectedTab];
     return (
       <EmptyState
@@ -226,17 +58,56 @@ export function ManageFeedList({
     );
   }
 
+  const visibleCount =
+    selectedTab === "updates" ? updateGroups.length : rows.length;
+  if (visibleCount === 0) {
+    return (
+      <EmptyState
+        title="找不到符合的作品"
+        description={
+          isSearching
+            ? "請用作品名或作品 ID 搜尋。"
+            : "這個篩選條件目前沒有作品。"
+        }
+      />
+    );
+  }
+
+  if (selectedTab === "updates") {
+    return (
+      <ManageUpdateList
+        busy={busy}
+        groups={updateGroups}
+        searchKey={searchKey}
+        onRemoveCard={onRemoveCard}
+      />
+    );
+  }
+
+  if (selectedTab === "following" && followingView === "covers") {
+    return (
+      <ManageFollowingCovers
+        busy={busy}
+        rows={rows}
+        updatesByKey={updatesByKey}
+        onRequestAbandonSeries={onRequestAbandonSeries}
+      />
+    );
+  }
+
+  const isFollowing = selectedTab === "following";
   return (
-    <List
-      className="manage-feed-list popup-scrollbar scrollbar-stable"
-      overscanCount={MANAGE_LIST_OVERSCAN_COUNT}
-      rowComponent={ManageFeedRow}
-      rowCount={filteredRows.length}
-      rowHeight={rowHeights}
-      rowProps={rowProps}
-      style={{
-        width: "100%",
-      }}
+    <ManageSeriesList
+      // Separate lists: each tab starts at its own top.
+      key={selectedTab}
+      busy={busy}
+      listKey={`${selectedTab}:${isFollowing ? followingFilter : ""}:${searchKey}`}
+      removeLabel={isFollowing ? "取消追蹤" : "移除紀錄"}
+      rows={rows}
+      updatesByKey={updatesByKey}
+      onRequestRemoval={
+        isFollowing ? onRequestAbandonSeries : onRequestHistoryRemoval
+      }
     />
   );
 }

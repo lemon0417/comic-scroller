@@ -17,6 +17,7 @@ export function selectPopupView(state: State) {
     exportUrl: popupState.exportUrl,
     exportFilename: popupState.exportFilename,
     librarySyncStatus: popupState.librarySyncStatus,
+    followingView: popupState.followingView,
     update: popupState.feed.update,
     updatesTruncated: popupState.feed.updatesTruncated === true,
     subscribe: popupState.feed.subscribe,

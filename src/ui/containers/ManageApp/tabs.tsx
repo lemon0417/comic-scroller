@@ -1,4 +1,3 @@
-import type { PopupFeedEntry } from "@domain/library";
 import { IS_DEVELOPMENT_BUILD } from "@utils/buildMode";
 
 import type { ManageFeedTab, ManageTab } from "./types";
@@ -63,11 +62,27 @@ export function getInitialTab(): ManageTab {
     : "following";
 }
 
-export function getRowsForManageTab(
-  selectedTab: ManageTab,
-  rows: Record<ManageFeedTab, PopupFeedEntry[]>,
-) {
-  return selectedTab === "data" || selectedTab === "developer"
-    ? []
-    : rows[selectedTab];
+type ManageCounts = {
+  followingCount: number;
+  historyCount: number;
+  updateCount: number;
+  updatedFollowingCount: number;
+  updatedSeriesCount: number;
+};
+
+export function getManagePageSummary(tab: ManageTab, counts: ManageCounts) {
+  switch (tab) {
+    case "updates":
+      return `${counts.updatedSeriesCount} 部作品，${counts.updateCount} 個新章節`;
+    case "following":
+      return counts.updatedFollowingCount > 0
+        ? `${counts.followingCount} 部作品，其中 ${counts.updatedFollowingCount} 部有新章節`
+        : `${counts.followingCount} 部作品`;
+    case "history":
+      return `${counts.historyCount} 部作品`;
+    case "data":
+      return "同步、備份與清理";
+    default:
+      return "";
+  }
 }

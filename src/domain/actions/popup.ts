@@ -6,6 +6,7 @@ import type {
   SiteKey,
 } from "@domain/library";
 import type { HydrationSource, Notice } from "@domain/reducers/popupState";
+import type { FollowingView } from "@domain/uiPreferences";
 
 export type RemoveCardPayload = {
   category: "update" | "subscribe" | "history";
@@ -38,6 +39,8 @@ export const SET_LIBRARY_SYNC_STATUS = "SET_LIBRARY_SYNC_STATUS";
 export const CLEAR_EXPORT_CONFIG = "CLEAR_EXPORT_CONFIG";
 export const CLEAR_POPUP_NOTICE = "CLEAR_POPUP_NOTICE";
 export const FINISH_LIBRARY_REMOVAL = "FINISH_LIBRARY_REMOVAL";
+export const SET_FOLLOWING_VIEW = "SET_FOLLOWING_VIEW";
+export const HYDRATE_FOLLOWING_VIEW = "HYDRATE_FOLLOWING_VIEW";
 export const POPUP_UPDATE_LIMIT = 50;
 
 export function requestRemoveCard(payload: RemoveCardPayload) {
@@ -127,6 +130,16 @@ export function finishLibraryRemoval() {
   return { type: FINISH_LIBRARY_REMOVAL } as const;
 }
 
+/** The user switched the following tab layout; this choice is saved. */
+export function setFollowingView(view: FollowingView) {
+  return { type: SET_FOLLOWING_VIEW, view } as const;
+}
+
+/** Applies the saved layout when the manage page opens. */
+export function hydrateFollowingView(view: FollowingView) {
+  return { type: HYDRATE_FOLLOWING_VIEW, view } as const;
+}
+
 /** Every action the popup / manage store can dispatch (developer tools included). */
 export type PopupAction =
   | ReturnType<typeof requestRemoveCard>
@@ -146,4 +159,6 @@ export type PopupAction =
   | ReturnType<typeof clearExportConfig>
   | ReturnType<typeof clearPopupNotice>
   | ReturnType<typeof finishLibraryRemoval>
+  | ReturnType<typeof setFollowingView>
+  | ReturnType<typeof hydrateFollowingView>
   | DeveloperToolsAction;

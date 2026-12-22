@@ -41,6 +41,10 @@ type Props = {
   renderWidth?: number;
   imageScale?: number;
   index?: number;
+  /** End marker only: title of the chapter that just ended. */
+  endedChapterTitle?: string;
+  /** End marker only: title of the following chapter; empty at the newest. */
+  nextChapterTitle?: string;
   updateImgType?: (
     height: number,
     index: number,
@@ -66,6 +70,8 @@ function ComicImage(props: Props) {
   const {
     autoRetryCount,
     chapter,
+    endedChapterTitle = "",
+    nextChapterTitle = "",
     href,
     index,
     innerHeight,
@@ -295,9 +301,36 @@ function ComicImage(props: Props) {
           alt=""
         />
       ) : undefined}
-      {isEnd ? "本章結束" : undefined}
+      {isEnd ? (
+        <>
+          <span className="reader-end-marker__title">
+            {endedChapterTitle ? `${endedChapterTitle} 結束` : "本章結束"}
+          </span>
+          {endedChapterTitle ? (
+            <>
+              <span className="reader-end-marker__rule" aria-hidden="true" />
+              <span className="reader-end-marker__title">
+                {nextChapterTitle || "已是最新章節"}
+              </span>
+            </>
+          ) : undefined}
+        </>
+      ) : undefined}
     </div>
   );
+}
+
+function getEndMarkerTitles(comics: ComicsState, chapter: string) {
+  // The chapter list is newest first, so the next chapter is one index lower.
+  const index = comics.chapterList.indexOf(chapter);
+  if (index < 0) return {};
+  const nextChapterID = comics.chapterList[index - 1];
+  return {
+    endedChapterTitle: comics.chapters[chapter]?.title || "",
+    nextChapterTitle: nextChapterID
+      ? comics.chapters[nextChapterID]?.title || nextChapterID
+      : "",
+  };
 }
 
 function createFallbackImageRecord(): ComicsImageRecord {
@@ -360,6 +393,7 @@ function makeMapStateToProps() {
       renderHeight: layout.height,
       renderWidth: layout.width,
       imageScale,
+      ...(type === "end" ? getEndMarkerTitles(comics, chapter) : {}),
     };
   };
 }

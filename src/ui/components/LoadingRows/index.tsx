@@ -17,15 +17,10 @@ export default function LoadingRows({
         >
           <div className="loading-series-row__cover ds-skeleton-block" />
           <div className="loading-series-row__copy">
-            <div className="ds-skeleton-chip" />
-            <div className="ds-skeleton-line w-2/3" />
-            <div className="ds-skeleton-line w-full" />
-            <div className="ds-skeleton-line w-4/5" />
+            <div className="ds-skeleton-line w-2/5" />
+            <div className="ds-skeleton-line w-3/5" />
           </div>
-          <div className="loading-series-row__actions">
-            <div className="ds-skeleton-button" />
-            <div className="ds-skeleton-button ds-skeleton-button-short" />
-          </div>
+          {variant === "manage" ? <div className="ds-skeleton-button" /> : null}
         </div>
       ))}
     </div>

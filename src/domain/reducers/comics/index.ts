@@ -8,6 +8,7 @@ import {
   EVICT_LEADING_IMAGE_CHAPTERS,
   FETCH_CHAPTER,
   FINISH_READER_SUBSCRIPTION,
+  HYDRATE_READER_BACKGROUND,
   IMAGE_LOAD_FAILED,
   INVALIDATE_READER_PERSISTENCE,
   LOAD_IMAGE_SRC,
@@ -18,6 +19,7 @@ import {
   RESET_READER_IMAGE_SCALE,
   RETRY_IMAGE,
   SET_CHAPTER_LOAD_FAILED,
+  SET_READER_BACKGROUND,
   SET_READER_ZOOM_TARGET,
   START_PENDING_CHAPTER_GATE,
   SYNC_READER_SERIES_STATE,
@@ -39,6 +41,7 @@ import {
   UPDATE_VISIBLE_IMAGE_RANGE,
 } from "@domain/actions/reader";
 import { buildSeriesKey } from "@domain/library";
+import { DEFAULT_READER_BACKGROUND } from "@domain/uiPreferences";
 import {
   READER_IMAGE_SCALE_DEFAULT,
   READER_IMAGE_SCALE_STEP,
@@ -102,6 +105,7 @@ export const initialComicsState: ComicsState = {
   readerGeneration: 0,
   readerGlobalScale: READER_IMAGE_SCALE_DEFAULT,
   readerZoomTarget: "all",
+  readerBackground: DEFAULT_READER_BACKGROUND,
   read: [],
   renderBeginIndex: 0,
   renderEndIndex: 0,
@@ -412,6 +416,9 @@ export default function comics(
       };
     case UPDATE_VISIBLE_IMAGE_RANGE:
       return updateReaderVisibleRange(state, action);
+    case SET_READER_BACKGROUND:
+    case HYDRATE_READER_BACKGROUND:
+      return { ...state, readerBackground: action.background };
     case SET_READER_ZOOM_TARGET:
       if (action.zoomTarget === "selected" && state.selectedImageId === null) {
         return state;

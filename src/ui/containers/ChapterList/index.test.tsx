@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ComponentType, useState } from "react";
 
 jest.mock("react-redux", () => ({
@@ -6,17 +6,13 @@ jest.mock("react-redux", () => ({
 }));
 
 import ChapterList from "./index";
-import { getSafeChapterRowIndex } from "./layout";
 
 type ChapterListProps = {
   show: boolean;
   chapterList: string[];
   chapters: Record<string, { title: string }>;
-  columnCount: number;
-  currentChapterID: string;
-  currentChapterRowIndex: number;
-  gridWidth: number;
-  readSet: Set<string>;
+  chapterNowIndex: number;
+  read: string[];
   navigateChapter: jest.Mock;
   showChapterListHandler: jest.Mock;
 };
@@ -32,11 +28,8 @@ const baseProps: ChapterListProps = {
     c2: { title: "第2話" },
     c3: { title: "第3話" },
   },
-  columnCount: 2,
-  currentChapterID: "c2",
-  currentChapterRowIndex: 0,
-  gridWidth: 640,
-  readSet: new Set(["c1", "c2"]),
+  chapterNowIndex: 1,
+  read: ["c1", "c2"],
   navigateChapter: jest.fn(),
   showChapterListHandler: jest.fn(),
 };
@@ -93,9 +86,8 @@ describe("ChapterList", () => {
     const { props } = renderChapterList({
       chapterList: [],
       chapters: {},
-      currentChapterID: "",
-      currentChapterRowIndex: 0,
-      readSet: new Set(),
+      chapterNowIndex: 0,
+      read: [],
     });
 
     expect(screen.getByRole("dialog", { name: "章節" })).toBeInTheDocument();
@@ -105,9 +97,34 @@ describe("ChapterList", () => {
     expect(props.showChapterListHandler).toHaveBeenCalled();
   });
 
-  it("clamps stale chapter rows to the available grid", () => {
-    expect(getSafeChapterRowIndex(3, 2, 99)).toBe(1);
-    expect(getSafeChapterRowIndex(0, 2, 0)).toBe(-1);
+  it("ignores a stale current chapter index", () => {
+    expect(() => renderChapterList({ chapterNowIndex: 99 })).not.toThrow();
+  });
+
+  it("filters by title and navigates with the full list index", async () => {
+    const { props } = renderChapterList();
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "搜尋章節" }), {
+      target: { value: "3" },
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: /第1話/ }),
+      ).not.toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "第3話" }));
+    expect(props.navigateChapter).toHaveBeenCalledWith(2);
+  });
+
+  it("says when no chapter matches the search", async () => {
+    renderChapterList();
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "搜尋章節" }), {
+      target: { value: "番外" },
+    });
+
+    expect(await screen.findByText("找不到符合的章節。")).toBeInTheDocument();
   });
 
   it("traps focus within the chapter dialog", () => {
@@ -154,17 +171,19 @@ describe("ChapterList", () => {
     renderChapterList();
 
     const readChapter = screen.getByRole("button", {
-      name: /^第1話\s*（已讀）$/,
+      name: /^第1話\s*已讀$/,
     });
-    const currentChapter = screen.getByRole("button", { name: "第2話" });
+    const currentChapter = screen.getByRole("button", {
+      name: /^第2話\s*閱讀中$/,
+    });
     const defaultChapter = screen.getByRole("button", { name: "第3話" });
 
-    expect(readChapter).toHaveClass("reader-chapter-item-read");
+    expect(readChapter).toHaveClass("reader-chapter-item--read");
     expect(readChapter).not.toHaveAttribute("aria-current");
     expect(readChapter).toHaveAttribute("title", "第1話");
-    expect(currentChapter).toHaveClass("reader-chapter-item-active");
+    expect(currentChapter).toHaveClass("reader-chapter-item--current");
     expect(currentChapter).toHaveAttribute("aria-current", "true");
-    expect(defaultChapter).toHaveClass("reader-chapter-item-default");
+    expect(defaultChapter).toHaveClass("reader-chapter-item--unread");
     expect(defaultChapter).not.toHaveAttribute("aria-current");
   });
 
@@ -194,17 +213,12 @@ describe("ChapterList", () => {
         }),
         {},
       ),
-      currentChapterID: "c31",
-      currentChapterRowIndex: 10,
-      columnCount: 3,
-      gridWidth: 960,
-      readSet: new Set(
-        Array.from({ length: 20 }, (_item, index) => `c${index + 1}`),
-      ),
+      chapterNowIndex: 30,
+      read: Array.from({ length: 20 }, (_item, index) => `c${index + 1}`),
     });
 
     expect(
-      screen.getByRole("button", { name: /^第1話\s*（已讀）$/ }),
+      screen.getByRole("button", { name: /^第1話\s*已讀$/ }),
     ).toBeInTheDocument();
     expect(
       screen.queryAllByRole("button", { name: /^第\d+話/ }).length,
