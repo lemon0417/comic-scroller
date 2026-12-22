@@ -31,7 +31,7 @@ jest.mock("./rows", () => {
     loadOrderedSubscriptionRowsInTransaction: jest.fn(),
     loadRowsByPositionInTransaction: jest.fn(),
     loadUpdatesInTransaction: jest.fn(),
-    replaceSeriesChaptersInTransaction: jest.fn(() => Promise.resolve()),
+    replaceSeriesChaptersInTransaction: jest.fn(() => Promise.resolve(true)),
     replaceSeriesReadsInTransaction: jest.fn(() => Promise.resolve()),
     writeOrderedSeriesKeysInTransaction: jest.fn(() => Promise.resolve()),
   };

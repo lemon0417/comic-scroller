@@ -300,6 +300,24 @@ describe("readerSyncEpic", () => {
     subscription.unsubscribe();
   });
 
+  it("does not reload chapters that changed in another series only", async () => {
+    getReaderSeriesSyncState.mockResolvedValue({
+      exists: true,
+      subscribed: true,
+    });
+    const actions: unknown[] = [];
+    const subscription = readerSyncEpic(new Subject(), {
+      value: { comics: { seriesKey: "dm5:m123" } } as never,
+    }).subscribe((action) => actions.push(action));
+
+    listener?.(createSignal(["dm5:m999"], ["chapters", "subscriptions"]));
+    await flushPromises();
+
+    expect(getReaderSeriesState).not.toHaveBeenCalled();
+    expect(actions).toEqual([updateSubscribe(true)]);
+    subscription.unsubscribe();
+  });
+
   it("keeps chapter hydration sticky across newer subscription signals", async () => {
     const firstChapterSync = createDeferred<any>();
     const secondChapterSync = createDeferred<any>();

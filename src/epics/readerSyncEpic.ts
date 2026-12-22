@@ -27,6 +27,11 @@ type ReaderLibrarySignal = Parameters<
   Parameters<typeof subscribeToLibrarySignal>[0]
 >[0];
 
+function coversSeries(signal: ReaderLibrarySignal, seriesKey: string) {
+  const seriesKeys = Array.isArray(signal.seriesKeys) ? signal.seriesKeys : [];
+  return seriesKeys.length === 0 || seriesKeys.includes(seriesKey);
+}
+
 export function isReaderLibrarySignalRelevant(
   signal: ReaderLibrarySignal,
   seriesKey: string,
@@ -35,11 +40,8 @@ export function isReaderLibrarySignalRelevant(
     return false;
   }
 
-  const seriesKeys = Array.isArray(signal.seriesKeys) ? signal.seriesKeys : [];
   return (
-    seriesKeys.length === 0 ||
-    seriesKeys.includes(seriesKey) ||
-    signal.scopes.includes("subscriptions")
+    coversSeries(signal, seriesKey) || signal.scopes.includes("subscriptions")
   );
 }
 
@@ -125,7 +127,9 @@ const readerSyncEpic: AppEpic = (_action$, state$) => {
     ),
     map(({ signal, seriesKey }) => {
       needsFullHydration =
-        needsFullHydration || signal.scopes.includes("chapters");
+        needsFullHydration ||
+        // Series that a batched signal does not list kept their chapters.
+        (signal.scopes.includes("chapters") && coversSeries(signal, seriesKey));
       const movedTo =
         signal.movedSeries?.from === seriesKey ? signal.movedSeries.to : "";
       return { needsFullHydration, movedTo, seriesKey: movedTo || seriesKey };

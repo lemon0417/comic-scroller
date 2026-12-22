@@ -154,7 +154,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
   - 是否允許向前預載章節，由 `canPreloadPreviousChapter` 顯式控制，不使用 sentinel index 表示流程狀態
   - speculative preload 只有在取得可用章節圖片後，才依最新 `chapterList` 中的 chapter ID 提交 preload frontier；空回應、錯誤、過期 generation 或已移除章節都不得提前推進
   - reader 初始作品資料由 reader flow 的 `applyReaderSeriesState()` hydrate；後續 `librarySignal` 由 `readerSyncEpic` 單一訂閱，UI 不直接 query repository 或監聽 storage
-  - `readerSyncEpic` 收到相關 signal、只需確認作品是否存在與是否已追蹤時，使用 `getReaderSeriesSyncState()`；收到 `chapters` invalidation 時改用 `getReaderSeriesState()` 即時 hydrate 章節列表、已讀與追蹤狀態
+  - `readerSyncEpic` 收到相關 signal、只需確認作品是否存在與是否已追蹤時，使用 `getReaderSeriesSyncState()`；收到涵蓋該作品的 `chapters` invalidation 時改用 `getReaderSeriesState()` 即時 hydrate 章節列表、已讀與追蹤狀態
   - reader sync 使用單一全域 latest-wins query lane；`chapters` invalidation 在最新完整 hydrate 成功前保持 sticky，後續輕量 signal 也必須重啟完整查詢，避免較舊的章節 / 已讀 / 追蹤快照回寫
   - reader live hydrate 以單一 domain projection 按 chapter ID 原子重映射目前章節、pending gate 與 preload frontier，不重設圖片窗口或捲動位置；快照暫時省略仍在作用中的章節時，保留其原相對位置
   - `applyReadProgress()` 只更新閱讀進度與 updates，不應重寫章節快取；章節快取刷新由 metadata/background 流程負責
@@ -175,6 +175,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
   - 每輪 background refresh 使用固定上限並發與單筆 metadata fetch timeout；timeout unsubscribe 必須同步 abort 站點 HTTP request，避免慢站拖住 service worker 或殘留無人等待的網路工作
   - background mutation 只更新章節 cache、latest chapter summary 與 updates；既有 title、cover、作品 URL 與閱讀狀態不得更動
   - 同一輪成功 mutation 的 signal scopes 與 series keys 會合併，結束時最多送出一次 invalidation（作品搬移例外，立即單獨送出）；部分失敗仍 flush 已落盤的變更
+  - background refresh 只送出實際變更的 scope；內容完全相同時不寫入 series / chapters，也不送出 signal
   - background refresh mutation 只回傳 `updatesCount`，不回傳可能只 hydrate 部分欄位的 `SeriesRecord`
 - Repository 測試基礎：
   - 真實 IndexedDB integration tests 使用 `fake-indexeddb`

@@ -34,6 +34,7 @@ import {
   HISTORY_LIMIT,
   HISTORY_STORE,
   type HistoryRow,
+  type LibrarySignal,
   type LibraryUpdateRecord,
   normalizeSeriesRecord,
   parseSeriesKey,
@@ -1101,6 +1102,14 @@ export async function applySeriesCover(
   }
 }
 
+function isSameSeriesRow(left: SeriesRow, right: SeriesRow) {
+  const fields = new Set([...Object.keys(left), ...Object.keys(right)]);
+  return Array.from(fields as Set<keyof SeriesRow>).every(
+    // Group checkpoints are the only nested value.
+    (field) => JSON.stringify(left[field]) === JSON.stringify(right[field]),
+  );
+}
+
 export async function applyBackgroundSeriesRefresh(
   site: SiteKey,
   comicsID: string,
@@ -1154,21 +1163,19 @@ export async function applyBackgroundSeriesRefresh(
     snapshot,
   );
 
-  await requestToPromise(
-    seriesStore.put(
-      createSeriesRow(seriesKey, mergedRecord, {
-        previousRow,
-        ...(snapshot.chapterGroups
-          ? {
-              latestChapterIDsByGroup: getChapterGroupCheckpoints(
-                snapshot.chapterGroups,
-              ),
-            }
-          : {}),
-      }),
-    ),
-  );
-  await replaceSeriesChaptersInTransaction(
+  const nextRow = createSeriesRow(seriesKey, mergedRecord, {
+    previousRow,
+    ...(snapshot.chapterGroups
+      ? {
+          latestChapterIDsByGroup: getChapterGroupCheckpoints(
+            snapshot.chapterGroups,
+          ),
+        }
+      : {}),
+  });
+  const seriesChanged = !isSameSeriesRow(previousRow, nextRow);
+  if (seriesChanged) await requestToPromise(seriesStore.put(nextRow));
+  const chaptersChanged = await replaceSeriesChaptersInTransaction(
     chaptersStore,
     seriesKey,
     mergedRecord,
@@ -1180,11 +1187,15 @@ export async function applyBackgroundSeriesRefresh(
   );
   const updatesCount = await requestToPromise<number>(updatesStore.count());
   await done;
-  await emitLibrarySignal(
-    "backgroundRefresh",
-    ["series", "chapters", "updates"],
-    [seriesKey],
-  );
+  // Most checks find nothing new; open pages then have nothing to reload.
+  const scopes: LibrarySignal["scopes"] = [
+    ...(seriesChanged ? ["series" as const] : []),
+    ...(chaptersChanged ? ["chapters" as const] : []),
+    ...(addedCount > 0 ? ["updates" as const] : []),
+  ];
+  if (scopes.length > 0) {
+    await emitLibrarySignal("backgroundRefresh", scopes, [seriesKey]);
+  }
   return {
     updatesCount: Number(updatesCount || 0),
     addedCount,

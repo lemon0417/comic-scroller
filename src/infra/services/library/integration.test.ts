@@ -1101,6 +1101,31 @@ describe("library integration", () => {
       expect(await queries.getUpdateCount()).toBe(0);
     });
 
+    it("signals only what a refresh changed", async () => {
+      await seedSubscribedSeries();
+      const refresh = async (snapshot: typeof latest) => {
+        const before = chromeEnv.getStorageState().librarySignal;
+        await mutations.applyBackgroundSeriesRefresh("dm5", "m123", snapshot);
+        const after = chromeEnv.getStorageState().librarySignal;
+        return after.revision === before.revision ? [] : after.scopes;
+      };
+      const retitled = {
+        ...latest,
+        chapters: { ...chapters, m2: { ...chapters.m2, title: "Fixed" } },
+      };
+
+      await expect(refresh(latest)).resolves.toEqual([
+        "series",
+        "chapters",
+        "updates",
+      ]);
+      await expect(refresh(latest)).resolves.toEqual([]);
+      await expect(refresh(retitled)).resolves.toEqual(["chapters"]);
+      expect(
+        (await queries.getSeriesSnapshot("dm5:m123"))?.chapters.m2.title,
+      ).toBe("Fixed");
+    });
+
     it("skips chapters already read when adding reminders", async () => {
       await seedSubscribedSeries();
       await mutations.applyReadProgress("dm5", "m123", "m3");
