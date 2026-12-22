@@ -28,8 +28,9 @@
 - 站點丟出 `SeriesMovedError` 時，以新網址重新抓取章節，再由 `moveSeries()` 在單一 transaction 把 series／chapters／reads／subscriptions／history／updates 搬到新 ID，之後照常比對更新
   - 新章節列表必須與原有章節至少有一章相同，否則不搬移
   - 新 ID 已有資料時合併：已讀取聯集、閱讀位置取較新者；新 ID 尚未追蹤時沿用較舊的更新 checkpoint
+  - 搬移的 signal 帶 `movedSeries`（新舊 ID），不併入批次、立即送出；開著的 reader 會改用新 ID 繼續閱讀，不關閉分頁
 - 離線（`navigator.onLine` 為 false）時略過整輪，不更新任何檢查結果
-- 同一輪 repository invalidation 會合併成一個 library signal
+- 同一輪 repository invalidation 會合併成一個 library signal（作品搬移除外）
 
 ## 注意
 - 僅 `development` 模式提供入口；正式版與其他 mode 都不提供

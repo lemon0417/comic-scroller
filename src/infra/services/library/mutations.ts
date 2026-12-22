@@ -1320,6 +1320,7 @@ export async function moveSeries(
     "moveSeries",
     ["series", "chapters", "subscriptions", "history", "updates"],
     [seriesKey, nextKey],
+    { from: seriesKey, to: nextKey },
   );
   return true;
 }

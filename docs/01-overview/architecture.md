@@ -68,6 +68,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
 - runtime `checkedAt` 永遠是數字，未輪詢使用 `0`；DB v7 upgrade 會修復舊 row
 - `updates` row 只保留 `seriesKey / chapterID / position`；runtime 不再保存 `createdAt`
 - `chrome.storage.local.librarySignal` 用於跨 context 通知資料已變更
+- `librarySignal.movedSeries` 只帶作品搬移前後的 key，供 reader 改用新 key；此 signal 不併入批次
 - `librarySignal.scopes` 使用 `chapters` 明確表示章節快取已替換；單純閱讀進度更新不發出此 scope
 - `chrome.storage.sync` 的 library sync payload 由 `library/sync.ts` 管理：
   - 遠端 manifest / chunks 存在 sync storage
@@ -173,7 +174,7 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
   - chapter snapshot 必須提供非空、不重複且可解析 href 的章節列表；無效 payload 計入 errors 但仍推進 `checkedAt`，避免壞來源阻塞後續訂閱
   - 每輪 background refresh 使用固定上限並發與單筆 metadata fetch timeout；timeout unsubscribe 必須同步 abort 站點 HTTP request，避免慢站拖住 service worker 或殘留無人等待的網路工作
   - background mutation 只更新章節 cache、latest chapter summary 與 updates；既有 title、cover、作品 URL 與閱讀狀態不得更動
-  - 同一輪成功 mutation 的 signal scopes 與 series keys 會合併，結束時最多送出一次 invalidation；部分失敗仍 flush 已落盤的變更
+  - 同一輪成功 mutation 的 signal scopes 與 series keys 會合併，結束時最多送出一次 invalidation（作品搬移例外，立即單獨送出）；部分失敗仍 flush 已落盤的變更
   - background refresh mutation 只回傳 `updatesCount`，不回傳可能只 hydrate 部分欄位的 `SeriesRecord`
 - Repository 測試基礎：
   - 真實 IndexedDB integration tests 使用 `fake-indexeddb`

@@ -1,10 +1,13 @@
 import type { ReaderAction } from "@domain/actions/reader";
 import {
   fetchImgList,
+  finishReaderSubscription,
   invalidateReaderPersistence,
   syncReaderSeriesState,
+  updateComicsID,
   updateSubscribe,
 } from "@domain/actions/reader";
+import { parseSeriesKey } from "@domain/library";
 import type { RootState } from "@domain/reducers";
 import { projectReaderSeriesState } from "@domain/reducers/comics";
 import {
@@ -55,6 +58,26 @@ function closeMissingSeries(subscriptionPending: boolean) {
   );
 }
 
+/** Points the reader at the new key, so its progress is saved there. */
+function followMovedSeries(
+  comics: RootState["comics"],
+  nextKey: string,
+): ReaderAction[] {
+  return [
+    updateComicsID(parseSeriesKey(nextKey).comicsID),
+    // The pending request was for the old key and can no longer finish.
+    ...(comics.subscriptionPending
+      ? [
+          finishReaderSubscription(
+            nextKey,
+            comics.subscribe ? "取消追蹤失敗，請稍後再試。" : "",
+            true,
+          ),
+        ]
+      : []),
+  ];
+}
+
 function getLiveChapterPreloadActions(
   comics: RootState["comics"],
   projectedComics: RootState["comics"],
@@ -103,9 +126,11 @@ const readerSyncEpic: AppEpic = (_action$, state$) => {
     map(({ signal, seriesKey }) => {
       needsFullHydration =
         needsFullHydration || signal.scopes.includes("chapters");
-      return { needsFullHydration, seriesKey };
+      const movedTo =
+        signal.movedSeries?.from === seriesKey ? signal.movedSeries.to : "";
+      return { needsFullHydration, movedTo, seriesKey: movedTo || seriesKey };
     }),
-    switchMap(({ needsFullHydration: shouldHydrate, seriesKey }) => {
+    switchMap(({ needsFullHydration: shouldHydrate, movedTo, seriesKey }) => {
       if (!shouldHydrate) {
         return defer(() => from(getReaderSeriesSyncState(seriesKey))).pipe(
           switchMap(({ exists, subscribed }) => {
@@ -126,7 +151,7 @@ const readerSyncEpic: AppEpic = (_action$, state$) => {
         );
       }
 
-      return defer(() => from(getReaderSeriesState(seriesKey))).pipe(
+      const hydrate$ = defer(() => from(getReaderSeriesState(seriesKey))).pipe(
         switchMap(({ series, subscribed }) => {
           if (state$.value.comics.seriesKey !== seriesKey) {
             return EMPTY;
@@ -166,6 +191,9 @@ const readerSyncEpic: AppEpic = (_action$, state$) => {
           return EMPTY;
         }),
       );
+      return movedTo
+        ? concat(followMovedSeries(state$.value.comics, movedTo), hydrate$)
+        : hydrate$;
     }),
   );
 };

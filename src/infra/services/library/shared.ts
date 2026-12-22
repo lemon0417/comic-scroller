@@ -389,6 +389,7 @@ async function writeLibrarySignal(
     "updates",
   ],
   seriesKeys?: string[],
+  movedSeries?: LibrarySignal["movedSeries"],
 ) {
   const signal: LibrarySignal = {
     revision: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -397,6 +398,7 @@ async function writeLibrarySignal(
     dbSchemaVersion: LIBRARY_DB_VERSION,
     scopes,
     ...(seriesKeys?.length ? { seriesKeys: uniqueStrings(seriesKeys) } : {}),
+    ...(movedSeries ? { movedSeries } : {}),
   };
   await setStorageItems({ [LIBRARY_SIGNAL_KEY]: signal });
 }
@@ -411,10 +413,13 @@ export async function emitLibrarySignal(
     "updates",
   ],
   seriesKeys?: string[],
+  movedSeries?: LibrarySignal["movedSeries"],
 ) {
   const batch = activeLibrarySignalBatch;
-  if (!batch) {
-    await writeLibrarySignal(source, scopes, seriesKeys);
+  // A move cannot wait for the batch: until it arrives, an open reader keeps
+  // using a key that no longer exists.
+  if (!batch || movedSeries) {
+    await writeLibrarySignal(source, scopes, seriesKeys, movedSeries);
     return;
   }
 

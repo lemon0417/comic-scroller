@@ -1857,6 +1857,10 @@ describe("library integration", () => {
       await expect(
         mutations.moveSeries("dm5:manhua-old", target, latest),
       ).resolves.toBe(true);
+      expect(chromeEnv.getStorageState().librarySignal.movedSeries).toEqual({
+        from: "dm5:manhua-old",
+        to: "dm5:manhua-new",
+      });
       await mutations.applyBackgroundSeriesRefresh(
         "dm5",
         "manhua-new",

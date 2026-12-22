@@ -175,6 +175,8 @@ export type LibrarySignal = {
     "series" | "chapters" | "subscriptions" | "history" | "updates"
   >;
   seriesKeys?: string[];
+  /** A series now stored under another key; open readers follow it. */
+  movedSeries?: { from: SeriesKey; to: SeriesKey };
 };
 
 export type LibraryDumpV1 = {

@@ -1,8 +1,11 @@
 import {
   fetchImgList,
+  finishReaderSubscription,
   invalidateReaderPersistence,
+  type ReaderAction,
   updateSubscribe,
 } from "@domain/actions/reader";
+import comicsReducer, { initialComicsState } from "@domain/reducers/comics";
 import { Subject } from "rxjs";
 
 import readerSyncEpic from "./readerSyncEpic";
@@ -178,6 +181,84 @@ describe("readerSyncEpic", () => {
     expect(actions).toEqual([invalidateReaderPersistence()]);
     subscription.unsubscribe();
   });
+
+  it.each([false, true])(
+    "follows a moved series instead of closing the tab (unsubscribe pending: %s)",
+    async (subscriptionPending) => {
+      getReaderSeriesState.mockImplementation(async (seriesKey: string) =>
+        seriesKey === "dm5:manhua-new"
+          ? {
+              series: {
+                title: "Series",
+                chapterList: ["m1"],
+                chapters: { m1: { title: "Chapter 1" } },
+                read: ["m1"],
+              },
+              subscribed: true,
+            }
+          : { series: null, subscribed: false },
+      );
+      const state$ = {
+        value: {
+          comics: {
+            ...initialComicsState,
+            site: "dm5",
+            comicsID: "manhua-old",
+            seriesKey: "dm5:manhua-old",
+            subscribe: true,
+            subscriptionPending,
+            persistenceInvalidated: subscriptionPending,
+          },
+        },
+      };
+      const actions: ReaderAction[] = [];
+      const subscription = readerSyncEpic(
+        new Subject(),
+        state$ as never,
+      ).subscribe((action) => {
+        actions.push(action);
+        state$.value.comics = comicsReducer(state$.value.comics, action);
+      });
+
+      listener?.({
+        ...createSignal(
+          ["dm5:manhua-old", "dm5:manhua-new"],
+          ["series", "chapters", "subscriptions"],
+        ),
+        movedSeries: { from: "dm5:manhua-old", to: "dm5:manhua-new" },
+      } as ReturnType<typeof createSignal>);
+      // The batch that follows must find the reader on the new key already.
+      listener?.(createSignal(["dm5:manhua-new"], ["subscriptions"]));
+      await flushPromises();
+
+      expect(closeCurrentTab).not.toHaveBeenCalled();
+      expect(state$.value.comics).toMatchObject({
+        comicsID: "manhua-new",
+        seriesKey: "dm5:manhua-new",
+        chapterList: ["m1"],
+        read: ["m1"],
+        subscribe: true,
+        subscriptionPending: false,
+        persistenceInvalidated: false,
+      });
+      expect(
+        actions.filter(
+          ({ type }) => type === finishReaderSubscription("").type,
+        ),
+      ).toEqual(
+        subscriptionPending
+          ? [
+              finishReaderSubscription(
+                "dm5:manhua-new",
+                "取消追蹤失敗，請稍後再試。",
+                true,
+              ),
+            ]
+          : [],
+      );
+      subscription.unsubscribe();
+    },
+  );
 
   it("ignores an older query result after a newer signal", async () => {
     const first = createDeferred<{ exists: true; subscribed: boolean }>();

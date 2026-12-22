@@ -79,6 +79,30 @@ describe("library signal", () => {
     });
   });
 
+  it("sends a move at once instead of holding it for the batch", async () => {
+    const movedSeries = { from: "dm5:old", to: "dm5:new" };
+    await withBatchedLibrarySignals(async () => {
+      await emitLibrarySignal("backgroundRefresh", ["series"], ["dm5:m1"]);
+      await emitLibrarySignal(
+        "moveSeries",
+        ["series", "chapters"],
+        ["dm5:old", "dm5:new"],
+        movedSeries,
+      );
+      expect(setLocal).toHaveBeenCalledTimes(1);
+      expect(setLocal.mock.calls[0][0].librarySignal).toMatchObject({
+        source: "moveSeries",
+        movedSeries,
+      });
+    });
+
+    expect(setLocal).toHaveBeenCalledTimes(2);
+    expect(setLocal.mock.calls[1][0].librarySignal).toMatchObject({
+      source: "backgroundRefresh",
+      seriesKeys: ["dm5:m1"],
+    });
+  });
+
   it("flushes successful invalidations when a batched operation fails", async () => {
     await expect(
       withBatchedLibrarySignals(async () => {
