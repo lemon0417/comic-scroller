@@ -206,9 +206,21 @@ async function persistSeriesRecordState(
   }
 
   const updatesCount = await requestToPromise<number>(updatesStore.count());
-  const subscribed = subscriptionsStore
-    ? Boolean(await requestToPromise(subscriptionsStore.get(seriesKey)))
-    : false;
+  const subscriptionRow = subscriptionsStore
+    ? await requestToPromise<SubscriptionRow | undefined>(
+        subscriptionsStore.get(seriesKey),
+      )
+    : undefined;
+  // The reader has just loaded the series from its site, so an earlier failed
+  // check no longer holds and must not delay the next one.
+  const recovered = Boolean(subscriptionRow?.failure);
+  if (subscriptionsStore && subscriptionRow?.failure) {
+    const { failure: _failure, ...rest } = subscriptionRow;
+    const checkedAt = Date.now();
+    await requestToPromise(
+      subscriptionsStore.put({ ...rest, checkedAt, succeededAt: checkedAt }),
+    );
+  }
 
   await done;
   await emitLibrarySignal(
@@ -218,6 +230,7 @@ async function persistSeriesRecordState(
       ...(shouldPersistChapterCache ? ["chapters" as const] : []),
       ...(input.addHistory ? ["history" as const] : []),
       ...(input.dismissChapterID ? ["updates" as const] : []),
+      ...(recovered ? ["subscriptions" as const] : []),
     ],
     [seriesKey],
   );
@@ -225,7 +238,7 @@ async function persistSeriesRecordState(
   return {
     seriesKey,
     readChapterIDs: mergedRecord.read,
-    subscribed,
+    subscribed: Boolean(subscriptionRow),
     updatesCount: Number(updatesCount || 0),
   };
 }

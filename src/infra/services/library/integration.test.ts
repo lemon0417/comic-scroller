@@ -1855,6 +1855,49 @@ describe("library integration", () => {
     expect(await readCheck()).toEqual({ succeededAt: 500 });
   });
 
+  it("clears a failed check once the reader loads the series", async () => {
+    const seriesKey = "dm5:m123";
+    const load = () =>
+      mutations.applyReaderSeriesState(
+        "dm5",
+        "m123",
+        { title: "Demo", url: "https://www.dm5.com/m123/" },
+        "m1",
+      );
+    const readCheck = async () =>
+      (await queries.getPopupFeedSnapshot()).subscribe[0].check;
+    const listDue = async (at: number) =>
+      (await queries.listBackgroundRefreshCandidates(1, at)).length;
+    await load();
+    await mutations.setSeriesSubscriptionByKey(seriesKey, true);
+    for (let count = 0; count < 7; count += 1) {
+      await mutations.markSubscriptionCheckedByKey(
+        seriesKey,
+        Date.now(),
+        "blocked",
+      );
+    }
+    const inHalfAnHour = Date.now() + 30 * 60_000;
+    expect(await listDue(inHalfAnHour)).toBe(0);
+
+    // Reading on from the cache says nothing about the site.
+    await mutations.applyReadProgress("dm5", "m123", "m1");
+    expect((await readCheck())?.failure).toEqual({ kind: "blocked", count: 7 });
+
+    await expect(load()).resolves.toMatchObject({ subscribed: true });
+    expect(await readCheck()).toEqual({ succeededAt: expect.any(Number) });
+    expect(chromeEnv.getStorageState().librarySignal.scopes).toContain(
+      "subscriptions",
+    );
+    expect(await listDue(Date.now())).toBe(0);
+    expect(await listDue(inHalfAnHour)).toBe(1);
+
+    await load();
+    expect(chromeEnv.getStorageState().librarySignal.scopes).not.toContain(
+      "subscriptions",
+    );
+  });
+
   describe("moving a renamed series", () => {
     const chapter = (id: string) => ({
       title: id,
