@@ -33,8 +33,10 @@ import {
   CHAPTERS_STORE,
   HISTORY_LIMIT,
   HISTORY_STORE,
+  type HistoryRow,
   type LibraryUpdateRecord,
   normalizeSeriesRecord,
+  parseSeriesKey,
   READS_STORE,
   SERIES_STORE,
   type SeriesRecord,
@@ -1174,4 +1176,150 @@ export async function applyBackgroundSeriesRefresh(
     updatesCount: Number(updatesCount || 0),
     addedCount,
   };
+}
+
+/**
+ * Moves everything stored for a series to the ID its site now uses, merging
+ * with an entry the reader may already have created there. Returns `false`
+ * and changes nothing unless the new chapter list shares a chapter with the
+ * stored one, so a redirect to a different series is never merged.
+ */
+export async function moveSeries(
+  seriesKey: string,
+  target: { comicsID: string; url: string },
+  chapterList: string[],
+) {
+  await ensureLibraryReady();
+  const nextKey = buildSeriesKey(
+    parseSeriesKey(seriesKey).site,
+    target.comicsID,
+  );
+  if (nextKey === seriesKey) return false;
+
+  const db = await openLibraryDb();
+  const transaction = db.transaction(SERIES_CLEANUP_STORES, "readwrite");
+  const done = transactionDone(transaction);
+  const stores = getSeriesCleanupStores(transaction);
+  try {
+    const [row, subscription, nextRow, nextSubscription, history, nextHistory] =
+      await Promise.all([
+        requestToPromise<SeriesRow | undefined>(
+          stores.seriesStore.get(seriesKey),
+        ),
+        requestToPromise<SubscriptionRow | undefined>(
+          stores.subscriptionsStore.get(seriesKey),
+        ),
+        requestToPromise<SeriesRow | undefined>(
+          stores.seriesStore.get(nextKey),
+        ),
+        requestToPromise<SubscriptionRow | undefined>(
+          stores.subscriptionsStore.get(nextKey),
+        ),
+        requestToPromise<HistoryRow | undefined>(
+          stores.historyStore.get(seriesKey),
+        ),
+        requestToPromise<HistoryRow | undefined>(
+          stores.historyStore.get(nextKey),
+        ),
+      ]);
+    const [chapters, reads, nextReads, updates] = await Promise.all([
+      requestToPromise<ChapterRow[]>(
+        stores.chaptersStore.index("seriesKey").getAll(seriesKey),
+      ),
+      loadReadChapterIDsInTransaction(stores.readsStore, seriesKey),
+      loadReadChapterIDsInTransaction(stores.readsStore, nextKey),
+      loadUpdatesInTransaction(stores.updatesStore),
+    ]);
+    const nextChapterIDs = new Set(chapterList);
+    const isSameSeries = [
+      row?.latestChapterID,
+      row?.lastRead,
+      ...chapters.map((chapter) => chapter.chapterID),
+    ].some((chapterID) => chapterID && nextChapterIDs.has(chapterID));
+    if (!row || !subscription || !isSameSeries) {
+      await done;
+      return false;
+    }
+
+    // Lists run from newest to oldest; an unknown chapter never wins.
+    const positionOf = (chapterID: string, missing: number) => {
+      const index = chapterList.indexOf(chapterID);
+      return index < 0 ? missing : index;
+    };
+    const readRow =
+      nextRow &&
+      positionOf(nextRow.lastRead, Infinity) <
+        positionOf(row.lastRead, Infinity)
+        ? nextRow
+        : row;
+    // A followed entry has reported its own updates. Otherwise keep the older
+    // checkpoint, so chapters in between are still reported.
+    const checkpointRow =
+      nextRow &&
+      (nextSubscription ||
+        positionOf(nextRow.latestChapterID, -1) >
+          positionOf(row.latestChapterID, -1))
+        ? nextRow
+        : row;
+    await requestToPromise(
+      stores.seriesStore.put({
+        ...checkpointRow,
+        seriesKey: nextKey,
+        comicsID: target.comicsID,
+        url: target.url,
+        title: nextRow?.title || row.title,
+        cover: nextRow?.cover || row.cover,
+        lastRead: readRow.lastRead,
+        lastReadTitle: readRow.lastReadTitle,
+        lastReadHref: readRow.lastReadHref,
+      }),
+    );
+    if (!nextRow) {
+      for (const chapter of chapters) {
+        await requestToPromise(
+          stores.chaptersStore.put({ ...chapter, seriesKey: nextKey }),
+        );
+      }
+    }
+    for (const chapterID of reads) {
+      await addReadChapterInTransaction(stores.readsStore, nextKey, chapterID);
+    }
+    if (!nextSubscription) {
+      await requestToPromise(
+        stores.subscriptionsStore.put({ ...subscription, seriesKey: nextKey }),
+      );
+    }
+    if (history && !nextHistory) {
+      await requestToPromise(
+        stores.historyStore.put({ ...history, seriesKey: nextKey }),
+      );
+    }
+    const settledChapterIDs = new Set([
+      ...nextReads,
+      ...updates
+        .filter((update) => update.seriesKey === nextKey)
+        .map((update) => update.chapterID),
+    ]);
+    for (const update of updates) {
+      if (
+        update.seriesKey === seriesKey &&
+        !settledChapterIDs.has(update.chapterID)
+      ) {
+        await requestToPromise(
+          stores.updatesStore.put({ ...update, seriesKey: nextKey }),
+        );
+      }
+    }
+    await deleteSeriesDataInTransaction(stores, seriesKey);
+  } catch (error) {
+    await abortSeriesCleanup(transaction, done);
+    throw error;
+  }
+  await done;
+  await emitLibrarySignal(
+    "moveSeries",
+    ["series", "chapters", "subscriptions", "history", "updates"],
+    [seriesKey, nextKey],
+  );
+  return true;
 }

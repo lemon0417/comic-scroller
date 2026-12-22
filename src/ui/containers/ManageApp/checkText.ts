@@ -14,6 +14,10 @@ const FAILURE_TEXT: Record<
     label: "可能已下架",
     description: "網站找不到這部作品，可能已下架",
   },
+  moved: {
+    label: "網址已變更",
+    description: "作品換了網址，但無法確認是同一部，請到作品頁確認",
+  },
   blocked: {
     label: "網站拒絕存取",
     description: "網站拒絕存取，請到作品頁確認",

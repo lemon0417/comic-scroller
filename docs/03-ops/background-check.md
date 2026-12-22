@@ -24,7 +24,10 @@
 - 新章節在寫入的同一個 transaction 內，以當下的 checkpoint（`latestChapterID`／`latestChapterIDsByGroup`）比對，並排除已讀章節；抓取期間 reader 推進 checkpoint 不會重複產生提醒
 - checkpoint 不存在或已從章節列表消失時只重建 baseline，不回報更新（匯入 dump 後的第一輪屬此情況）
 - 每部作品的結果寫入 `subscriptions` row，供追蹤列表顯示：成功更新 `succeededAt` 並清除 `failure`；失敗累計 `failure: { kind, count }`；本機寫入失敗不算網站問題，只更新 `checkedAt`
-- `failure.kind`：`unavailable`（404／410／`SeriesUnavailableError`）、`blocked`（401／403／429）、`network`（逾時、無回應、其他 HTTP 錯誤）、`unreadable`（無法解析）
+- `failure.kind`：`unavailable`（404／410／`SeriesUnavailableError`）、`blocked`（401／403／429）、`network`（逾時、無回應、其他 HTTP 錯誤）、`unreadable`（無法解析）、`moved`（換了 ID 但無法確認是同一部）
+- 站點丟出 `SeriesMovedError` 時，以新網址重新抓取章節，再由 `moveSeries()` 在單一 transaction 把 series／chapters／reads／subscriptions／history／updates 搬到新 ID，之後照常比對更新
+  - 新章節列表必須與原有章節至少有一章相同，否則不搬移
+  - 新 ID 已有資料時合併：已讀取聯集、閱讀位置取較新者；新 ID 尚未追蹤時沿用較舊的更新 checkpoint
 - 離線（`navigator.onLine` 為 false）時略過整輪，不更新任何檢查結果
 - 同一輪 repository invalidation 會合併成一個 library signal
 

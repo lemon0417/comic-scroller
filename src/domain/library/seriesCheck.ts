@@ -1,6 +1,8 @@
 export type SeriesCheckFailureKind =
   /** The site no longer has the series. */
   | "unavailable"
+  /** Moved to another ID that could not be matched to this series. */
+  | "moved"
   /** The site refused the request, e.g. a bot check. */
   | "blocked"
   /** No response in time, or a server error. */

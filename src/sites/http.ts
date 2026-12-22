@@ -2,10 +2,16 @@ import { Observable } from "rxjs";
 
 import { SiteRequestError } from "./errors";
 
-export function fetchText$(
+type RequestOptions = Pick<
+  RequestInit,
+  "redirect" | "credentials" | "headers" | "method"
+>;
+
+function request$(
   url: string,
   source: string,
-  options: Pick<RequestInit, "redirect" | "credentials" | "headers"> = {},
+  options: RequestOptions,
+  read: (response: Response) => string | Promise<string>,
 ) {
   return new Observable<string>((subscriber) => {
     const controller = new AbortController();
@@ -19,13 +25,13 @@ export function fetchText$(
             response.status,
           );
         }
-        return response.text();
+        return read(response);
       })
       .then(
-        (text) => {
+        (value) => {
           if (subscriber.closed) return;
           settled = true;
-          subscriber.next(text);
+          subscriber.next(value);
           subscriber.complete();
         },
         (error: unknown) => {
@@ -47,4 +53,17 @@ export function fetchText$(
       }
     };
   });
+}
+
+export function fetchText$(
+  url: string,
+  source: string,
+  options: Omit<RequestOptions, "method"> = {},
+) {
+  return request$(url, source, options, (response) => response.text());
+}
+
+/** Where a URL leads after redirects, without downloading the page. */
+export function fetchFinalURL$(url: string, source: string) {
+  return request$(url, source, { method: "HEAD" }, (response) => response.url);
 }

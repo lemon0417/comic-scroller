@@ -818,6 +818,7 @@ describe("library integration", () => {
         listBackgroundRefreshCandidates:
           queries.listBackgroundRefreshCandidates,
         markSubscriptionCheckedByKey: mutations.markSubscriptionCheckedByKey,
+        moveSeries: mutations.moveSeries,
         openTab: noop,
         reconcileExtensionReleaseState: noop,
         refreshExtensionReleaseState: noop,
@@ -1079,6 +1080,7 @@ describe("library integration", () => {
         listBackgroundRefreshCandidates:
           queries.listBackgroundRefreshCandidates,
         markSubscriptionCheckedByKey: mutations.markSubscriptionCheckedByKey,
+        moveSeries: mutations.moveSeries,
         openTab: noop,
         reconcileExtensionReleaseState: noop,
         refreshExtensionReleaseState: noop,
@@ -1819,6 +1821,113 @@ describe("library integration", () => {
 
     await mutations.markSubscriptionCheckedByKey(seriesKey, 500, "success");
     expect(await readCheck()).toEqual({ succeededAt: 500 });
+  });
+
+  describe("moving a renamed series", () => {
+    const chapter = (id: string) => ({
+      title: id,
+      href: `https://www.dm5.com/${id}/`,
+    });
+    const record = (slug: string, chapterList: string[]) => ({
+      title: slug,
+      url: `https://www.dm5.com/${slug}/`,
+      chapterList,
+      chapters: Object.fromEntries(chapterList.map((id) => [id, chapter(id)])),
+    });
+    const target = {
+      comicsID: "manhua-new",
+      url: "https://www.dm5.com/manhua-new/",
+    };
+    const latest = ["m5", "m4", "m3", "m2", "m1"];
+
+    beforeEach(async () => {
+      // Read m1 and m2 of three chapters, then m4 arrives as an update.
+      const old = record("manhua-old", ["m3", "m2", "m1"]);
+      await mutations.applyReaderSeriesState("dm5", "manhua-old", old, "m1");
+      await mutations.setSeriesSubscriptionByKey("dm5:manhua-old", true);
+      await mutations.applyReadProgress("dm5", "manhua-old", "m2");
+      await mutations.applyBackgroundSeriesRefresh(
+        "dm5",
+        "manhua-old",
+        record("manhua-old", ["m4", "m3", "m2", "m1"]),
+      );
+    });
+
+    it("keeps progress, history, updates and the subscription", async () => {
+      await expect(
+        mutations.moveSeries("dm5:manhua-old", target, latest),
+      ).resolves.toBe(true);
+      await mutations.applyBackgroundSeriesRefresh(
+        "dm5",
+        "manhua-new",
+        record("manhua-new", latest),
+      );
+
+      const { series, subscribed } =
+        await queries.getReaderSeriesState("dm5:manhua-new");
+      expect(subscribed).toBe(true);
+      expect(series).toMatchObject({ ...target, lastRead: "m2" });
+      expect([...(series?.read || [])].sort()).toEqual(["m1", "m2"]);
+      const feed = await queries.getPopupFeedSnapshot();
+      expect(feed.subscribe.map((entry) => entry.comicsID)).toEqual([
+        "manhua-new",
+      ]);
+      expect(feed.history.map((entry) => entry.comicsID)).toEqual([
+        "manhua-new",
+      ]);
+      expect(feed.update.map((entry) => entry.updateChapterID)).toEqual([
+        "m5",
+        "m4",
+      ]);
+      await expect(
+        queries.getReaderSeriesState("dm5:manhua-old"),
+      ).resolves.toEqual({ series: null, subscribed: false });
+    });
+
+    it("merges with an entry the reader created under the new ID", async () => {
+      await mutations.applyReaderSeriesState(
+        "dm5",
+        "manhua-new",
+        record("manhua-new", latest),
+        "m5",
+      );
+      await mutations.moveSeries("dm5:manhua-old", target, latest);
+      await mutations.applyBackgroundSeriesRefresh(
+        "dm5",
+        "manhua-new",
+        record("manhua-new", latest),
+      );
+
+      const { series } = await queries.getReaderSeriesState("dm5:manhua-new");
+      expect(series?.lastRead).toBe("m5");
+      expect([...(series?.read || [])].sort()).toEqual(["m1", "m2", "m5"]);
+      const feed = await queries.getPopupFeedSnapshot();
+      expect(feed.subscribe).toHaveLength(1);
+      expect(feed.history).toHaveLength(1);
+      expect(feed.update.map((entry) => entry.updateChapterID)).toEqual(["m4"]);
+    });
+
+    it("changes nothing when no chapter matches", async () => {
+      const before = await queries.getPopupFeedSnapshot();
+      await expect(
+        mutations.moveSeries("dm5:manhua-old", target, ["m900"]),
+      ).resolves.toBe(false);
+      await expect(queries.getPopupFeedSnapshot()).resolves.toEqual(before);
+    });
+
+    it("is not undone by a sync with the old ID", async () => {
+      const remote = (await syncPersistence.readLibrarySyncState()).state;
+      const base = syncModel.createLibrarySyncBase(remote);
+      await mutations.moveSeries("dm5:manhua-old", target, latest);
+      const local = (await syncPersistence.readLibrarySyncState()).state;
+      const merged = syncModel.mergeLibrarySyncStates(
+        local,
+        syncModel.withoutLocallyRemovedItems(remote, local, base),
+        "remote",
+      );
+      expect(merged.subscriptions).toEqual(["dm5:manhua-new"]);
+      expect(merged.history).toEqual(["dm5:manhua-new"]);
+    });
   });
 
   it("round-trips subscription polling metadata through dump v2", async () => {

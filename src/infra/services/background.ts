@@ -6,7 +6,7 @@ import type {
   BackgroundRefreshCandidate,
   SeriesCheckFailureKind,
 } from "@domain/library";
-import { validateChapterGroups } from "@domain/library";
+import { buildSeriesKey, validateChapterGroups } from "@domain/library";
 import {
   EXTENSION_RELEASE_CHECK_INTERVAL_MINUTES,
   reconcileStoredExtensionReleaseState,
@@ -17,11 +17,16 @@ import {
   getUpdateCount,
   listBackgroundRefreshCandidates,
   markSubscriptionCheckedByKey,
+  moveSeries,
   resetLibrary,
   setLibraryVersion,
   withBatchedLibrarySignals,
 } from "@infra/services/library/background";
-import { SeriesUnavailableError, SiteRequestError } from "@sites/errors";
+import {
+  SeriesMovedError,
+  SeriesUnavailableError,
+  SiteRequestError,
+} from "@sites/errors";
 import {
   buildReaderPageSearch,
   matchReaderRoute,
@@ -61,6 +66,7 @@ type BackgroundServiceDeps = {
   isOnline: () => boolean;
   listBackgroundRefreshCandidates: typeof listBackgroundRefreshCandidates;
   markSubscriptionCheckedByKey: typeof markSubscriptionCheckedByKey;
+  moveSeries: typeof moveSeries;
   openTab: (options: { url: string }) => void;
   reconcileExtensionReleaseState: typeof reconcileStoredExtensionReleaseState;
   refreshExtensionReleaseState: typeof refreshStoredExtensionReleaseState;
@@ -139,6 +145,7 @@ function getDefaultDeps(): BackgroundServiceDeps {
     isOnline: () => navigator.onLine,
     listBackgroundRefreshCandidates,
     markSubscriptionCheckedByKey,
+    moveSeries,
     openTab: (options) => chrome.tabs.create(options),
     reconcileExtensionReleaseState: reconcileStoredExtensionReleaseState,
     refreshExtensionReleaseState: refreshStoredExtensionReleaseState,
@@ -224,6 +231,7 @@ async function runWithConcurrency<T, R>(
 
 function classifyCheckFailure(error: unknown): SeriesCheckFailureKind {
   if (error instanceof SeriesUnavailableError) return "unavailable";
+  if (error instanceof SeriesMovedError) return "moved";
   if (error instanceof TimeoutError) return "network";
   if (!(error instanceof SiteRequestError)) return "unreadable";
   switch (error.status) {
@@ -246,7 +254,8 @@ async function checkSubscribedSeries(
 ) {
   let shouldCountChecked = false;
   let outcome: "success" | SeriesCheckFailureKind | undefined;
-  const { seriesKey, site, comicsID, url } = candidate;
+  const { site, url } = candidate;
+  let { seriesKey, comicsID } = candidate;
 
   try {
     if (!site || !comicsID || !url) {
@@ -255,19 +264,34 @@ async function checkSubscribedSeries(
 
     shouldCountChecked = true;
 
-    let snapshot: SiteChapterSnapshot;
-    try {
-      snapshot = validateBackgroundChapterSnapshot(
+    const fetchSnapshot = async (seriesURL: string) =>
+      validateBackgroundChapterSnapshot(
         await fetchLatestChapterSnapshot(
           site,
-          url,
+          seriesURL,
           deps.getFetchChapters,
           options.timeoutMs,
         ),
       );
+    let snapshot: SiteChapterSnapshot;
+    let moved: SeriesMovedError | undefined;
+    try {
+      snapshot = await fetchSnapshot(url).catch((error: unknown) => {
+        if (!(error instanceof SeriesMovedError)) throw error;
+        moved = error;
+        return fetchSnapshot(error.url);
+      });
     } catch (error) {
       outcome = classifyCheckFailure(error);
       throw error;
+    }
+    if (moved) {
+      if (!(await deps.moveSeries(seriesKey, moved, snapshot.chapterList))) {
+        outcome = "moved";
+        throw moved;
+      }
+      comicsID = moved.comicsID;
+      seriesKey = buildSeriesKey(site, comicsID);
     }
     const { addedCount } = await deps.applyBackgroundSeriesRefresh(
       site,

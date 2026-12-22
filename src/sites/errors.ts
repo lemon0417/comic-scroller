@@ -16,3 +16,16 @@ export class SeriesUnavailableError extends Error {
     this.name = "SeriesUnavailableError";
   }
 }
+
+/** The site now serves the series under another ID. */
+export class SeriesMovedError extends Error {
+  readonly comicsID: string;
+  readonly url: string;
+
+  constructor(comicsID: string, url: string) {
+    super(`The series moved to ${comicsID}.`);
+    this.name = "SeriesMovedError";
+    this.comicsID = comicsID;
+    this.url = url;
+  }
+}

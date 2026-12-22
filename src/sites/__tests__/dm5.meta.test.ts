@@ -1,5 +1,9 @@
 import { fetchCover$, fetchMeta$ } from "@sites/dm5/meta";
-import { SeriesUnavailableError } from "@sites/errors";
+import {
+  SeriesMovedError,
+  SeriesUnavailableError,
+  SiteRequestError,
+} from "@sites/errors";
 import { getSiteChapterFetcher } from "@sites/registry";
 import { firstValueFrom, lastValueFrom, type Observable } from "rxjs";
 import { toArray } from "rxjs/operators";
@@ -63,12 +67,34 @@ describe("dm5 metadata", () => {
     expect(fetchMock.mock.calls).toEqual([[rssURL, requestOptions]]);
   });
 
-  it("reports an empty 200 response as an unavailable series", async () => {
-    mockResponse("");
-    await expect(firstValueFrom(fetchMeta$(seriesURL))).rejects.toBeInstanceOf(
-      SeriesUnavailableError,
-    );
-  });
+  it.each([
+    ["https://www.dm5.com/manhua-renamed/", 200, SeriesMovedError],
+    [seriesURL, 200, SeriesUnavailableError],
+    [seriesURL, 404, SiteRequestError],
+  ])(
+    "explains an empty RSS by where the series page leads (%s, %i)",
+    async (finalURL, status, errorType) => {
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce({ ok: true, text: async () => "" })
+        .mockResolvedValueOnce({ ok: status === 200, status, url: finalURL });
+      globalThis.fetch = fetchMock;
+      const error = await firstValueFrom(fetchMeta$(seriesURL)).catch(
+        (reason: unknown) => reason,
+      );
+      expect(error).toBeInstanceOf(errorType);
+      if (error instanceof SeriesMovedError) {
+        expect(error).toMatchObject({
+          comicsID: "manhua-renamed",
+          url: finalURL,
+        });
+      }
+      expect(fetchMock.mock.calls[1]).toEqual([
+        seriesURL,
+        expect.objectContaining({ method: "HEAD" }),
+      ]);
+    },
+  );
 
   it("rejects RSS without usable chapters", async () => {
     const fetchMock = mockResponse(

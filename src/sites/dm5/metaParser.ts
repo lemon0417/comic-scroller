@@ -1,8 +1,6 @@
 import type { ChapterRecord } from "@domain/library";
 import { XMLParser } from "fast-xml-parser";
 
-import { SeriesUnavailableError } from "../errors";
-
 const baseURL = "https://www.dm5.com";
 const dm5ChapterHosts = new Set(["www.dm5.com", "tel.dm5.com"]);
 const dm5ChapterPathRegex = /^\/(m\d+)\/?$/i;
@@ -17,11 +15,18 @@ const stripTags = (input: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** The `manhua-*` slug of a series page; empty for any other URL. */
+export function parseDm5SeriesSlug(url: string) {
+  const { hostname, pathname } = new URL(url);
+  return dm5ChapterHosts.has(hostname)
+    ? /^\/(manhua-[^/]+)\/?$/.exec(pathname)?.[1] || ""
+    : "";
+}
+
 export function resolveDm5RssUrl(comicUrl: string) {
-  const parsedUrl = new URL(comicUrl);
-  const slug = /^\/manhua-([^/]+)\/?$/.exec(parsedUrl.pathname)?.[1];
+  const slug = parseDm5SeriesSlug(comicUrl);
   if (!slug) throw new Error("Invalid DM5 series URL.");
-  return `${parsedUrl.origin}/rss-${slug}/`;
+  return `${new URL(comicUrl).origin}/${slug.replace("manhua-", "rss-")}/`;
 }
 
 function parseDm5ChapterLink(rawUrl: string) {
@@ -90,9 +95,6 @@ const parseRssMeta = (xml: string) => {
 };
 
 export function parseDm5RssMetaStrict(xml: string) {
-  if (!xml.trim()) {
-    throw new SeriesUnavailableError("DM5 returned no RSS for the series.");
-  }
   const meta = parseRssMeta(xml);
   if (meta.chapterList.length === 0) {
     throw new Error(

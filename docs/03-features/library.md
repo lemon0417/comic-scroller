@@ -156,6 +156,7 @@
 - `reads` 是 runtime query 用的結構化資料，不是 dump-only 欄位
 - `lastRead` 是查詢摘要 checkpoint，同時必須存在於 `reads`；匯入、sync apply 與 DB upgrade 都會修復此不變量
 - `subscriptions.seriesKey` 必須指向既有 `series`；subscribe mutation 會在同一 transaction 驗證，unsubscribe 可清除歷史 dangling row
+- 作品 ID 由站點決定，站點改名時由背景檢查搬移（`moveSeries()`）；舊 ID 視為本機已移除，同步合併不會加回。未升級的裝置仍可能寫回舊 ID，下次檢查會再合併
 - 若作品不再被 `subscriptions / history / updates` 任一列表引用，repository 會回收 orphaned：
   - `series`
   - `chapters`

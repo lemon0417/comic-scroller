@@ -1,6 +1,10 @@
 import type { SiteKey } from "@domain/library";
 import { EXTENSION_RELEASE_CHECK_INTERVAL_MINUTES } from "@infra/services/extensionRelease";
-import { SeriesUnavailableError, SiteRequestError } from "@sites/errors";
+import {
+  SeriesMovedError,
+  SeriesUnavailableError,
+  SiteRequestError,
+} from "@sites/errors";
 import { NEVER, of, throwError } from "rxjs";
 
 import {
@@ -47,6 +51,7 @@ function createBackgroundDeps(
     isOnline: () => true,
     listBackgroundRefreshCandidates: jest.fn().mockResolvedValue([]),
     markSubscriptionCheckedByKey: jest.fn(),
+    moveSeries: jest.fn(),
     openTab: jest.fn(),
     reconcileExtensionReleaseState: jest.fn(),
     refreshExtensionReleaseState: jest.fn(),
@@ -516,6 +521,49 @@ describe("background service", () => {
       outcome,
     );
   });
+
+  it.each([
+    [true, "dm5:manhua-new", "success", 0],
+    [false, "dm5:manhua-old", "moved", 1],
+  ])(
+    "follows a renamed series (same series: %s)",
+    async (isSameSeries, checkedKey, outcome, errors) => {
+      const newURL = "https://www.dm5.com/manhua-new/";
+      const snapshot = {
+        chapterList: ["m1"],
+        chapters: { m1: { title: "1", href: "https://www.dm5.com/m1/" } },
+      };
+      const moved = new SeriesMovedError("manhua-new", newURL);
+      const deps = createBackgroundDeps({
+        getFetchChapters: () => (url) =>
+          url === newURL ? of(snapshot) : throwError(() => moved),
+        listBackgroundRefreshCandidates: jest.fn().mockResolvedValue([
+          {
+            seriesKey: "dm5:manhua-old",
+            site: "dm5",
+            comicsID: "manhua-old",
+            url: "https://www.dm5.com/manhua-old/",
+          },
+        ]),
+        moveSeries: jest.fn().mockResolvedValue(isSameSeries),
+      });
+
+      const summary = await runBackgroundUpdateSummary(deps, { now: () => 7 });
+
+      expect(summary.errors).toBe(errors);
+      expect(deps.moveSeries).toHaveBeenCalledWith("dm5:manhua-old", moved, [
+        "m1",
+      ]);
+      expect(deps.markSubscriptionCheckedByKey).toHaveBeenCalledWith(
+        checkedKey,
+        7,
+        outcome,
+      );
+      expect(deps.applyBackgroundSeriesRefresh).toHaveBeenCalledTimes(
+        isSameSeries ? 1 : 0,
+      );
+    },
+  );
 
   it("does not blame the site when saving a snapshot fails", async () => {
     const deps = createBackgroundDeps({
