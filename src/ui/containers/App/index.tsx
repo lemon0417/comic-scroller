@@ -560,7 +560,7 @@ function mapStateToProps({ comics }: { comics: ComicsState }): AppStateProps {
     chapterTitle: currentChapterTitle,
     site,
     chapterList,
-    prevable: chapterNowIndex < chapterList.length,
+    prevable: chapterNowIndex < chapterList.length - 1,
     nextable: chapterNowIndex > 0,
     chapterNowIndex,
     comicsID,

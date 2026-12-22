@@ -40,6 +40,30 @@ describe("App", () => {
       "https://www.8comic.com/html/105.html",
     );
   });
+
+  // Chapters are listed newest first, so the last entry is the first chapter.
+  it.each([
+    ["newest", ["c3", "c2", "c1"], 0, true, false],
+    ["middle", ["c3", "c2", "c1"], 1, true, true],
+    ["first", ["c3", "c2", "c1"], 2, false, true],
+    ["only", ["c1"], 0, false, false],
+    ["unloaded", [], 0, false, false],
+  ])(
+    "limits chapter navigation on the %s chapter",
+    (_name, chapterList, chapterNowIndex, prevable, nextable) => {
+      const mapStateToProps = (connect as jest.Mock).mock.calls[0][0];
+      expect(
+        mapStateToProps({
+          comics: {
+            ...comicsReducer(undefined, { type: "@@INIT" }),
+            chapterList,
+            chapterNowIndex,
+          },
+        }),
+      ).toMatchObject({ prevable, nextable });
+    },
+  );
+
   const subscriptionProps = () => ({
     fetchChapter: jest.fn(),
     toggleSubscribe: jest.fn(),
