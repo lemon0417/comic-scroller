@@ -51,9 +51,14 @@ writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
 
 for (const manifestPath of manifestPaths) {
   if (!existsSync(manifestPath)) continue;
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  manifest.version = next;
-  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  // Replace the value in place: re-serializing would undo the formatting.
+  const source = readFileSync(manifestPath, 'utf8');
+  const updated = source.replace(/("version":\s*")[^"]*(")/, `$1${next}$2`);
+  if (JSON.parse(updated).version !== next) {
+    console.error(`Could not update the version in ${manifestPath}`);
+    process.exit(1);
+  }
+  writeFileSync(manifestPath, updated);
 }
 
 console.log(`Version updated to ${next}`);

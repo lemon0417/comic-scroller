@@ -66,14 +66,8 @@
   },
   "web_accessible_resources": [
     {
-      "resources": [
-        "js/*.js",
-        "css/*.css",
-        "imgs/*"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
+      "resources": ["js/*.js", "css/*.css", "imgs/*"],
+      "matches": ["<all_urls>"]
     }
   ]
 }
