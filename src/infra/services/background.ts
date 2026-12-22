@@ -39,6 +39,7 @@ import { firstValueFrom, timeout, TimeoutError } from "rxjs";
 const UPDATE_NOTIFICATION_ID = "Comics Scroller Update";
 const BACKGROUND_UPDATE_BATCH_SIZE = 20;
 const BACKGROUND_UPDATE_CONCURRENCY = 4;
+const BACKGROUND_UPDATE_SITE_CONCURRENCY = 2;
 const BACKGROUND_FETCH_TIMEOUT_MS = 15000;
 // Chrome stops a service worker after 30 seconds without extension API calls.
 const KEEP_ALIVE_INTERVAL_MS = 20_000;
@@ -210,27 +211,35 @@ function validateBackgroundChapterSnapshot(snapshot: SiteChapterSnapshot) {
   return snapshot;
 }
 
-async function runWithConcurrency<T, R>(
+/**
+ * Runs the oldest candidates first, with a total limit and a lower one for each
+ * site. A busy site does not hold back the candidates of other sites.
+ */
+async function runBySite<T extends { site: string }, R>(
   items: T[],
   concurrency: number,
   worker: (item: T) => Promise<R>,
 ): Promise<R[]> {
-  const poolSize = Math.max(
-    1,
-    Math.min(Math.floor(concurrency) || 1, items.length || 1),
-  );
-  const results: R[] = new Array(items.length);
-  let nextIndex = 0;
+  const waiting = [...items];
+  const running = new Map<Promise<void>, string>();
+  const results: R[] = [];
+  const hasRoom = ({ site }: T) =>
+    Array.from(running.values()).filter((value) => value === site).length <
+    BACKGROUND_UPDATE_SITE_CONCURRENCY;
 
-  await Promise.all(
-    Array.from({ length: poolSize }, async () => {
-      while (nextIndex < items.length) {
-        const currentIndex = nextIndex;
-        nextIndex += 1;
-        results[currentIndex] = await worker(items[currentIndex]);
-      }
-    }),
-  );
+  while (waiting.length > 0 || running.size > 0) {
+    const index = running.size < concurrency ? waiting.findIndex(hasRoom) : -1;
+    if (index < 0) {
+      await Promise.race(running.keys());
+      continue;
+    }
+    const [item] = waiting.splice(index, 1);
+    const task = worker(item).then((result) => {
+      results.push(result);
+      running.delete(task);
+    });
+    running.set(task, item.site);
+  }
 
   return results;
 }
@@ -361,7 +370,7 @@ async function executeBackgroundUpdateSummary(
     deps.getUpdateCount(),
   ]);
   const results = await deps.withBatchedLibrarySignals(() =>
-    runWithConcurrency(candidates, normalizedOptions.concurrency, (candidate) =>
+    runBySite(candidates, normalizedOptions.concurrency, (candidate) =>
       checkSubscribedSeries(candidate, deps, normalizedOptions),
     ),
   );

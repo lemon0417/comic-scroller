@@ -23,7 +23,7 @@
   - `blocked`、`unavailable`：30 分鐘起，每次連續失敗加倍，最長 24 小時
   - `network`：下一輪就重試
   - reader 從網站成功載入該作品時清除 `failure`，恢復 30 分鐘間隔
-- 每輪最多處理 20 本，站點 HTTP concurrency 固定為 4，單筆 request 有 timeout
+- 每輪最多處理 20 本，站點 HTTP concurrency 固定為 4、同一站點最多 2，單筆 request 有 timeout
 - DM5 只使用 RSS 章節來源；8comic／漫畫櫃／包子漫畫／MYCOMIC 由作品 HTML 投影章節快照
 - 背景只刷新完整章節快照與 updates，不更動 title、cover、作品 URL 或閱讀進度
 - 新章節在寫入的同一個 transaction 內，以當下的 checkpoint（`latestChapterID`／`latestChapterIDsByGroup`）比對，並排除已讀章節；抓取期間 reader 推進 checkpoint 不會重複產生提醒

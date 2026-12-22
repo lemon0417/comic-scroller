@@ -5,7 +5,7 @@ import {
   SeriesUnavailableError,
   SiteRequestError,
 } from "@sites/errors";
-import { NEVER, of, throwError } from "rxjs";
+import { defer, NEVER, of, throwError } from "rxjs";
 
 import {
   ensureBackgroundAlarms,
@@ -521,6 +521,51 @@ describe("background service", () => {
       7,
       outcome,
     );
+  });
+
+  it("limits each site without holding back the others", async () => {
+    const started: string[] = [];
+    const active: Record<string, number> = {};
+    const peak: Record<string, number> = {};
+    const deps = createBackgroundDeps({
+      getFetchChapters: (site) => () =>
+        defer(async () => {
+          started.push(site);
+          for (const key of [site, "total"]) {
+            active[key] = (active[key] || 0) + 1;
+            peak[key] = Math.max(peak[key] || 0, active[key]);
+          }
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          active[site] -= 1;
+          active.total -= 1;
+          return {
+            chapterList: ["1"],
+            chapters: { 1: { title: "1", href: "https://example.com/1" } },
+          };
+        }),
+      listBackgroundRefreshCandidates: jest
+        .fn()
+        .mockResolvedValue(
+          [
+            "dm5:1",
+            "dm5:2",
+            "dm5:3",
+            "dm5:4",
+            "dm5:5",
+            "8comic:1",
+            "8comic:2",
+            "8comic:3",
+            "mycomic:1",
+          ].map((key) => createRefreshCandidate(key, "https://example.com/")),
+        ),
+    });
+
+    await expect(runBackgroundUpdateSummary(deps)).resolves.toMatchObject({
+      checked: 9,
+      errors: 0,
+    });
+    expect(peak).toEqual({ dm5: 2, "8comic": 2, mycomic: 1, total: 4 });
+    expect(started.slice(0, 4)).toEqual(["dm5", "dm5", "8comic", "8comic"]);
   });
 
   it.each([
