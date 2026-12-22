@@ -1,4 +1,5 @@
 import type { SeriesKey, SeriesRecord, SiteKey } from "./series";
+import type { SeriesCheckState } from "./seriesCheck";
 
 export type PopupFeedCategory = "update" | "subscribe" | "history";
 
@@ -24,6 +25,8 @@ export type PopupFeedEntry = {
   updateChapterTitle: string;
   updateChapterHref: string;
   continueHref: string;
+  /** Only on followed series that have been checked. */
+  check?: SeriesCheckState;
 };
 
 export type PopupFeedSnapshot = {

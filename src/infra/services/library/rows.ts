@@ -354,6 +354,15 @@ export async function loadOrderedSeriesKeysInTransaction(
   return rows.map((row) => row.seriesKey);
 }
 
+/** Fields that must survive when a subscription row is written again. */
+export function getSubscriptionCheckData(row?: Partial<SubscriptionRow>) {
+  return {
+    checkedAt: Number(row?.checkedAt || 0),
+    ...(row?.succeededAt ? { succeededAt: row.succeededAt } : {}),
+    ...(row?.failure ? { failure: row.failure } : {}),
+  };
+}
+
 export async function loadOrderedSubscriptionRowsInTransaction(
   store: IDBObjectStore,
 ) {

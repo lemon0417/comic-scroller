@@ -43,6 +43,7 @@ import { connect } from "react-redux";
 import {
   filterFollowingRows,
   FOLLOWING_FILTER_ALL,
+  FOLLOWING_FILTER_FAILED,
   FOLLOWING_FILTER_UPDATED,
   getFollowingFilterOptions,
 } from "./filters";
@@ -210,7 +211,14 @@ function ManageAppComponent(props: ManageAppProps) {
         .length,
     [subscribe, updatesByKey],
   );
+  const failedFollowingCount = useMemo(
+    () =>
+      filterFollowingRows(subscribe, FOLLOWING_FILTER_FAILED, updatesByKey)
+        .length,
+    [subscribe, updatesByKey],
+  );
   const pageSummary = getManagePageSummary(selectedTab, {
+    failedFollowingCount,
     followingCount: subscribe.length,
     historyCount: history.length,
     updateCount: update.length,

@@ -23,6 +23,9 @@
 - 背景只刷新完整章節快照與 updates，不更動 title、cover、作品 URL 或閱讀進度
 - 新章節在寫入的同一個 transaction 內，以當下的 checkpoint（`latestChapterID`／`latestChapterIDsByGroup`）比對，並排除已讀章節；抓取期間 reader 推進 checkpoint 不會重複產生提醒
 - checkpoint 不存在或已從章節列表消失時只重建 baseline，不回報更新（匯入 dump 後的第一輪屬此情況）
+- 每部作品的結果寫入 `subscriptions` row，供追蹤列表顯示：成功更新 `succeededAt` 並清除 `failure`；失敗累計 `failure: { kind, count }`；本機寫入失敗不算網站問題，只更新 `checkedAt`
+- `failure.kind`：`unavailable`（404／410／`SeriesUnavailableError`）、`blocked`（401／403／429）、`network`（逾時、無回應、其他 HTTP 錯誤）、`unreadable`（無法解析）
+- 離線（`navigator.onLine` 為 false）時略過整輪，不更新任何檢查結果
 - 同一輪 repository invalidation 會合併成一個 library signal
 
 ## 注意

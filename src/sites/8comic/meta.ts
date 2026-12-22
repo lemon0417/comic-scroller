@@ -7,6 +7,7 @@ import {
 import { map, timeout } from "rxjs/operators";
 
 import { parseOptionalCover } from "../cover";
+import { SeriesUnavailableError } from "../errors";
 import { htmlText, readHtmlAttribute } from "../html";
 import { fetchText$ } from "../http";
 import type { FetchMetaOptions, SiteMeta } from "../types";
@@ -33,6 +34,9 @@ export function parseEightComicMeta(
       readHtmlAttribute(tag[1], "name"),
       readHtmlAttribute(tag[1], "content"),
     );
+  }
+  if (/<title>\s*404\./i.test(html)) {
+    throw new SeriesUnavailableError("8comic has no such series.");
   }
   if (metadata.get("id") !== seriesID || !metadata.get("name")) {
     throw new Error("Invalid 8comic series metadata.");

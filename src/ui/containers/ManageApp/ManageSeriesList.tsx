@@ -12,6 +12,8 @@ import {
   useDynamicRowHeight,
 } from "react-window";
 
+import { getCheckFailureText, getCheckTimeText } from "./checkText";
+
 const SERIES_ROW_DEFAULT_HEIGHT = 117;
 const SERIES_LIST_OVERSCAN_COUNT = 6;
 
@@ -19,6 +21,8 @@ type SeriesListRowProps = {
   busy: boolean;
   rows: PopupFeedEntry[];
   removeLabel: string;
+  /** Followed series are checked for updates; history rows are not. */
+  showChecks: boolean;
   updatesByKey: ReadonlyMap<string, SeriesUpdateGroup>;
   onRequestRemoval: (item: PopupFeedEntry) => void;
 };
@@ -30,6 +34,7 @@ function SeriesListRow({
   onRequestRemoval,
   removeLabel,
   rows,
+  showChecks,
   style,
   updatesByKey,
 }: RowComponentProps<SeriesListRowProps>) {
@@ -46,6 +51,10 @@ function SeriesListRow({
         cover={item.cover}
         summary={`${item.siteLabel}，${getProgressText(item)}`}
         detail={updates ? `${updates.entries.length} 個新章節` : undefined}
+        problem={
+          showChecks ? getCheckFailureText(item.check)?.description : undefined
+        }
+        note={showChecks ? getCheckTimeText(item.check) : undefined}
         actions={[
           {
             label: removeLabel,
@@ -75,6 +84,7 @@ export function ManageSeriesList({
   listKey,
   removeLabel,
   rows,
+  showChecks,
   updatesByKey,
   onRequestRemoval,
 }: ManageSeriesListProps) {
@@ -83,8 +93,15 @@ export function ManageSeriesList({
     key: listKey,
   });
   const rowProps = useMemo<SeriesListRowProps>(
-    () => ({ busy, removeLabel, rows, updatesByKey, onRequestRemoval }),
-    [busy, onRequestRemoval, removeLabel, rows, updatesByKey],
+    () => ({
+      busy,
+      removeLabel,
+      rows,
+      showChecks,
+      updatesByKey,
+      onRequestRemoval,
+    }),
+    [busy, onRequestRemoval, removeLabel, rows, showChecks, updatesByKey],
   );
 
   return (

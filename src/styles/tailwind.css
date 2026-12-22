@@ -376,7 +376,8 @@
     @apply transition-colors duration-150 hover:text-comic-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-comic-accent;
   }
   .series-row__summary,
-  .series-row__detail {
+  .series-row__detail,
+  .series-row__problem {
     @apply min-w-0 text-[13px] leading-5;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -389,6 +390,9 @@
   }
   .series-row__detail {
     @apply font-semibold text-comic-accent;
+  }
+  .series-row__problem {
+    @apply font-semibold text-comic-danger-text;
   }
   .series-row__actions {
     @apply flex flex-wrap items-center justify-end gap-2;
@@ -423,9 +427,17 @@
   .series-tile__cover {
     @apply h-full w-full rounded-md;
   }
+  .series-tile__badge,
+  .series-tile__problem {
+    @apply absolute left-0 rounded-r px-2 py-0.5 text-[13px] font-semibold leading-5 text-comic-paper;
+  }
   .series-tile__badge {
-    @apply absolute bottom-2.5 left-0 rounded-r px-2 py-0.5 text-[13px] font-semibold leading-5 text-comic-paper;
+    @apply bottom-2.5;
     background: rgb(var(--cs-color-primary));
+  }
+  .series-tile__problem {
+    @apply top-2.5;
+    background: rgb(var(--cs-color-danger-text));
   }
   .series-tile__heading {
     @apply flex h-9 items-center justify-between gap-1;

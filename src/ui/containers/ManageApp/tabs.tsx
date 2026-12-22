@@ -63,6 +63,7 @@ export function getInitialTab(): ManageTab {
 }
 
 type ManageCounts = {
+  failedFollowingCount: number;
   followingCount: number;
   historyCount: number;
   updateCount: number;
@@ -75,9 +76,17 @@ export function getManagePageSummary(tab: ManageTab, counts: ManageCounts) {
     case "updates":
       return `${counts.updatedSeriesCount} 部作品，${counts.updateCount} 個新章節`;
     case "following":
-      return counts.updatedFollowingCount > 0
-        ? `${counts.followingCount} 部作品，其中 ${counts.updatedFollowingCount} 部有新章節`
-        : `${counts.followingCount} 部作品`;
+      return [
+        `${counts.followingCount} 部作品`,
+        counts.updatedFollowingCount > 0
+          ? `${counts.updatedFollowingCount} 部有新章節`
+          : "",
+        counts.failedFollowingCount > 0
+          ? `${counts.failedFollowingCount} 部檢查失敗`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("，");
     case "history":
       return `${counts.historyCount} 部作品`;
     case "data":

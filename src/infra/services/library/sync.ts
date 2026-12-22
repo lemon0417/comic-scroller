@@ -686,10 +686,7 @@ async function runLibrarySync(
           "remote",
         ),
       );
-      await applyLibrarySyncState(
-        libraryState,
-        local.subscriptionCheckedAtByKey,
-      );
+      await applyLibrarySyncState(libraryState, local.subscriptionChecksByKey);
       // Record the applied remote even if the write below fails, so a retry
       // does not merge the same snapshot again over newer local edits.
       state = {

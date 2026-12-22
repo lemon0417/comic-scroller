@@ -17,6 +17,9 @@ type SeriesRowProps = {
   cover?: string;
   summary: string;
   detail?: string;
+  /** Something that needs attention. */
+  problem?: string;
+  note?: string;
   actions?: RowAction[];
   children?: ReactNode;
 };
@@ -28,6 +31,8 @@ export default function SeriesRow({
   cover,
   summary,
   detail,
+  problem,
+  note,
   actions = [],
   children,
 }: SeriesRowProps) {
@@ -51,6 +56,8 @@ export default function SeriesRow({
         </h2>
         <div className="series-row__summary">{summary}</div>
         {detail ? <div className="series-row__detail">{detail}</div> : null}
+        {problem ? <div className="series-row__problem">{problem}</div> : null}
+        {note ? <div className="series-row__summary">{note}</div> : null}
         {children}
       </div>
       {actions.length > 0 ? (

@@ -2,6 +2,7 @@ import type {
   ChapterCheckpoints,
   ChapterRecord,
   LibraryUpdateRecord,
+  SeriesCheckState,
   SeriesKey,
   SeriesRecord,
   SiteKey,
@@ -92,8 +93,9 @@ export type ReadRow = {
 export type SubscriptionRow = {
   seriesKey: SeriesKey;
   position: number;
+  /** Last attempt; orders the background rotation. */
   checkedAt: number;
-};
+} & SeriesCheckState;
 
 export type HistoryRow = {
   seriesKey: SeriesKey;

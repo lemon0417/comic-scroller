@@ -1,6 +1,8 @@
 import type { ChapterRecord } from "@domain/library";
 import { XMLParser } from "fast-xml-parser";
 
+import { SeriesUnavailableError } from "../errors";
+
 const baseURL = "https://www.dm5.com";
 const dm5ChapterHosts = new Set(["www.dm5.com", "tel.dm5.com"]);
 const dm5ChapterPathRegex = /^\/(m\d+)\/?$/i;
@@ -88,6 +90,9 @@ const parseRssMeta = (xml: string) => {
 };
 
 export function parseDm5RssMetaStrict(xml: string) {
+  if (!xml.trim()) {
+    throw new SeriesUnavailableError("DM5 returned no RSS for the series.");
+  }
   const meta = parseRssMeta(xml);
   if (meta.chapterList.length === 0) {
     throw new Error(

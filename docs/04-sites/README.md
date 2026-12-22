@@ -23,6 +23,7 @@ Codex 處理站點 / parser / manifest / DNR / redirect 類任務時，優先使
 - 兩個 registry（`src/sites/registry.ts`、`src/epics/sites/registry.ts`）都以 `Record<SiteKey, …>` 宣告；新增 `SITE_KEYS` 後未補齊任一邊會直接 typecheck 失敗
 - `background.ts` 不得 import 任何 `src/sites/<site>/*` 站點專屬模組，站點判斷一律透過 adapter
 - 會在 MV3 background 執行的站點 parser 不得依賴 DOM；若同一 parser 也提供 DOM 路徑，兩種 runtime 行為都必須有測試
+- HTTP 失敗由 `fetchText$` 丟出 `SiteRequestError`；網站以 HTTP 200 表示作品不存在時，parser 要辨識並丟出 `SeriesUnavailableError`（`src/sites/errors.ts`），追蹤列表才能顯示正確原因
 - metadata fetcher 在 Observable unsubscribe 時必須中止尚未完成的 HTTP request，讓 background timeout 能釋放實際網路資源
 - background 消費 `chapterList + chapters` 與可選分組資訊；站點可使用 RSS、API 或作品 HTML，但不得藉此覆寫既有 title、cover、作品 URL 或閱讀狀態
 - 分組必須唯一、非空且完整對應平面章節順序；分組 key 不可依賴畫面位置。背景分組 checkpoint 是本機可重建資訊，應在同一 transaction 更新並在 progress / sync mutation 保留。

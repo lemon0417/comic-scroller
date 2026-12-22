@@ -1,6 +1,7 @@
 import { openLibraryDb, requestToPromise, transactionDone } from "./db";
 import {
   createSeriesRow,
+  getSubscriptionCheckData,
   loadRowsByPositionInTransaction,
   loadUpdatesInTransaction,
   writeOrderedSeriesKeysInTransaction,
@@ -30,9 +31,14 @@ import type {
 } from "./syncModel";
 import { createEmptyLibrarySyncState } from "./syncModel";
 
+type SubscriptionChecks = Record<
+  string,
+  ReturnType<typeof getSubscriptionCheckData>
+>;
+
 export type LocalLibrarySyncState = {
   state: LibrarySyncStateV1;
-  subscriptionCheckedAtByKey: Record<string, number>;
+  subscriptionChecksByKey: SubscriptionChecks;
 };
 
 function groupChapterIDsBySeriesKey(rows: UpdateRow[]) {
@@ -182,12 +188,11 @@ export async function readLibrarySyncState(): Promise<LocalLibrarySyncState> {
 
   return {
     state,
-    subscriptionCheckedAtByKey: subscriptions.reduce<Record<string, number>>(
-      (acc, row) => {
-        acc[row.seriesKey] = Number(row.checkedAt || 0);
-        return acc;
-      },
-      {},
+    subscriptionChecksByKey: Object.fromEntries(
+      subscriptions.map((row) => [
+        row.seriesKey,
+        getSubscriptionCheckData(row),
+      ]),
     ),
   };
 }
@@ -236,7 +241,7 @@ async function upsertProjectedChapters(
 
 export async function applyLibrarySyncState(
   state: LibrarySyncStateV1,
-  subscriptionCheckedAtByKey: Record<string, number>,
+  subscriptionChecksByKey: SubscriptionChecks,
 ) {
   await ensureLibraryReady();
   const db = await openLibraryDb();
@@ -306,9 +311,8 @@ export async function applyLibrarySyncState(
   await writeOrderedSeriesKeysInTransaction(
     subscriptionsStore,
     state.subscriptions.filter((seriesKey) => knownSeriesKeys.has(seriesKey)),
-    (seriesKey) => ({
-      checkedAt: Number(subscriptionCheckedAtByKey[seriesKey] || 0),
-    }),
+    (seriesKey) =>
+      subscriptionChecksByKey[seriesKey] || getSubscriptionCheckData(),
   );
   await writeOrderedSeriesKeysInTransaction(
     historyStore,

@@ -55,7 +55,7 @@ Hierarchy comes from weight, ink strength and spacing. Do not use negative lette
 - **Covers:** Portrait 5:7 with a 4–6px radius: 100×140 in the popup hero, 40×56 in popup rows, 60×84 in manage rows, fluid in the cover wall. The first character of the title on Cover Fallback sits behind every cover, so it shows when the cover is missing, loading, or dead.
 - **Series row:** Cover, title, one status line, optional extra content, actions at the right; divider below.
 - **Update row:** A series row with chapter chips, oldest first. Five chips, then 「還有 N 章」 expands the rest and 「收合」 folds them again. Long chip labels truncate. Chapter titles are free text, so never compute number ranges from them.
-- **Cover wall:** Tiles at least 140px wide with 24px gaps. 「新 N 章」 sits on the cover's lower-left edge. The cover continues reading; everything else is in the ⋯ menu.
+- **Cover wall:** Tiles at least 140px wide with 24px gaps. 「新 N 章」 sits on the cover's lower-left edge; a failed update check sits on the upper-left edge in Danger. The cover continues reading; everything else is in the ⋯ menu.
 - **Menu:** White, 8px radius, 40px items, placed under its trigger and closed by scrolling, resizing, Escape, Tab or an outside press.
 - **Navigation tabs:** 44px items on Side Surface; the current one is filled with Selected Blue. Counts are plain figures at the right.
 - **Filter chips:** Full-radius outline, filled Primary Blue when selected.

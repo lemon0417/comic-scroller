@@ -1,6 +1,7 @@
 import type { SiteKey } from "@domain/library";
 import { EXTENSION_RELEASE_CHECK_INTERVAL_MINUTES } from "@infra/services/extensionRelease";
-import { NEVER, of } from "rxjs";
+import { SeriesUnavailableError, SiteRequestError } from "@sites/errors";
+import { NEVER, of, throwError } from "rxjs";
 
 import {
   ensureBackgroundAlarms,
@@ -43,6 +44,7 @@ function createBackgroundDeps(
     getManifestVersion: jest.fn(() => "4.0.99"),
     getRuntimeUrl: jest.fn((path: string) => `chrome-extension:///${path}`),
     getUpdateCount: jest.fn().mockResolvedValue(0),
+    isOnline: () => true,
     listBackgroundRefreshCandidates: jest.fn().mockResolvedValue([]),
     markSubscriptionCheckedByKey: jest.fn(),
     openTab: jest.fn(),
@@ -320,7 +322,11 @@ describe("background service", () => {
       diff: { before: 0, after: 0, added: 0 },
     });
     expect(applyBackgroundSeriesRefresh).not.toHaveBeenCalled();
-    expect(markSubscriptionCheckedByKey).toHaveBeenCalledWith("dm5:m123", 456);
+    expect(markSubscriptionCheckedByKey).toHaveBeenCalledWith(
+      "dm5:m123",
+      456,
+      "unreadable",
+    );
   });
 
   it("summarizes background updates and refreshes badge", async () => {
@@ -387,6 +393,7 @@ describe("background service", () => {
     expect(markSubscriptionCheckedByKey).toHaveBeenCalledWith(
       "dm5:m123",
       12345,
+      "success",
     );
   });
 
@@ -477,8 +484,71 @@ describe("background service", () => {
     expect(markSubscriptionCheckedByKey).toHaveBeenCalledWith(
       "dm5:m-stuck",
       999,
+      "network",
     );
-    expect(markSubscriptionCheckedByKey).toHaveBeenCalledWith("dm5:m-ok", 999);
+    expect(markSubscriptionCheckedByKey).toHaveBeenCalledWith(
+      "dm5:m-ok",
+      999,
+      "success",
+    );
+  });
+
+  it.each([
+    [new SeriesUnavailableError("gone"), "unavailable"],
+    [new SiteRequestError("404", 404), "unavailable"],
+    [new SiteRequestError("403", 403), "blocked"],
+    [new SiteRequestError("503", 503), "network"],
+    [new SiteRequestError("Failed to fetch"), "network"],
+    [new TypeError("bad parser"), "unreadable"],
+  ])("records %s as %s", async (error, outcome) => {
+    const deps = createBackgroundDeps({
+      getFetchChapters: () => () => throwError(() => error),
+      listBackgroundRefreshCandidates: jest
+        .fn()
+        .mockResolvedValue([
+          createRefreshCandidate("dm5:m1", "https://www.dm5.com/m1/"),
+        ]),
+    });
+    await runBackgroundUpdateSummary(deps, { now: () => 7 });
+    expect(deps.markSubscriptionCheckedByKey).toHaveBeenCalledWith(
+      "dm5:m1",
+      7,
+      outcome,
+    );
+  });
+
+  it("does not blame the site when saving a snapshot fails", async () => {
+    const deps = createBackgroundDeps({
+      applyBackgroundSeriesRefresh: jest
+        .fn()
+        .mockRejectedValue(new Error("db")),
+      getFetchChapters: () => () =>
+        of({
+          chapterList: ["m1"],
+          chapters: { m1: { title: "1", href: "https://www.dm5.com/m1/" } },
+        }),
+      listBackgroundRefreshCandidates: jest
+        .fn()
+        .mockResolvedValue([
+          createRefreshCandidate("dm5:m1", "https://www.dm5.com/m1/"),
+        ]),
+    });
+    const summary = await runBackgroundUpdateSummary(deps, { now: () => 7 });
+    expect(summary.errors).toBe(1);
+    expect(deps.markSubscriptionCheckedByKey).toHaveBeenCalledWith(
+      "dm5:m1",
+      7,
+      undefined,
+    );
+  });
+
+  it("skips the round while offline", async () => {
+    const deps = createBackgroundDeps({ isOnline: () => false });
+    await expect(runBackgroundUpdateSummary(deps)).resolves.toMatchObject({
+      checked: 0,
+      errors: 0,
+    });
+    expect(deps.listBackgroundRefreshCandidates).not.toHaveBeenCalled();
   });
 
   it("handles install and update lifecycle actions", async () => {

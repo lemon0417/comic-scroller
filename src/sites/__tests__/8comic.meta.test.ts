@@ -1,3 +1,4 @@
+import { SeriesUnavailableError } from "@sites/errors";
 import { firstValueFrom } from "rxjs";
 
 import { readSiteFixture } from "../../testUtils/siteFixtures";
@@ -115,6 +116,12 @@ describe("8comic metadata", () => {
       ...expected,
       cover: "",
     });
+  });
+
+  it("recognizes the 200 page of a missing series", () => {
+    expect(() =>
+      parseEightComicMeta("<title>404.找不到頁面</title>", "105"),
+    ).toThrow(SeriesUnavailableError);
   });
 
   it("rejects HTTP failures", async () => {

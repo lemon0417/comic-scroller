@@ -127,7 +127,7 @@
   - 舊版寫回時不保留看不懂的作品與尾端欄位；新版裝置下次同步時，本機獨有項目會再合併寫回，因此追加欄位只能放可遺失的 best-effort 資料
 - manifest 保留 `updatedAt / deviceId / chunkCount / payloadBytes`；v2 新增 `encoding / encodedBytes`，分別記錄編碼方式與 base64 字串 bytes
 - pull merge 以增量方式 upsert series、章節摘要與最後閱讀 ID，不刪除本機完整已讀明細或章節快取
-- `checkedAt` 不進入遠端 payload；既有 subscription merge 時保留本機值，遠端新增項目從 `0` 開始
+- `checkedAt`、`succeededAt` 與 `failure` 不進入遠端 payload（後兩者也不匯出，下次檢查即重建）；既有 subscription merge 時保留本機值，遠端新增項目從 `0` 開始
 - 安全上限 `90 KiB`（92,160 bytes）按壓縮後的 manifest + 分片實際儲存占用（key + JSON 序列化 value）檢查；超額不寫遠端，不自動裁掉追蹤或更新提醒
 - 分片按 UTF-8 計費大小（key + JSON 序列化 value）切割，每片最多 6,000 bytes；寫入前也檢查總儲存量不超過 102,400 bytes，包含 manifest、尚未移除的舊分片與其他既有 key
 - 本機 metadata 的 `payloadBytes / pendingPayloadBytes` 分別是成功 / 失敗當次的原始 JSON UTF-8 bytes；`storageBytes / pendingStorageBytes` 是成功 / 失敗當次壓縮後的 manifest + 分片儲存占用；尚未完成壓縮的錯誤不提供失敗儲存大小

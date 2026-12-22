@@ -16,11 +16,13 @@ import { openExternalUrl } from "@utils/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { List, type RowComponentProps } from "react-window";
 
+import { getCheckFailureText, getCheckTimeText } from "./checkText";
+
 const TILE_MIN_WIDTH = 140;
 const TILE_GAP = 24;
 const TILE_COVER_RATIO = 1.4;
-/** Title, two progress lines and the space under a tile. */
-const TILE_COPY_HEIGHT = 100;
+/** Title, three lines of text and the space under a tile. */
+const TILE_COPY_HEIGHT = 120;
 /** Used until the list has been measured. */
 const DEFAULT_LIST_WIDTH = 980;
 const COVER_ROW_OVERSCAN_COUNT = 2;
@@ -53,6 +55,7 @@ function FollowingTile({
 }: FollowingTileProps) {
   const readPosition = getReadPositionText(item);
   const latestChapter = getLatestChapterText(item);
+  const failure = getCheckFailureText(item.check);
   return (
     <article className="series-tile">
       <button
@@ -66,6 +69,9 @@ function FollowingTile({
           cover={item.cover}
           title={item.title}
         />
+        {failure ? (
+          <span className="series-tile__problem">{failure.label}</span>
+        ) : null}
         {updates ? (
           <span className="series-tile__badge">
             新 {updates.entries.length} 章
@@ -110,6 +116,12 @@ function FollowingTile({
           {latestChapter}
         </p>
       ) : null}
+      <p className="series-tile__progress" title={failure?.description}>
+        {failure ? (
+          <span className="sr-only">{failure.description}，</span>
+        ) : null}
+        {getCheckTimeText(item.check)}
+      </p>
     </article>
   );
 }

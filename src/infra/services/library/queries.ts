@@ -1,4 +1,4 @@
-import { resolveCoverURL } from "@domain/library";
+import { buildSeriesKey, resolveCoverURL } from "@domain/library";
 
 import { openLibraryDb, requestToPromise, transactionDone } from "./db";
 import {
@@ -161,6 +161,9 @@ function buildPopupFeedSnapshot(input: {
   updatesTruncated?: boolean;
 }): PopupFeedSnapshot {
   const subscriptionKeys = input.subscriptions.map((row) => row.seriesKey);
+  const subscriptionsByKey = new Map(
+    input.subscriptions.map((row) => [row.seriesKey as string, row]),
+  );
   const historyKeys = input.history.map((row) => row.seriesKey);
   const update = mapPopupUpdates(
     input.seriesByKey,
@@ -172,7 +175,14 @@ function buildPopupFeedSnapshot(input: {
     input.updateChaptersByKey,
     "subscribe",
     subscriptionKeys,
-  );
+  ).map((entry) => {
+    const row = subscriptionsByKey.get(
+      buildSeriesKey(entry.site, entry.comicsID),
+    );
+    if (!row?.succeededAt && !row?.failure) return entry;
+    const { succeededAt, failure } = row;
+    return { ...entry, check: { succeededAt, failure } };
+  });
   const history = mapPopupSeriesList(
     input.seriesByKey,
     input.updateChaptersByKey,

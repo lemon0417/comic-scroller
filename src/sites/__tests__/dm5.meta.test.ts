@@ -1,4 +1,5 @@
 import { fetchCover$, fetchMeta$ } from "@sites/dm5/meta";
+import { SeriesUnavailableError } from "@sites/errors";
 import { getSiteChapterFetcher } from "@sites/registry";
 import { firstValueFrom, lastValueFrom, type Observable } from "rxjs";
 import { toArray } from "rxjs/operators";
@@ -62,17 +63,22 @@ describe("dm5 metadata", () => {
     expect(fetchMock.mock.calls).toEqual([[rssURL, requestOptions]]);
   });
 
-  // A removed series answers 200 with an empty body.
-  it.each(["", "<rss><channel><title>Empty</title></channel></rss>"])(
-    "rejects RSS without usable chapters (%j)",
-    async (xml) => {
-      const fetchMock = mockResponse(xml);
-      await expect(firstValueFrom(fetchMeta$(seriesURL))).rejects.toThrow(
-        "usable chapter links",
-      );
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-    },
-  );
+  it("reports an empty 200 response as an unavailable series", async () => {
+    mockResponse("");
+    await expect(firstValueFrom(fetchMeta$(seriesURL))).rejects.toBeInstanceOf(
+      SeriesUnavailableError,
+    );
+  });
+
+  it("rejects RSS without usable chapters", async () => {
+    const fetchMock = mockResponse(
+      "<rss><channel><title>Empty</title></channel></rss>",
+    );
+    await expect(firstValueFrom(fetchMeta$(seriesURL))).rejects.toThrow(
+      "usable chapter links",
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 
   it("rejects unsupported series URLs before HTTP", () => {
     const fetchMock = mockResponse("");

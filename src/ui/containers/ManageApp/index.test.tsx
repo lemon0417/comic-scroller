@@ -901,4 +901,53 @@ describe("ManageApp", () => {
       screen.getByRole("dialog", { name: "取消追蹤作品" }),
     ).toBeInTheDocument();
   });
+
+  it.each(["covers", "list"])(
+    "shows and filters failed checks in the %s view",
+    (followingView) => {
+      window.history.replaceState({}, "", "/manage.html?tab=following");
+      const props = {
+        hydrationStatus: "ready",
+        activeAction: null,
+        notice: null,
+        exportUrl: "",
+        exportFilename: "",
+        update: [],
+        history: [],
+        followingView,
+        requestPopupData: jest.fn(),
+      };
+      const healthy = createFeedEntry({
+        category: "subscribe",
+        key: "a",
+        comicsID: "a",
+        title: "正常作品",
+        check: { succeededAt: Date.now() },
+      });
+      const removed = createFeedEntry({
+        category: "subscribe",
+        key: "b",
+        comicsID: "b",
+        title: "下架作品",
+        check: { failure: { kind: "unavailable", count: 1 } },
+      });
+      const { rerender } = render(
+        <TestManageApp {...props} subscribe={[healthy, removed]} />,
+      );
+
+      expect(screen.getByText("2 部作品，1 部檢查失敗")).toBeInTheDocument();
+      expect(screen.getByText(/^上次檢查 今天/)).toBeInTheDocument();
+      expect(screen.getByText(/網站找不到這部作品/)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "檢查失敗" }));
+      expect(screen.queryByText("正常作品")).not.toBeInTheDocument();
+      expect(screen.getByText("下架作品")).toBeInTheDocument();
+
+      rerender(<TestManageApp {...props} subscribe={[healthy]} />);
+      expect(
+        screen.queryByRole("button", { name: "檢查失敗" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText("正常作品")).toBeInTheDocument();
+    },
+  );
 });

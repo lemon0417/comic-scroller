@@ -33,7 +33,7 @@ RSS XML 使用 `fast-xml-parser` 轉成 object tree 後，從 `<channel>` / `<it
 
 不使用作品頁 HTML 作為章節 fallback：作品頁的章節順序因作品而異（由新到舊或由舊到新都有），會讓更新 checkpoint 指向舊章節，RSS 恢復後把舊章節誤報為更新。以下情況直接回報錯誤，不寫入任何資料：
 - RSS request 失敗
-- RSS 沒有任何可用章節連結（已下架作品回傳 200 與空內容）
+- RSS 沒有任何可用章節連結（已下架作品回傳 200 與空內容，以 `SeriesUnavailableError` 回報）
 - 作品 URL 不是 `manhua-*`，在送出 request 前拒絕
 
 背景更新只送出 RSS request；失敗時保留既有章節，等下次輪詢。reader 中 metadata 失敗時圖片仍可閱讀，但該次沒有章節列表，也不記錄閱讀進度。

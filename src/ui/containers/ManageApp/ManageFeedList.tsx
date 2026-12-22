@@ -102,6 +102,7 @@ export function ManageFeedList({
       key={selectedTab}
       busy={busy}
       listKey={`${selectedTab}:${isFollowing ? followingFilter : ""}:${searchKey}`}
+      showChecks={isFollowing}
       removeLabel={isFollowing ? "取消追蹤" : "移除紀錄"}
       rows={rows}
       updatesByKey={updatesByKey}

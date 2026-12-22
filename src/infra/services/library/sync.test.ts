@@ -195,7 +195,7 @@ beforeEach(() => {
   library = createLibrary();
   readLocal.mockImplementation(async () => ({
     state: library,
-    subscriptionCheckedAtByKey: { "dm5:m1": 111 },
+    subscriptionChecksByKey: { "dm5:m1": { checkedAt: 111 } },
   }));
   applyLocal.mockResolvedValue(undefined);
 });
@@ -243,7 +243,7 @@ it("compacts legacy remote data before merging and applying it", async () => {
         }),
       },
     }),
-    { "dm5:m1": 111 },
+    { "dm5:m1": { checkedAt: 111 } },
   );
   expect((await readRemoteWire()).series[0].read).toEqual(["c3"]);
   expect(
@@ -500,7 +500,7 @@ it("reads v2 on a new device and applies the whole ordered library", async () =>
   library = createEmptyLibrarySyncState();
   readLocal.mockResolvedValueOnce({
     state: library,
-    subscriptionCheckedAtByKey: {},
+    subscriptionChecksByKey: {},
   });
   localItems = {
     [LIBRARY_SYNC_STATE_KEY]: { enabled: true, deviceId: "new-device" },
@@ -561,7 +561,7 @@ describe("merging with writes from other devices", () => {
     expect((await pushLibrarySyncIfEnabled()).lastError).toBe("");
     expect(applyLocal).toHaveBeenCalledWith(
       expect.objectContaining({ subscriptions: ["dm5:m1", "dm5:m2"] }),
-      { "dm5:m1": 111 },
+      { "dm5:m1": { checkedAt: 111 } },
     );
     expect(
       (await readRemoteWire()).subscriptions.map((item) => item.seriesKey),

@@ -13,6 +13,6 @@ describe("getCoverWallLayout", () => {
 
   it("sizes rows from the tile width", () => {
     // 6 columns with 5 gaps of 24 px: 146.67 px wide, 5:7 covers.
-    expect(getCoverWallLayout(1000).rowHeight).toBe(206 + 100);
+    expect(getCoverWallLayout(1000).rowHeight).toBe(206 + 120);
   });
 });

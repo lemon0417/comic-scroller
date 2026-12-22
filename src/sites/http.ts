@@ -1,5 +1,7 @@
 import { Observable } from "rxjs";
 
+import { SiteRequestError } from "./errors";
+
 export function fetchText$(
   url: string,
   source: string,
@@ -12,7 +14,10 @@ export function fetchText$(
     void fetch(url, { ...options, signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) {
-          throw new Error(`${source} request failed: ${response.status}`);
+          throw new SiteRequestError(
+            `${source} request failed: ${response.status}`,
+            response.status,
+          );
         }
         return response.text();
       })
@@ -26,7 +31,13 @@ export function fetchText$(
         (error: unknown) => {
           if (subscriber.closed) return;
           settled = true;
-          subscriber.error(error);
+          subscriber.error(
+            error instanceof SiteRequestError
+              ? error
+              : new SiteRequestError(
+                  error instanceof Error ? error.message : String(error),
+                ),
+          );
         },
       );
 

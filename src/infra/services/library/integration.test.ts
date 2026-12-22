@@ -814,6 +814,7 @@ describe("library integration", () => {
         getManifestVersion: () => "4.4.0",
         getRuntimeUrl: (path: string) => path,
         getUpdateCount: queries.getUpdateCount,
+        isOnline: () => true,
         listBackgroundRefreshCandidates:
           queries.listBackgroundRefreshCandidates,
         markSubscriptionCheckedByKey: mutations.markSubscriptionCheckedByKey,
@@ -851,7 +852,7 @@ describe("library integration", () => {
       expect(wire[0][0][0]).toBe(syncCode);
       await syncPersistence.applyLibrarySyncState(
         syncModel.syncIndexedRowsToState(wire),
-        localSync.subscriptionCheckedAtByKey,
+        localSync.subscriptionChecksByKey,
       );
       expect(await readSeriesGroupCheckpoints(seriesKey)).toEqual(
         expectedCheckpoints,
@@ -1074,6 +1075,7 @@ describe("library integration", () => {
         getManifestVersion: () => "4.4.0",
         getRuntimeUrl: (path: string) => path,
         getUpdateCount: queries.getUpdateCount,
+        isOnline: () => true,
         listBackgroundRefreshCandidates:
           queries.listBackgroundRefreshCandidates,
         markSubscriptionCheckedByKey: mutations.markSubscriptionCheckedByKey,
@@ -1781,6 +1783,44 @@ describe("library integration", () => {
     ]);
   });
 
+  it("keeps check results until the next outcome and through rewrites", async () => {
+    const seriesKey = "dm5:m123";
+    await mutations.applyReaderSeriesState(
+      "dm5",
+      "m123",
+      { title: "Demo", url: "https://www.dm5.com/m123/" },
+      "m1",
+    );
+    await mutations.setSeriesSubscriptionByKey(seriesKey, true);
+    const readCheck = async () =>
+      (await queries.getPopupFeedSnapshot()).subscribe[0].check;
+    expect(await readCheck()).toBeUndefined();
+
+    await mutations.markSubscriptionCheckedByKey(seriesKey, 100, "success");
+    expect(await readCheck()).toEqual({ succeededAt: 100 });
+
+    await mutations.markSubscriptionCheckedByKey(seriesKey, 200, "network");
+    await mutations.markSubscriptionCheckedByKey(seriesKey, 300, "unavailable");
+    // A local problem says nothing about the site.
+    await mutations.markSubscriptionCheckedByKey(seriesKey, 400);
+    const failed = {
+      succeededAt: 100,
+      failure: { kind: "unavailable", count: 2 },
+    };
+    expect(await readCheck()).toEqual(failed);
+
+    const local = await syncPersistence.readLibrarySyncState();
+    await syncPersistence.applyLibrarySyncState(
+      local.state,
+      local.subscriptionChecksByKey,
+    );
+    expect(await readCheck()).toEqual(failed);
+    expect(syncModel.syncStateToIndexedRows(local.state)[1]).toEqual([1]);
+
+    await mutations.markSubscriptionCheckedByKey(seriesKey, 500, "success");
+    expect(await readCheck()).toEqual({ succeededAt: 500 });
+  });
+
   it("round-trips subscription polling metadata through dump v2", async () => {
     await compat.importLibraryDump({
       format: "comic-scroller-db-dump",
@@ -1959,8 +1999,8 @@ describe("library integration", () => {
     const local = await syncPersistence.readLibrarySyncState();
     expect(Object.keys(local.state.seriesByKey)).toEqual(["dm5:m123"]);
     expect(local.state.seriesByKey["dm5:m123"].readChapterIDs).toEqual(["m1"]);
-    expect(local.subscriptionCheckedAtByKey).toEqual({
-      "dm5:m123": 111,
+    expect(local.subscriptionChecksByKey).toEqual({
+      "dm5:m123": { checkedAt: 111 },
     });
     expect(
       Object.keys(local.state.seriesByKey["dm5:m123"].chapterSummaries),
@@ -2022,7 +2062,7 @@ describe("library integration", () => {
 
     await syncPersistence.applyLibrarySyncState(
       mergedState,
-      local.subscriptionCheckedAtByKey,
+      local.subscriptionChecksByKey,
     );
 
     const localState = await queries.getReaderSeriesState("dm5:m123");

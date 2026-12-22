@@ -4,6 +4,7 @@ import type {
   ReaderSeriesMutationResult,
   ReadProgressMutationResult,
   SeriesChapterSnapshot,
+  SeriesCheckFailureKind,
   SeriesCleanupResult,
 } from "@domain/library";
 import {
@@ -17,6 +18,7 @@ import {
   addReadChapterInTransaction,
   composeSeriesRecord,
   createSeriesRow,
+  getSubscriptionCheckData,
   loadOrderedSubscriptionRowsInTransaction,
   loadReadChapterIDsInTransaction,
   loadRowsByPositionInTransaction,
@@ -306,13 +308,13 @@ async function prependOrderedSeriesKeyInTransaction(
   store: IDBObjectStore,
   seriesKey: string,
   input: {
-    currentRows: Array<{
-      seriesKey: string;
-      position: number;
-      checkedAt?: number;
-    }>;
+    currentRows: Array<
+      Pick<SubscriptionRow, "seriesKey" | "position"> & Partial<SubscriptionRow>
+    >;
     limit?: number;
-    resolveRowData?: (row?: { checkedAt?: number }) => Record<string, unknown>;
+    resolveRowData?: (
+      row?: Partial<SubscriptionRow>,
+    ) => Record<string, unknown>;
   },
 ) {
   const {
@@ -674,9 +676,7 @@ export async function setSeriesSubscriptionByKey(
   if (subscribed) {
     await prependOrderedSeriesKeyInTransaction(subscriptionsStore, seriesKey, {
       currentRows: subscriptionRows,
-      resolveRowData: (row?: { checkedAt?: number }) => ({
-        checkedAt: Number(row?.checkedAt || 0),
-      }),
+      resolveRowData: getSubscriptionCheckData,
     });
   } else {
     await removeOrderedSeriesKeyInTransaction(subscriptionsStore, seriesKey);
@@ -740,9 +740,7 @@ export async function toggleSeriesSubscriptionByKey(seriesKey: string) {
   if (nextSubscribed) {
     await prependOrderedSeriesKeyInTransaction(subscriptionsStore, seriesKey, {
       currentRows: subscriptionRows,
-      resolveRowData: (row?: { checkedAt?: number }) => ({
-        checkedAt: Number(row?.checkedAt || 0),
-      }),
+      resolveRowData: getSubscriptionCheckData,
     });
   } else {
     await removeOrderedSeriesKeyInTransaction(subscriptionsStore, seriesKey);
@@ -777,9 +775,14 @@ export async function setSeriesSubscription(
   return setSeriesSubscriptionByKey(buildSeriesKey(site, comicsID), subscribed);
 }
 
+/**
+ * Records one background check. Without an outcome (a local problem, not the
+ * site's) only the attempt time changes.
+ */
 export async function markSubscriptionCheckedByKey(
   seriesKey: string,
   checkedAt = Date.now(),
+  outcome?: "success" | SeriesCheckFailureKind,
 ) {
   await ensureLibraryReady();
   const db = await openLibraryDb();
@@ -790,14 +793,30 @@ export async function markSubscriptionCheckedByKey(
     subscriptionsStore.get(seriesKey),
   );
   if (row) {
+    const { failure, ...rest } = row;
+    const nextFailure =
+      outcome === "success"
+        ? undefined
+        : outcome
+          ? { kind: outcome, count: (failure?.count || 0) + 1 }
+          : failure;
     await requestToPromise(
       subscriptionsStore.put({
-        ...row,
+        ...rest,
         checkedAt,
+        ...(outcome === "success" ? { succeededAt: checkedAt } : {}),
+        ...(nextFailure ? { failure: nextFailure } : {}),
       }),
     );
   }
   await done;
+  if (row && outcome) {
+    await emitLibrarySignal(
+      "subscriptionChecked",
+      ["subscriptions"],
+      [seriesKey],
+    );
+  }
 }
 
 export async function dismissSeriesUpdate(

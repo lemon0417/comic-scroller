@@ -2,7 +2,10 @@ import type {
   BackgroundCheckResponse,
   BackgroundSummary,
 } from "@domain/developerTools";
-import type { BackgroundRefreshCandidate } from "@domain/library";
+import type {
+  BackgroundRefreshCandidate,
+  SeriesCheckFailureKind,
+} from "@domain/library";
 import { validateChapterGroups } from "@domain/library";
 import {
   EXTENSION_RELEASE_CHECK_INTERVAL_MINUTES,
@@ -18,6 +21,7 @@ import {
   setLibraryVersion,
   withBatchedLibrarySignals,
 } from "@infra/services/library/background";
+import { SeriesUnavailableError, SiteRequestError } from "@sites/errors";
 import {
   buildReaderPageSearch,
   matchReaderRoute,
@@ -25,7 +29,7 @@ import {
 } from "@sites/readerRoute";
 import { getSiteChapterFetcher } from "@sites/registry";
 import type { SiteChapterFetcher, SiteChapterSnapshot } from "@sites/types";
-import { firstValueFrom, timeout } from "rxjs";
+import { firstValueFrom, timeout, TimeoutError } from "rxjs";
 
 const UPDATE_NOTIFICATION_ID = "Comics Scroller Update";
 const BACKGROUND_UPDATE_BATCH_SIZE = 20;
@@ -54,6 +58,7 @@ type BackgroundServiceDeps = {
   getManifestVersion: () => string;
   getRuntimeUrl: (path: string) => string;
   getUpdateCount: typeof getUpdateCount;
+  isOnline: () => boolean;
   listBackgroundRefreshCandidates: typeof listBackgroundRefreshCandidates;
   markSubscriptionCheckedByKey: typeof markSubscriptionCheckedByKey;
   openTab: (options: { url: string }) => void;
@@ -131,6 +136,7 @@ function getDefaultDeps(): BackgroundServiceDeps {
     getManifestVersion: () => chrome.runtime.getManifest().version,
     getRuntimeUrl: (path) => chrome.runtime.getURL(path),
     getUpdateCount,
+    isOnline: () => navigator.onLine,
     listBackgroundRefreshCandidates,
     markSubscriptionCheckedByKey,
     openTab: (options) => chrome.tabs.create(options),
@@ -216,12 +222,30 @@ async function runWithConcurrency<T, R>(
   return results;
 }
 
+function classifyCheckFailure(error: unknown): SeriesCheckFailureKind {
+  if (error instanceof SeriesUnavailableError) return "unavailable";
+  if (error instanceof TimeoutError) return "network";
+  if (!(error instanceof SiteRequestError)) return "unreadable";
+  switch (error.status) {
+    case 404:
+    case 410:
+      return "unavailable";
+    case 401:
+    case 403:
+    case 429:
+      return "blocked";
+    default:
+      return "network";
+  }
+}
+
 async function checkSubscribedSeries(
   candidate: BackgroundRefreshCandidate,
   deps: BackgroundServiceDeps,
   options: Required<BackgroundUpdateOptions>,
 ) {
   let shouldCountChecked = false;
+  let outcome: "success" | SeriesCheckFailureKind | undefined;
   const { seriesKey, site, comicsID, url } = candidate;
 
   try {
@@ -231,19 +255,26 @@ async function checkSubscribedSeries(
 
     shouldCountChecked = true;
 
-    const snapshot = validateBackgroundChapterSnapshot(
-      await fetchLatestChapterSnapshot(
-        site,
-        url,
-        deps.getFetchChapters,
-        options.timeoutMs,
-      ),
-    );
+    let snapshot: SiteChapterSnapshot;
+    try {
+      snapshot = validateBackgroundChapterSnapshot(
+        await fetchLatestChapterSnapshot(
+          site,
+          url,
+          deps.getFetchChapters,
+          options.timeoutMs,
+        ),
+      );
+    } catch (error) {
+      outcome = classifyCheckFailure(error);
+      throw error;
+    }
     const { addedCount } = await deps.applyBackgroundSeriesRefresh(
       site,
       comicsID,
       snapshot,
     );
+    outcome = "success";
 
     return {
       checked: 1,
@@ -254,7 +285,11 @@ async function checkSubscribedSeries(
     return { checked: shouldCountChecked ? 1 : 0, updated: 0, errors: 1 };
   } finally {
     try {
-      await deps.markSubscriptionCheckedByKey(seriesKey, options.now());
+      await deps.markSubscriptionCheckedByKey(
+        seriesKey,
+        options.now(),
+        outcome,
+      );
     } catch {
       // Scheduling metadata must not break the whole background refresh batch.
     }
@@ -286,7 +321,10 @@ async function executeBackgroundUpdateSummary(
   };
 
   const [candidates, beforeCount] = await Promise.all([
-    deps.listBackgroundRefreshCandidates(normalizedOptions.batchSize),
+    // Offline, every site would look broken.
+    deps.isOnline()
+      ? deps.listBackgroundRefreshCandidates(normalizedOptions.batchSize)
+      : [],
     deps.getUpdateCount(),
   ]);
   const results = await deps.withBatchedLibrarySignals(() =>
