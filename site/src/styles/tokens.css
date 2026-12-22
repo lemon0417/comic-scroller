@@ -1,0 +1,37 @@
+/* Clear sky palette, shared by the home page and the docs. See DESIGN.md. */
+:root,
+::backdrop {
+  --cs-paper: #0f1620;
+  --cs-side: #151e2a;
+  --cs-wash: #17263a;
+  --cs-selected: #1d3553;
+  --cs-ink: #eef3f9;
+  --cs-ink-soft: #c9d4e1;
+  --cs-ink-muted: #9dacbe;
+  --cs-line: #2a3747;
+  --cs-link: #8dbbf1;
+  --cs-band: #0f54ad;
+  --cs-primary: #1769d2;
+  --cs-primary-pressed: #0f54ad;
+  --cs-focus: #8dbbf1;
+  --cs-font:
+    system-ui, -apple-system, BlinkMacSystemFont, "PingFang TC", "Segoe UI",
+    "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"],
+[data-theme="light"] ::backdrop {
+  --cs-paper: #ffffff;
+  --cs-side: #f5f8fb;
+  --cs-wash: #edf4fc;
+  --cs-selected: #dfecfb;
+  --cs-ink: #182230;
+  --cs-ink-soft: #303e50;
+  --cs-ink-muted: #526072;
+  --cs-line: #dce3eb;
+  --cs-link: #1769d2;
+  --cs-band: #1769d2;
+  --cs-focus: #1769d2;
+  color-scheme: light;
+}

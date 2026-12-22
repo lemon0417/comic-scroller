@@ -1,0 +1,497 @@
+/* Home page. The slanted panel edges come from the app icon. */
+:root {
+  --slant: clamp(28px, 5vw, 72px);
+  --gutter: clamp(20px, 4vw, 48px);
+  --page: 1120px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: #8291a3 transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--cs-paper);
+  color: var(--cs-ink);
+  font: 17px/1.75 var(--cs-font);
+}
+
+::selection {
+  background: var(--cs-primary);
+  color: #ffffff;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cs-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 750;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(40px, 6.4vw, 80px);
+  line-height: 1.12;
+}
+
+h1 span {
+  display: inline-block;
+}
+
+h2 {
+  font-size: clamp(28px, 3.6vw, 44px);
+}
+
+:lang(en) :is(h1, h2) {
+  letter-spacing: -0.022em;
+}
+
+.wrap {
+  max-width: calc(var(--page) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.small {
+  font-size: 15px;
+  color: var(--cs-ink-muted);
+}
+
+/* Navigation */
+.nav .wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav__item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--cs-ink-soft);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 180ms ease-out;
+}
+
+.nav__item:hover {
+  background: var(--cs-side);
+}
+
+.nav__item[aria-pressed="true"],
+.nav__item[aria-current="true"] {
+  color: var(--cs-ink);
+  font-weight: 650;
+}
+
+.nav__item[aria-current="true"] {
+  text-decoration: underline 2px var(--cs-primary);
+  text-underline-offset: 0.45em;
+}
+
+.languages {
+  display: flex;
+  margin-left: 4px;
+}
+
+/* Hero */
+.hero {
+  padding-top: clamp(36px, 5.5vw, 72px);
+}
+
+.lead {
+  max-width: 34em;
+  margin-top: 20px;
+  color: var(--cs-ink-soft);
+  font-size: clamp(17px, 1.5vw, 20px);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 28px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 8px;
+  background: var(--cs-primary);
+  color: #ffffff;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background-color 180ms ease-out;
+}
+
+.button:hover {
+  background: var(--cs-primary-pressed);
+}
+
+.link {
+  color: var(--cs-link);
+  font-weight: 600;
+}
+
+/* A real toolbar over a real run of pages that keeps moving with the scroll. */
+.reader {
+  margin-top: clamp(36px, 4.5vw, 60px);
+  overflow: hidden;
+  border-radius: 12px;
+  background: #e8edf3;
+  box-shadow: 0 18px 48px rgb(24 34 48 / 0.18);
+  view-timeline: --reader block;
+}
+
+.reader__bar {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  border-bottom: 1px solid #dce3eb;
+}
+
+.reader__pages {
+  height: min(66vh, 640px);
+  overflow: hidden;
+}
+
+.reader__pages img {
+  width: 100%;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reader__pages img {
+      animation: read linear both;
+    }
+
+    /* Keep this a separate rule: the CSS minifier folds the timeline into the
+       shorthand above, which browsers reject. */
+    .reader .reader__pages img {
+      animation-timeline: --reader;
+      animation-range: entry 60% exit 100%;
+    }
+  }
+}
+
+@keyframes read {
+  to {
+    transform: translateY(-62%);
+  }
+}
+
+.caption {
+  margin-top: 16px;
+}
+
+/* Popup */
+.popup {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  padding-top: clamp(88px, 11vw, 152px);
+}
+
+.popup__panel {
+  padding: 56px calc(var(--slant) + 40px) 56px 48px;
+  border-radius: 12px;
+  background: var(--cs-wash);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+}
+
+.popup__panel img {
+  width: 100%;
+  border-radius: 10px;
+  box-shadow: 0 10px 32px rgb(24 34 48 / 0.16);
+}
+
+.popup__copy {
+  align-self: center;
+  padding-left: clamp(12px, 2.4vw, 32px);
+}
+
+.popup__copy p {
+  max-width: 30em;
+  margin-top: 18px;
+  color: var(--cs-ink-soft);
+}
+
+/* Library */
+.library {
+  padding-top: clamp(88px, 10vw, 136px);
+}
+
+.library__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 16px 48px;
+  align-items: end;
+}
+
+.library__head p {
+  max-width: 36em;
+  color: var(--cs-ink-soft);
+}
+
+.library__shot {
+  margin-top: 40px;
+  overflow: hidden;
+  border: 1px solid var(--cs-line);
+  border-radius: 12px;
+}
+
+.library__shot img {
+  width: 100%;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 40px;
+  margin: 32px 0 0;
+}
+
+.facts dt {
+  font-weight: 650;
+}
+
+.facts dd {
+  margin: 4px 0 0;
+  color: var(--cs-ink-muted);
+  font-size: 16px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+/* Supported sites */
+.sites {
+  padding-block: clamp(88px, 10vw, 136px) clamp(72px, 8vw, 112px);
+}
+
+.sites ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 44px;
+  margin: 28px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.sites li {
+  font-size: clamp(20px, 2.1vw, 27px);
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.sites small {
+  margin-left: 8px;
+  color: var(--cs-ink-muted);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+/* Install: the last panel, running off the bottom of the page. */
+.band {
+  --cs-focus: #ffffff;
+  padding-top: calc(var(--slant) + clamp(56px, 7vw, 96px));
+  background: var(--cs-band);
+  color: #ffffff;
+  clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px 48px;
+  margin: 44px 0 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.steps li {
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  display: block;
+  margin-bottom: 14px;
+  font-size: 44px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.steps code {
+  padding: 0.12em 0.4em;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.18);
+  font: 0.92em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.band .actions {
+  margin-top: 44px;
+}
+
+.band .button {
+  background: #ffffff;
+  color: #0f54ad;
+}
+
+.band .button:hover {
+  background: #dfecfb;
+}
+
+.band .link {
+  color: #ffffff;
+}
+
+.band__note {
+  max-width: 42em;
+  margin-top: 20px;
+  font-size: 15px;
+}
+
+footer {
+  margin-top: clamp(72px, 8vw, 112px);
+  padding-block: 24px 36px;
+  border-top: 1px solid rgb(255 255 255 / 0.28);
+  font-size: 15px;
+}
+
+footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+}
+
+footer span {
+  margin-right: auto;
+}
+
+@media (max-width: 800px) {
+  .nav__item--wide {
+    display: none;
+  }
+
+  .popup,
+  .library__head,
+  .facts,
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .popup {
+    gap: 32px;
+  }
+
+  .popup__copy {
+    order: -1;
+    padding-left: 0;
+  }
+
+  .popup__panel {
+    padding: 28px 28px calc(var(--slant) + 28px);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+  }
+
+  .reader__pages {
+    height: 56vh;
+  }
+
+  /* Skip the library's side navigation so the covers stay legible. */
+  .library__shot img {
+    width: 215%;
+    max-width: none;
+    margin-left: -37%;
+  }
+
+  .steps li {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+  }
+
+  .steps li::before {
+    margin: 0;
+    font-size: 30px;
+    line-height: 1.7rem;
+  }
+
+  .actions .button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .nav .wrap {
+    gap: 0;
+  }
+
+  .nav__item {
+    padding-inline: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  * {
+    transition: none !important;
+  }
+}

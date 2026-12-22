@@ -43,16 +43,16 @@ For general users, the recommended installation path is loading the unpacked ext
 
 ### Install from a Release Build
 
-1. Download the latest release asset.
-2. Extract the archive so you can access the built extension files.
+1. Download the latest `comic-scroller-<version>.zip` from [Releases](https://github.com/lemon0417/comic-scroller/releases/latest).
+2. Extract it to a folder you will keep; Chrome loads the extension from there.
 3. Open `chrome://extensions`.
 4. Enable **Developer mode**.
 5. Click **Load unpacked**.
-6. Select the extracted `dist/` directory.
+6. Select the extracted folder, the one that contains `manifest.json`.
 
 ### Notes
 
-- The unpacked `dist/` build is the most reliable manual installation path.
+- Loading the extracted zip is the most reliable manual installation path.
 - Signed `crx` artifacts are included in releases, but they are mainly useful for managed deployment or Linux self-hosted update flows.
 - After installation, open a supported chapter page and Comic Scroller will redirect it into the reader page.
 

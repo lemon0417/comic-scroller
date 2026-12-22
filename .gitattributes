@@ -45,6 +45,7 @@ yarn.lock text eol=lf
 *.jpg binary
 *.jpeg binary
 *.gif binary
+*.webp binary
 *.ico binary
 *.woff binary
 *.woff2 binary

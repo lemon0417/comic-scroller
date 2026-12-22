@@ -1,0 +1,207 @@
+---
+import "../styles/tokens.css";
+import "../styles/home.css";
+
+import { HOME_COPY, type HomeLocale } from "../i18n/home";
+
+type Props = { locale: HomeLocale };
+
+const { locale } = Astro.props;
+const copy = HOME_COPY[locale];
+
+const basePath = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const withBase = (path: string) => `${basePath}${path}`;
+const homeURL = (target: HomeLocale) =>
+  new URL(withBase(HOME_COPY[target].path), Astro.site).href;
+
+const repoHref = "https://github.com/lemon0417/comic-scroller";
+const releaseHref = `${repoHref}/releases/latest`;
+const installHref = withBase(`${copy.path}install/`);
+const languages: { locale: HomeLocale; label: string }[] = [
+  { locale: "zh-TW", label: "繁中" },
+  { locale: "en", label: "EN" },
+];
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{copy.title}</title>
+    <meta name="description" content={copy.description} />
+    <link rel="icon" href={withBase("favicon.svg")} type="image/svg+xml" />
+    <link rel="canonical" href={homeURL(locale)} />
+    {languages.map((item) => <link rel="alternate" hreflang={item.locale} href={homeURL(item.locale)} />)}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={copy.title} />
+    <meta property="og:description" content={copy.description} />
+    <meta property="og:url" content={homeURL(locale)} />
+    {/* Same storage key as Starlight, so the choice carries over to the docs. */}
+    <script is:inline>
+      (() => {
+        const stored = typeof localStorage !== "undefined" && localStorage.getItem("starlight-theme");
+        const theme = stored || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap">
+        <a class="brand" href={withBase(copy.path)}>
+          <img src={withBase("favicon.svg")} alt="" width="28" height="28" />Comic Scroller
+        </a>
+        <a class="nav__item nav__item--wide" href={installHref}>{copy.navInstall}</a>
+        <a class="nav__item nav__item--wide" href={repoHref}>GitHub</a>
+        <button class="nav__item" type="button" id="theme-toggle" aria-pressed="false">{copy.dark}</button>
+        <nav class="languages" aria-label={copy.language}>
+          {
+            languages.map((item) => (
+              <a
+                class="nav__item"
+                href={withBase(HOME_COPY[item.locale].path)}
+                lang={item.locale}
+                hreflang={item.locale}
+                aria-current={item.locale === locale ? "true" : undefined}
+              >
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero wrap">
+        <h1>{copy.heading.map((phrase) => <span>{phrase}</span>)}</h1>
+        <p class="lead">{copy.lead}</p>
+        <div class="actions">
+          <a class="button" href={releaseHref}>{copy.download}</a>
+          <a class="link" href="#install">{copy.howToInstall}</a>
+        </div>
+        <div class="reader">
+          <picture>
+            <source
+              media="(max-width: 640px)"
+              srcset={withBase("showcase/reader-bar-narrow.webp")}
+              width="780"
+              height="192"
+            />
+            <img
+              class="reader__bar"
+              src={withBase("showcase/reader-bar.webp")}
+              alt={copy.readerBarAlt}
+              width="2560"
+              height="96"
+            />
+          </picture>
+          <div class="reader__pages">
+            <img
+              src={withBase("showcase/reader-strip.webp")}
+              alt={copy.readerPagesAlt}
+              width="2560"
+              height="9104"
+            />
+          </div>
+        </div>
+        {copy.caption && <p class="small caption">{copy.caption}</p>}
+      </section>
+
+      <section class="popup wrap">
+        <div class="popup__panel">
+          <img
+            src={withBase("showcase/popup.webp")}
+            alt={copy.popup.alt}
+            width="1040"
+            height="1280"
+            loading="lazy"
+          />
+        </div>
+        <div class="popup__copy">
+          <h2>{copy.popup.heading}</h2>
+          <p>{copy.popup.body}</p>
+        </div>
+      </section>
+
+      <section class="library wrap">
+        <div class="library__head">
+          <h2>{copy.library.heading}</h2>
+          <p>{copy.library.body}</p>
+        </div>
+        <div class="library__shot">
+          <img
+            src={withBase("showcase/library.webp")}
+            alt={copy.library.alt}
+            width="2560"
+            height="1600"
+            loading="lazy"
+          />
+        </div>
+        <dl class="facts">
+          {
+            copy.facts.map((fact) => (
+              <div>
+                <dt>{fact.title}</dt>
+                <dd>{fact.body}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section class="sites wrap">
+        <h2>{copy.sites.heading}</h2>
+        <ul>
+          {copy.sites.list.map((site) => <li>{site.name}{site.note && <small>{site.note}</small>}</li>)}
+        </ul>
+        <p class="small">{copy.sites.body}</p>
+      </section>
+    </main>
+
+    <div class="band" id="install">
+      <section class="wrap">
+        <h2>{copy.install.heading}</h2>
+        <ol class="steps">
+          {copy.install.steps.map((step) => <li><div set:html={step} /></li>)}
+        </ol>
+        <div class="actions">
+          <a class="button" href={releaseHref}>{copy.download}</a>
+          <a class="link" href={installHref}>{copy.install.more}</a>
+        </div>
+        <p class="band__note">{copy.install.note}</p>
+      </section>
+      <footer>
+        <div class="wrap">
+          <span>{copy.license}</span>
+          <a href={repoHref}>GitHub</a>
+          <a href={withBase(`${copy.path}development/`)}>{copy.devDocs}</a>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      const root = document.documentElement;
+      const toggle = document.getElementById("theme-toggle");
+      const systemLight = matchMedia("(prefers-color-scheme: light)");
+
+      const apply = (theme: "light" | "dark") => {
+        root.dataset.theme = theme;
+        toggle?.setAttribute("aria-pressed", String(theme === "dark"));
+      };
+
+      apply(root.dataset.theme === "light" ? "light" : "dark");
+      toggle?.addEventListener("click", () => {
+        const next = root.dataset.theme === "dark" ? "light" : "dark";
+        localStorage.setItem("starlight-theme", next);
+        apply(next);
+      });
+      systemLight.addEventListener("change", () => {
+        if (!localStorage.getItem("starlight-theme")) {
+          apply(systemLight.matches ? "light" : "dark");
+        }
+      });
+    </script>
+  </body>
+</html>

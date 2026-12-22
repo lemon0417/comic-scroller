@@ -8,7 +8,7 @@ Comic Scroller is a reader-first product interface with a **clear sky** palette 
 - **Variance:** Predictable, 3/10. Repeated reader and library actions stay in familiar positions.
 - **Motion:** Static Restrained, 2/10. Motion confirms state changes and loading only.
 - **Personality:** Clean, bright, direct, local, and dependable.
-- **Scope:** This document describes the extension (reader, popup, manage). The website under `site/` still uses its earlier parchment look and has not been moved to this system.
+- **Scope:** Sections 1–7 describe the extension (reader, popup, manage). The website under `site/` uses the same palette and type; its own rules are in section 8.
 - **Source of truth:** `--cs-color-*` variables and component classes in `src/styles/tailwind.css`.
 
 ## 2. Color Palette & Roles
@@ -105,3 +105,13 @@ Hierarchy comes from weight, ink strength and spacing. Do not use negative lette
 - No cards around rows, nested cards or decorative counters.
 - No unexplained destructive action, unlabeled icon control, invisible focus state or text below WCAG AA contrast.
 - No emojis as interface icons and no decorative perpetual motion.
+
+## 8. Website (`site/`)
+
+- **Tokens:** `site/src/styles/tokens.css` holds the palette for the home page and the docs. Light values match section 2. Dark mode exists only on the website: page `#0F1620`, ink `#EEF3F9`, links `#8DBBF1`; filled buttons stay Primary Blue.
+- **Type:** the same system stack, no remote fonts. The home page title is 40–80px and section titles 28–44px, weight 750. English titles use -0.022em tracking; Chinese titles use none.
+- **Home page order:** title and download, reader, popup, library, supported sites, install. One idea per section, with a real screenshot instead of icon cards.
+- **Slanted edges** come from the app icon and appear twice: the popup panel and the top of the install band. The install band is Primary Blue and runs off the bottom of the page. Do not add more slants.
+- **Motion:** the pages inside the reader screenshot move with the page scroll, crossing from one chapter to the next. It is the only animation, and reduced motion turns it off.
+- **Copy:** say what a thing does in plain words. Headings are labels, not slogans. Chinese and English are written separately and kept in step in `site/src/i18n/home.ts`.
+- **Screenshots:** always the current interface, with comic pages, covers and series titles pixelated. Steps are in `docs/02-dev/site.md`.
