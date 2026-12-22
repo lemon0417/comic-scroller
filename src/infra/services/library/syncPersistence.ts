@@ -1,4 +1,9 @@
-import { openLibraryDb, requestToPromise, transactionDone } from "./db";
+import {
+  openLibraryDb,
+  putRowsInTransaction,
+  requestToPromise,
+  transactionDone,
+} from "./db";
 import {
   createSeriesRow,
   getSubscriptionCheckData,
@@ -11,7 +16,6 @@ import type {
   HistoryRow,
   SeriesRow,
   SubscriptionRow,
-  UpdateRow,
 } from "./schema";
 import {
   CHAPTERS_STORE,
@@ -29,7 +33,11 @@ import type {
   LibrarySyncSeriesStateV1,
   LibrarySyncStateV1,
 } from "./syncModel";
-import { createEmptyLibrarySyncState } from "./syncModel";
+import {
+  createEmptyLibrarySyncState,
+  getNamedChapterIDs,
+  groupUpdateChapterIDs,
+} from "./syncModel";
 
 type SubscriptionChecks = Record<
   string,
@@ -40,19 +48,6 @@ export type LocalLibrarySyncState = {
   state: LibrarySyncStateV1;
   subscriptionChecksByKey: SubscriptionChecks;
 };
-
-function groupChapterIDsBySeriesKey(rows: UpdateRow[]) {
-  return rows.reduce<Record<string, string[]>>((acc, row) => {
-    if (!row.seriesKey || !row.chapterID) {
-      return acc;
-    }
-    acc[row.seriesKey] = uniqueStrings([
-      ...(acc[row.seriesKey] || []),
-      row.chapterID,
-    ]);
-    return acc;
-  }, {});
-}
 
 function buildChapterLookupKey(seriesKey: string, chapterID: string) {
   return `${seriesKey}::${chapterID}`;
@@ -125,14 +120,14 @@ export async function readLibrarySyncState(): Promise<LocalLibrarySyncState> {
   );
   await rowsDone;
   const series = seriesRows.filter((row): row is SeriesRow => Boolean(row));
-  const updatesBySeriesKey = groupChapterIDsBySeriesKey(updates);
+  const updatesBySeriesKey = groupUpdateChapterIDs(updates);
   const chapterIDsBySeriesKey = series.reduce<Record<string, string[]>>(
     (acc, row) => {
-      acc[row.seriesKey] = uniqueStrings([
+      acc[row.seriesKey] = getNamedChapterIDs(
         row.latestChapterID,
         row.lastRead,
-        ...(updatesBySeriesKey[row.seriesKey] || []),
-      ]);
+        updatesBySeriesKey.get(row.seriesKey),
+      );
       return acc;
     },
     {},
@@ -218,8 +213,7 @@ async function upsertProjectedChapters(
     -1,
   );
 
-  for (let index = 0; index < chapterList.length; index += 1) {
-    const chapterID = chapterList[index];
+  const rows = chapterList.map((chapterID, index): ChapterRow => {
     const chapter = chapterSummaries[chapterID];
     const existing = existingByChapterID.get(chapterID);
     const orderIndex = existing
@@ -227,16 +221,15 @@ async function upsertProjectedChapters(
       : index === 0
         ? --minOrderIndex
         : ++maxOrderIndex;
-    await requestToPromise(
-      chaptersStore.put({
-        seriesKey,
-        chapterID,
-        title: chapter?.title || existing?.title || "",
-        href: chapter?.href || existing?.href || "",
-        orderIndex,
-      }),
-    );
-  }
+    return {
+      seriesKey,
+      chapterID,
+      title: chapter?.title || existing?.title || "",
+      href: chapter?.href || existing?.href || "",
+      orderIndex,
+    };
+  });
+  await putRowsInTransaction(chaptersStore, rows);
 }
 
 export async function applyLibrarySyncState(
@@ -302,9 +295,10 @@ export async function applyLibrarySyncState(
       chapterList,
       syncSeries.chapterSummaries,
     );
-    for (const chapterID of uniqueStrings(record.read)) {
-      await requestToPromise(readsStore.put({ seriesKey, chapterID }));
-    }
+    await putRowsInTransaction(
+      readsStore,
+      record.read.map((chapterID) => ({ seriesKey, chapterID })),
+    );
   }
 
   const knownSeriesKeys = new Set(Object.keys(state.seriesByKey));
@@ -321,19 +315,16 @@ export async function applyLibrarySyncState(
       .slice(0, HISTORY_LIMIT),
   );
   await requestToPromise(updatesStore.clear());
-  const updates = state.updates.filter((update) =>
-    knownSeriesKeys.has(update.seriesKey),
-  );
-  for (let position = 0; position < updates.length; position += 1) {
-    const update = updates[position];
-    await requestToPromise(
-      updatesStore.put({
-        seriesKey: update.seriesKey,
-        chapterID: update.chapterID,
+  await putRowsInTransaction(
+    updatesStore,
+    state.updates
+      .filter((update) => knownSeriesKeys.has(update.seriesKey))
+      .map(({ seriesKey, chapterID }, position) => ({
+        seriesKey,
+        chapterID,
         position,
-      }),
-    );
-  }
+      })),
+  );
 
   await done;
   await emitLibrarySignal(

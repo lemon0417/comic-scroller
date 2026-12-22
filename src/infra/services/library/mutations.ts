@@ -13,7 +13,12 @@ import {
   validateChapterGroups,
 } from "@domain/library";
 
-import { openLibraryDb, requestToPromise, transactionDone } from "./db";
+import {
+  openLibraryDb,
+  putRowsInTransaction,
+  requestToPromise,
+  transactionDone,
+} from "./db";
 import {
   addReadChapterInTransaction,
   composeSeriesRecord,
@@ -385,11 +390,8 @@ async function prependSeriesUpdatesInTransaction(
     return 0;
   }
 
-  const existingUpdates = await loadUpdatesInTransaction(updatesStore);
-  const minPosition = existingUpdates.reduce(
-    (currentMin, row) => Math.min(currentMin, row.position),
-    0,
-  );
+  const [firstUpdate] = await loadUpdatesInTransaction(updatesStore, 1);
+  const minPosition = Math.min(0, firstUpdate?.position ?? 0);
   const firstPosition = minPosition - nextChapterIDs.length;
 
   for (let index = 0; index < nextChapterIDs.length; index += 1) {
@@ -413,16 +415,14 @@ async function prependSeriesUpdatesInTransaction(
 async function rebalanceUpdatesInTransaction(updatesStore: IDBObjectStore) {
   const orderedUpdates = await loadUpdatesInTransaction(updatesStore);
   await requestToPromise(updatesStore.clear());
-  for (let position = 0; position < orderedUpdates.length; position += 1) {
-    const row = orderedUpdates[position];
-    await requestToPromise(
-      updatesStore.put({
-        seriesKey: row.seriesKey,
-        chapterID: row.chapterID,
-        position,
-      }),
-    );
-  }
+  await putRowsInTransaction(
+    updatesStore,
+    orderedUpdates.map(({ seriesKey, chapterID }, position) => ({
+      seriesKey,
+      chapterID,
+      position,
+    })),
+  );
 }
 
 async function hasSeriesUpdatesInTransaction(

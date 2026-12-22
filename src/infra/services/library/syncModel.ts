@@ -168,12 +168,7 @@ export function compactLibrarySyncState(
       SITE_KEYS.includes(state.seriesByKey[key].site),
   );
   const knownSeriesKeys = new Set(seriesKeys);
-  const updatesBySeriesKey = new Map<string, string[]>();
-  for (const update of updates) {
-    const chapterIDs = updatesBySeriesKey.get(update.seriesKey) || [];
-    chapterIDs.push(update.chapterID);
-    updatesBySeriesKey.set(update.seriesKey, chapterIDs);
-  }
+  const updatesBySeriesKey = groupUpdateChapterIDs(updates);
 
   return {
     seriesByKey: Object.fromEntries(
@@ -207,6 +202,31 @@ export function compactLibrarySyncState(
   };
 }
 
+/** Chapter IDs of each series' updates, newest first like the input. */
+export function groupUpdateChapterIDs(updates: LibraryUpdateRecord[]) {
+  const bySeriesKey = new Map<string, string[]>();
+  for (const { seriesKey, chapterID } of updates) {
+    const chapterIDs = bySeriesKey.get(seriesKey);
+    if (chapterIDs) chapterIDs.push(chapterID);
+    else bySeriesKey.set(seriesKey, [chapterID]);
+  }
+  return bySeriesKey;
+}
+
+/** The chapters of a series whose title and link are synced. */
+export function getNamedChapterIDs(
+  latestChapterID: string,
+  lastReadChapterID: string,
+  updateChapterIDs: string[] = [],
+) {
+  return uniqueStrings([
+    latestChapterID,
+    lastReadChapterID,
+    updateChapterIDs[0],
+    updateChapterIDs[updateChapterIDs.length - 1],
+  ]);
+}
+
 /**
  * Blanks the title and link of most unread updates before they are written to
  * Chrome Sync. Updates pile up without a limit and those texts take most of the
@@ -218,23 +238,18 @@ export function compactLibrarySyncState(
 export function withoutUpdateDetails(
   state: LibrarySyncStateV1,
 ): LibrarySyncStateV1 {
-  // Updates run from newest to oldest; both ends are shown by name.
-  const newest = new Map<string, string>();
-  const oldest = new Map<string, string>();
-  for (const { seriesKey, chapterID } of state.updates) {
-    if (!newest.has(seriesKey)) newest.set(seriesKey, chapterID);
-    oldest.set(seriesKey, chapterID);
-  }
+  const updatesBySeriesKey = groupUpdateChapterIDs(state.updates);
   return {
     ...state,
     seriesByKey: Object.fromEntries(
       Object.entries(state.seriesByKey).map(([seriesKey, series]) => {
-        const named = new Set([
-          series.latestChapterID,
-          series.lastReadChapterID,
-          newest.get(seriesKey),
-          oldest.get(seriesKey),
-        ]);
+        const named = new Set(
+          getNamedChapterIDs(
+            series.latestChapterID,
+            series.lastReadChapterID,
+            updatesBySeriesKey.get(seriesKey),
+          ),
+        );
         return [
           seriesKey,
           {

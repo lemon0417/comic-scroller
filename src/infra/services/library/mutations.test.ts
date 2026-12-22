@@ -17,6 +17,11 @@ import {
 
 jest.mock("./db", () => ({
   openLibraryDb: jest.fn(),
+  putRowsInTransaction: jest.fn(
+    async (store: { put: (row: unknown) => unknown }, rows: unknown[]) => {
+      rows.forEach((row) => store.put(row));
+    },
+  ),
   requestToPromise: jest.fn((value) => Promise.resolve(value)),
   transactionDone: jest.fn(() => Promise.resolve()),
 }));

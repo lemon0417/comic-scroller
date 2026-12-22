@@ -32,6 +32,20 @@ export function requestToPromise<T>(request: IDBRequest<T>) {
   });
 }
 
+/**
+ * Queues every write at once instead of waiting for each one. Requests of a
+ * transaction run in order and a failed one aborts it, so the last request
+ * settles for all of them.
+ */
+export async function putRowsInTransaction<T>(
+  store: IDBObjectStore,
+  rows: T[],
+) {
+  let lastRequest: IDBRequest | undefined;
+  for (const row of rows) lastRequest = store.put(row);
+  if (lastRequest) await requestToPromise(lastRequest);
+}
+
 export function transactionDone(transaction: IDBTransaction) {
   return new Promise<void>((resolve, reject) => {
     transaction.oncomplete = () => resolve();

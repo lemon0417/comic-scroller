@@ -1911,6 +1911,36 @@ describe("library integration", () => {
     expect(await readCheck()).toEqual({ succeededAt: 500 });
   });
 
+  it("keeps the stored library when an import fails halfway", async () => {
+    await mutations.applyReaderSeriesState(
+      "dm5",
+      "m123",
+      {
+        title: "Demo",
+        chapterList: ["m1"],
+        chapters: { m1: { title: "Ch 1", href: "https://www.dm5.com/m1/" } },
+      },
+      "m1",
+    );
+    const dump = await compat.exportLibraryDump();
+    const before = await shared.readRowsFromDb();
+    const originalPut = IDBObjectStore.prototype.put;
+    const put = jest
+      .spyOn(IDBObjectStore.prototype, "put")
+      .mockImplementation(function (this: IDBObjectStore, ...args) {
+        if (this.name === READS_STORE) throw new Error("write failed");
+        return originalPut.apply(this, args);
+      });
+    try {
+      await expect(compat.importLibraryDump(dump)).rejects.toThrow(
+        "write failed",
+      );
+    } finally {
+      put.mockRestore();
+    }
+    expect(await shared.readRowsFromDb()).toEqual(before);
+  });
+
   it("restores every update on a new device and names them on its next check", async () => {
     const snapshot = (chapterList: string[]) => ({
       chapterList,

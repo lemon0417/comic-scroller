@@ -1,6 +1,6 @@
 import { isSeriesCheckDue } from "@domain/library";
 
-import { requestToPromise } from "./db";
+import { putRowsInTransaction, requestToPromise } from "./db";
 import type {
   ChapterRecord,
   ChapterRow,
@@ -40,22 +40,14 @@ function hasIndex(store: IDBObjectStore, indexName: string) {
   return store.indexNames.contains(indexName);
 }
 
+/** For filtered reads that stop early; `getAll()` is faster for the rest. */
 async function readRowsFromCursor<T>(
   source: IDBObjectStore | IDBIndex,
-  options: {
-    limit?: number;
-    direction?: IDBCursorDirection;
-    filter?: (row: T) => boolean;
-  } = {},
+  { limit, filter }: { limit: number; filter: (row: T) => boolean },
 ) {
-  const {
-    limit = Number.POSITIVE_INFINITY,
-    direction = "next",
-    filter,
-  } = options;
   return new Promise<T[]>((resolve, reject) => {
     const rows: T[] = [];
-    const request = source.openCursor(undefined, direction);
+    const request = source.openCursor();
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       const cursor = request.result;
@@ -64,7 +56,7 @@ async function readRowsFromCursor<T>(
         return;
       }
       const row = cursor.value as T;
-      if (!filter || filter(row)) rows.push(row);
+      if (filter(row)) rows.push(row);
       if (rows.length >= limit) {
         resolve(rows);
         return;
@@ -78,7 +70,14 @@ export async function loadRowsByPositionInTransaction<
   T extends { position: number },
 >(store: IDBObjectStore, limit = Number.POSITIVE_INFINITY) {
   if (hasIndex(store, "position")) {
-    return readRowsFromCursor<T>(store.index("position"), { limit });
+    const index = store.index("position");
+    if (!Number.isFinite(limit)) {
+      return requestToPromise<T[]>(index.getAll());
+    }
+    // A count of 0 would mean "no limit".
+    return limit > 0
+      ? requestToPromise<T[]>(index.getAll(undefined, limit))
+      : [];
   }
   const rows = await requestToPromise<T[]>(store.getAll());
   return sortRowsByPosition(rows).slice(
@@ -318,9 +317,7 @@ export async function replaceSeriesReadsInTransaction(
   for (const key of existingKeys) {
     await requestToPromise(readsStore.delete(key));
   }
-  for (const row of createReadRows(seriesKey, record)) {
-    await requestToPromise(readsStore.put(row));
-  }
+  await putRowsInTransaction(readsStore, createReadRows(seriesKey, record));
 }
 
 export async function addReadChapterInTransaction(
@@ -373,17 +370,14 @@ export async function writeOrderedSeriesKeysInTransaction(
   ) => Record<string, unknown>,
 ) {
   await requestToPromise(store.clear());
-  const nextSeriesKeys = uniqueStrings(seriesKeys);
-  for (let position = 0; position < nextSeriesKeys.length; position += 1) {
-    const seriesKey = nextSeriesKeys[position];
-    await requestToPromise(
-      store.put({
-        seriesKey,
-        position,
-        ...(resolveRowData ? resolveRowData(seriesKey, position) : {}),
-      }),
-    );
-  }
+  await putRowsInTransaction(
+    store,
+    uniqueStrings(seriesKeys).map((seriesKey, position) => ({
+      seriesKey,
+      position,
+      ...(resolveRowData ? resolveRowData(seriesKey, position) : {}),
+    })),
+  );
 }
 
 export async function loadUpdatesInTransaction(

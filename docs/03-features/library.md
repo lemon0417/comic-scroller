@@ -180,6 +180,7 @@
 
 ## 維護準則
 - 新功能不要再把 dump row 當成 runtime row 使用
+- 整批讀取用 `getAll()`、整批寫入用 `putRowsInTransaction()`，不要逐筆 cursor 或逐筆等待；先清空再寫入的 transaction 失敗時必須 abort，不得留下寫到一半的書庫
 - 新功能若只需要 popup / manage 摘要，優先查 `series` summary，不要 hydrate 全量章節快取
 - 若調整匯出格式，優先新增 `formatVersion`，不要破壞既有匯入相容
 - DB v7 未改變 stores / keys / indexes，只正規化既有 `lastRead -> reads` 與 `subscriptions.checkedAt`

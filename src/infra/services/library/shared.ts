@@ -2,6 +2,7 @@ import { storageGetAll, storageRemove, storageSet } from "../storage";
 import {
   type LibraryMetaRow,
   openLibraryDb,
+  putRowsInTransaction,
   readLibraryMeta,
   requestToPromise,
   transactionDone,
@@ -281,47 +282,46 @@ async function writeRowsToDb(
   const historyStore = transaction.objectStore(HISTORY_STORE);
   const updatesStore = transaction.objectStore(UPDATES_STORE);
 
-  await Promise.all([
-    requestToPromise(metaStore.clear()),
-    requestToPromise(seriesStore.clear()),
-    requestToPromise(chaptersStore.clear()),
-    requestToPromise(readsStore.clear()),
-    requestToPromise(subscriptionsStore.clear()),
-    requestToPromise(historyStore.clear()),
-    requestToPromise(updatesStore.clear()),
-  ]);
+  try {
+    await Promise.all([
+      requestToPromise(metaStore.clear()),
+      requestToPromise(seriesStore.clear()),
+      requestToPromise(chaptersStore.clear()),
+      requestToPromise(readsStore.clear()),
+      requestToPromise(subscriptionsStore.clear()),
+      requestToPromise(historyStore.clear()),
+      requestToPromise(updatesStore.clear()),
+    ]);
 
-  for (const row of rows.series) {
-    await requestToPromise(seriesStore.put(row));
+    await putRowsInTransaction(seriesStore, rows.series);
+    await putRowsInTransaction(chaptersStore, rows.chapters);
+    await putRowsInTransaction(readsStore, rows.reads);
+    await putRowsInTransaction(subscriptionsStore, rows.subscriptions);
+    await putRowsInTransaction(historyStore, rows.history);
+    await putRowsInTransaction(updatesStore, rows.updates);
+    await requestToPromise(
+      metaStore.put({
+        key: LIBRARY_META_KEY,
+        value: {
+          initialized: true,
+          version,
+          schemaVersion: LIBRARY_SCHEMA_VERSION,
+          dbSchemaVersion: LIBRARY_DB_VERSION,
+          supportedSiteKeys: [...SITE_KEYS],
+          updatedAt: Date.now(),
+        },
+      }),
+    );
+  } catch (error) {
+    // The stores are cleared by now: never commit a partly written library.
+    try {
+      transaction.abort();
+    } catch {
+      // The failed request has already aborted the transaction.
+    }
+    await done.catch(() => undefined);
+    throw error;
   }
-  for (const row of rows.chapters) {
-    await requestToPromise(chaptersStore.put(row));
-  }
-  for (const row of rows.reads) {
-    await requestToPromise(readsStore.put(row));
-  }
-  for (const row of rows.subscriptions) {
-    await requestToPromise(subscriptionsStore.put(row));
-  }
-  for (const row of rows.history) {
-    await requestToPromise(historyStore.put(row));
-  }
-  for (const row of rows.updates) {
-    await requestToPromise(updatesStore.put(row));
-  }
-  await requestToPromise(
-    metaStore.put({
-      key: LIBRARY_META_KEY,
-      value: {
-        initialized: true,
-        version,
-        schemaVersion: LIBRARY_SCHEMA_VERSION,
-        dbSchemaVersion: LIBRARY_DB_VERSION,
-        supportedSiteKeys: [...SITE_KEYS],
-        updatedAt: Date.now(),
-      },
-    }),
-  );
 
   await done;
 }
