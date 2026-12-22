@@ -2,17 +2,25 @@
 version: 1
 slug: "src-ui-containers-manageapp-index-tsx"
 primary_target: "src/ui/containers/ManageApp/index.tsx"
-related_targets: ["manage.html", "src/ui/containers/ManageApp/ManageFeedList.tsx", "src/ui/containers/ManageApp/ManageDataPanel.tsx"]
+related_targets: ["manage.html", "src/ui/containers/ManageApp/ManageUpdateList.tsx", "src/ui/containers/ManageApp/ManageFollowingCovers.tsx", "src/ui/containers/ManageApp/ManageSeriesList.tsx", "src/ui/containers/ManageApp/ManageDataPanel.tsx"]
 ---
 
-# Library — flat task workspace
+# Library — triage updates and find a series
 
-Mode: Operate. Readers return here to open updates, resume followed works, inspect history, or manage their local library.
+Mode: Operate. Readers return here to go through updates, resume followed works, inspect history or manage their local library.
 
-The title and top text tabs establish location. Notices precede the current task; search and results share one list region. Cover, title, reading status, and actions sit directly in divider-separated rows. On narrow windows, actions move below the copy instead of compressing titles. Options are flat sections ordered by sync, data transfer, developer controls, and reset.
+Colours, sizes and component rules live in `DESIGN.md`; data semantics live in `docs/03-features/manage.md`. This brief records the decisions behind them.
 
-The signature is a library without an enclosing card stack: grouping comes from proximity, headings, and rules. Only dialogs elevate. Retain wrappers required by virtualization, measurement, scrolling, and accessible semantics, not decorative wrappers.
+## Decisions
 
-Constraints: retain feed semantics, keyboard tabs, confirmation dialogs, local persistence, existing palette/icons, and UI → reducers → epics → store. Long lists must remain virtualized and scroll to the final row even with notices visible. The documentation website is out of scope.
+- Updates are grouped by series, because one series can have many new chapters. Grouping is computed from the loaded feed, without extra queries or schema changes.
+- The main action of a group starts at its earliest update, since readers go through chapters in order.
+- Dismissing one or all updates of a series has no confirm dialog: it only clears reminders, not follows, history or read state.
+- Followed series default to a cover wall, because covers are recognized faster than titles. The list view stays available.
+- Unfollowing sits in the ⋯ menu of the cover wall, away from the reading action.
 
-Decision: user-selected `flat-library-20261002`, implemented and checked at desktop, 390px, and 320px widths. No unresolved layout decisions.
+## Constraints
+
+- Long lists stay virtualized and scroll to the final row.
+- Keep keyboard tabs, confirm dialogs for destructive actions, and UI → reducers → epics → store.
+- Keep every sync detail and error field in the options tab.

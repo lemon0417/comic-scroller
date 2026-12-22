@@ -7,10 +7,17 @@ related_targets: ["popup.html"]
 
 # Popup — resume and updates
 
-Mode: Operate. A reader opens the extension popup to resume the last work or start an updated chapter; library management is the secondary exit.
+Mode: Operate. A reader opens the popup to resume the last work or start an updated one; the library is the secondary exit.
 
-Use a direct header with title and the manage action, followed by one scrolling content region. The total update count sits directly after the latest-updates heading, before its divider; it is absent during loading or when there are no updates. Resume and update sections use headings, fine dividers, and flat cover/copy/action rows rather than panels inside panels. Release notices live in the scrolling content so the header remains available.
+Colours, sizes and component rules live in `DESIGN.md`. This brief records the decisions behind them.
 
-The signature is an immediately actionable feed with no enclosing visual card. Keep the existing popup dimensions, data limits, cover fallbacks, loading/empty/error states, and reader-opening behavior. In constrained widths, place actions below the copy.
+## Decisions
 
-Decision: user-selected `flat-popup-20261002`, verified as an actual Chrome extension popup using isolated synthetic data. No unresolved layout decisions.
+- Continue reading comes first and is the only primary button.
+- Updates are grouped by series, and the whole row is the click target.
+- Rows show no per-series count and offer no dismiss action. The popup loads only the latest 50 updates, so a count could be wrong; the heading shows the full total instead.
+
+## Constraints
+
+- Keep the popup dimensions and the 50-update limit.
+- Keep the loading, empty, load-failure and truncated states, and the new-version notice.
