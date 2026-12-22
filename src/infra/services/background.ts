@@ -502,3 +502,20 @@ export function resolveReaderRedirect(
   if (!route) return "";
   return `${getRuntimeUrl(READER_PAGE_PATH)}?${buildReaderPageSearch(route)}`;
 }
+
+/**
+ * Sends chapter tabs that opened before the navigation listener was ready to
+ * the reader. Unloaded tabs are skipped: they navigate when they are activated.
+ */
+export async function redirectOpenChapterTabs(
+  query: Parameters<typeof chrome.tabs.query>[0] = {},
+) {
+  const tabs = await chrome.tabs.query(query);
+  await Promise.allSettled(
+    tabs.map(async (tab) => {
+      if (tab.id === undefined || tab.status === "unloaded") return;
+      const url = resolveReaderRedirect(tab.pendingUrl || tab.url || "");
+      if (url) await chrome.tabs.update(tab.id, { url });
+    }),
+  );
+}

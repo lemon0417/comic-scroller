@@ -2,6 +2,14 @@ export const BAOZIMH_BASE_URL = "https://www.baozimh.com";
 export const BAOZIMH_READER_URL = "https://www.twmanga.com";
 export const BAOZIMH_REQUEST_TIMEOUT_MS = 30_000;
 
+/**
+ * The site serves the same pages from several domains, each with a regional
+ * prefix, and names any of them in its links and metadata. All are accepted;
+ * requests and stored links stay on the two www hosts above.
+ */
+const SITE_ORIGIN =
+  /^https:\/\/(?:www|tw|cn)\.(?:baozimh|twmanga|twbzmg)\.com$/;
+
 const SLUG = "[a-z0-9]+(?:[-_][a-z0-9]+)*";
 const SLOT = "(?:0|[1-9]\\d*)";
 const CHAPTER_PATH = new RegExp(
@@ -10,11 +18,7 @@ const CHAPTER_PATH = new RegExp(
 
 function parseSiteURL(url: string) {
   const parsed = new URL(url);
-  if (
-    ![BAOZIMH_BASE_URL, BAOZIMH_READER_URL].includes(parsed.origin) ||
-    parsed.username ||
-    parsed.password
-  ) {
+  if (!SITE_ORIGIN.test(parsed.origin) || parsed.username || parsed.password) {
     throw new Error("Unsupported Baozimh URL.");
   }
   return parsed;

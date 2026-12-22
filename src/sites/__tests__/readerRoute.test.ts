@@ -50,6 +50,11 @@ describe("matchReaderRoute", () => {
       "baozimh",
       "comic/chapter/demo/0_0.html",
     ],
+    [
+      "https://tw.twbzmg.com/comic/chapter/demo/0_0.html",
+      "baozimh",
+      "comic/chapter/demo/0_0.html",
+    ],
     ["https://mycomic.com/cn/chapters/790421/", "mycomic", "chapters/790421"],
   ])("maps %s to the %s reader", (url, site, chapter) => {
     expect(matchReaderRoute(url)).toEqual({ site, chapter });

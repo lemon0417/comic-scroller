@@ -14,7 +14,7 @@ Codex 處理站點 / parser / manifest / DNR / redirect 類任務時，優先使
 - Reader epic registry：`src/epics/sites/registry.ts`
 - Pure parser / resolver：`src/sites/<site>/`
 - Manifest host permissions：`src/manifest/manifest.json`、`src/manifest/manifest.dev.json`
-- 原站章節頁 → reader 重導：adapter 的 `matchReaderURL(url)`（回傳 chapter ID 或 `null`）；`src/sites/readerRoute.ts` 依 registry 逐一比對，`src/infra/services/background.ts` 只負責組出 `app.html` URL
+- 原站章節頁 → reader 重導：adapter 的 `matchReaderURL(url)`（回傳 chapter ID 或 `null`）；`src/sites/readerRoute.ts` 依 registry 逐一比對，`src/infra/services/background.ts` 只負責組出 `app.html` URL；`src/background.ts` 的導覽 URL filter 也要一併更新。剛安裝或瀏覽器剛啟動時，早於 listener 開啟的章節分頁由 `redirectOpenChapterTabs` 補轉
 - 舊版無 `site=` 的 reader URL：adapter 可選的 `matchLegacyChapterParam`，新站點不需實作
 - DNR header 規則：`public/rules.json`
 

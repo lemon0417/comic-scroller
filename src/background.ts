@@ -6,6 +6,7 @@ import {
   handleNotificationClick,
   handlePingBackgroundMessage,
   LIBRARY_REFRESH_ALARM_NAME,
+  redirectOpenChapterTabs,
   resolveReaderRedirect,
   runBackgroundReleaseCheck,
   runBackgroundUpdateSummary,
@@ -29,6 +30,17 @@ chrome.runtime.onInstalled.addListener((details: { reason?: string }) => {
   void handleExtensionInstalled(details).catch((error: unknown) => {
     devLog("background:install-failed", error);
   });
+  // Only tabs still loading: a page that is already being read stays put.
+  runBackgroundTask("background:redirect-tabs-failed", () =>
+    redirectOpenChapterTabs({ status: "loading" }),
+  );
+});
+
+// Tabs can open before the navigation listener below is ready.
+chrome.runtime.onStartup.addListener(() => {
+  runBackgroundTask("background:redirect-tabs-failed", () =>
+    redirectOpenChapterTabs(),
+  );
 });
 
 if (IS_DEVELOPMENT_BUILD)
@@ -57,11 +69,11 @@ chrome.webNavigation.onBeforeNavigate.addListener(
       },
       {
         urlMatches:
-          "^https://www\\.(baozimh\\.com|twmanga\\.com)/comic/chapter/[a-z0-9_-]+/[0-9]+_[0-9]+(?:_[0-9]+)?\\.html(?:\\?.*)?(?:#.*)?$",
+          "^https://(www|tw|cn)\\.(baozimh|twmanga|twbzmg)\\.com/comic/chapter/[a-z0-9_-]+/[0-9]+_[0-9]+(?:_[0-9]+)?\\.html(?:\\?.*)?(?:#.*)?$",
       },
       {
         urlMatches:
-          "^https://www\\.(baozimh\\.com|twmanga\\.com)/user/page_direct\\?",
+          "^https://(www|tw|cn)\\.(baozimh|twmanga|twbzmg)\\.com/user/page_direct\\?",
       },
       {
         urlMatches:

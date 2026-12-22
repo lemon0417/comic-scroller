@@ -6,11 +6,12 @@
 - Series ID 為作品 slug，例如 `zhongjiedechitianshi-jiyingshe`。
 - 作品連結維持 `https://www.baozimh.com/comic/<slug>`；作品與閱讀 HTML 固定從 `https://www.twmanga.com` 取得。原站的 `page_direct` 已觀察到轉址至這個閱讀站，其作品頁提供相同 SSR 格式。
 - Chapter ID：`comic/chapter/<slug>/<section_slot>_<chapter_slot>.html`，slot 從 0 起算。原站分頁 `_2.html`、`_3.html` 等入口全部正規化成同一完整章節。
-- 接受 baozimh／twmanga 的作品網址、章節網址及 `user/page_direct?comic_id=...&section_slot=...&chapter_slot=...`。章節入口會自動開啟 extension reader；`cs_open_native=1` 保留原站瀏覽。
+- 原站以 `baozimh.com`、`twmanga.com`、`twbzmg.com` 三個網域搭配 `www`／`tw`／`cn` 前綴提供相同內容，全部視為同一站點；請求與保存的連結仍固定使用 `www.twmanga.com` 與 `www.baozimh.com`，因此不需要其他網域的 host 權限。
+- 接受上述網域的作品網址、章節網址及 `user/page_direct?comic_id=...&section_slot=...&chapter_slot=...`。章節入口會自動開啟 extension reader；`cs_open_native=1` 保留原站瀏覽。
 
 ## Metadata
 
-使用無 DOM 字串 parser，從 `og:novel:book_name`、`og:url` 與 `og:image` 讀取標題、作品身分、封面。封面限定 `static-tw.baozimh.com/cover/<slug>.jpg`。
+使用無 DOM 字串 parser，從 `og:novel:book_name`、`og:url` 與 `og:image` 讀取標題、作品身分、封面；標籤名稱接受 `property`（目前格式）與 `name`（舊格式）。`og:url` 與最新章節網址目前使用 `tw.twmanga.com`。封面限定 `static-tw.baozimh.com/cover/<slug>.jpg`。
 
 只讀完整目錄 `chapter-items` 與其後的隱藏目錄 `chapters_other_list`，忽略最新章節重複區塊、推薦、廣告與腳本。依 `section_slot` 分組，group ID 固定為 `section:<slot>`；保留網站分組順序，各組將原站由舊到新的順序反轉。相同章節去重，缺少已宣告的最新章節時拒絕不完整快照。
 
@@ -34,4 +35,4 @@ Production／development manifest 同步涵蓋 `www.baozimh.com`、`www.twmanga.
 
 ## 測試資料
 
-`src/sites/baozimh/fixtures/README.md` 記錄實際來源及精簡策略。離線測試涵蓋兩個作品目錄、二頁與三頁章節、分頁間重複圖片、取消／逾時、原站轉址、分組 checkpoint、書庫備份與同步往返。
+`src/sites/baozimh/fixtures/README.md` 記錄實際來源及精簡策略。離線測試涵蓋三個作品目錄、二頁與三頁章節、分頁間重複圖片、取消／逾時、原站轉址、分組 checkpoint、書庫備份與同步往返。

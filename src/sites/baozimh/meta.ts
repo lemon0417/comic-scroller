@@ -29,7 +29,9 @@ export function parseBaozimhMeta(
   const metadata = new Map<string, string>();
   for (const tag of Array.from(html.matchAll(/<meta\b([^>]*)>/gi))) {
     metadata.set(
-      readHtmlAttribute(tag[1], "name"),
+      // The site moved its Open Graph tags from `name` to `property`.
+      readHtmlAttribute(tag[1], "property") ||
+        readHtmlAttribute(tag[1], "name"),
       readHtmlAttribute(tag[1], "content"),
     );
   }

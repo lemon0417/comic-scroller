@@ -30,6 +30,13 @@ describe("Baozimh metadata", () => {
       [175, 174, 25, 24, 23, 22, 1, 0],
       "[第176話] 尾音",
     ],
+    [
+      // Current page format: `property` metadata naming tw.twmanga.com.
+      "dafengdagengren-chuyingshe",
+      "大奉打更人",
+      [712, 711, 25, 24, 23, 22, 1, 0],
+      "704我們中出了一個馬妖？",
+    ],
   ] as const)(
     "reads %s including hidden chapters without DOM",
     (id, title, slots, latestTitle) => {
@@ -155,6 +162,13 @@ describe("Baozimh metadata", () => {
       fixture().replace(
         `content="https://www.twmanga.com/comic/${slug}"`,
         'content="https://www.twmanga.com/comic/other-series"',
+      ),
+    ],
+    [
+      "unknown page host",
+      fixture().replace(
+        `content="https://www.twmanga.com/comic/${slug}"`,
+        `content="https://tw.twmanga.com.evil.test/comic/${slug}"`,
       ),
     ],
     [
