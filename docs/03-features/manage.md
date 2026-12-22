@@ -32,7 +32,7 @@
 ### 更新
 - 同一作品的更新合併成一列（`groupUpdatesBySeries()`）；作品依最新一筆更新排序，列內章節由舊到新
 - 分組在畫面端由已載入的 feed 計算，不另外查詢，也不改變 feed 與資料庫格式；分頁數字仍是更新章節總數
-- 章節按鈕：打開該章；超過 5 章先收合，按 `還有 N 章` 展開
+- 章節按鈕：打開該章；超過 5 章先收合，按 `還有 N 章` 展開、`收合` 收回
 - `閱讀`（只有一章）／`從最早的讀起`（多章）：打開最早一筆更新章節
 - `略過`（只有一章）：只移除該筆更新提醒；repository 對應 `dismissSeriesUpdate(site, comicsID, chapterID)`
 - `全部略過`（多章）：移除該作品全部更新提醒；repository 對應 `dismissSeriesUpdate(site, comicsID)`（不帶 `chapterID`）

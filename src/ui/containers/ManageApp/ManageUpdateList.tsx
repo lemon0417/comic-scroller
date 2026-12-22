@@ -22,7 +22,7 @@ type UpdateRowProps = {
   expandedKeys: ReadonlySet<string>;
   groups: SeriesUpdateGroup[];
   onDismiss: (group: SeriesUpdateGroup) => void;
-  onExpand: (key: string) => void;
+  onToggle: (key: string) => void;
 };
 
 function ChapterChip({ entry }: { entry: PopupFeedEntry }) {
@@ -46,7 +46,7 @@ function UpdateRow({
   groups,
   index,
   onDismiss,
-  onExpand,
+  onToggle,
   style,
 }: RowComponentProps<UpdateRowProps>) {
   const group = groups[index];
@@ -55,10 +55,11 @@ function UpdateRow({
   }
   const { earliest, entries, key, latest } = group;
   const isSingle = entries.length === 1;
-  const visibleEntries = expandedKeys.has(key)
+  const isExpanded = expandedKeys.has(key);
+  const visibleEntries = isExpanded
     ? entries
     : entries.slice(0, COLLAPSED_CHAPTER_COUNT);
-  const hiddenCount = entries.length - visibleEntries.length;
+  const hiddenCount = entries.length - COLLAPSED_CHAPTER_COUNT;
 
   return (
     <div {...ariaAttributes} style={style}>
@@ -89,9 +90,10 @@ function UpdateRow({
             <button
               type="button"
               className="chapter-chips__more"
-              onClick={() => onExpand(key)}
+              aria-expanded={isExpanded}
+              onClick={() => onToggle(key)}
             >
-              還有 {hiddenCount} 章
+              {isExpanded ? "收合" : `還有 ${hiddenCount} 章`}
             </button>
           ) : null}
         </div>
@@ -125,8 +127,12 @@ export function ManageUpdateList({
     key: `updates:${searchKey}`,
   });
 
-  const handleExpand = useCallback((key: string) => {
-    setExpandedKeys((current) => new Set(current).add(key));
+  const handleToggle = useCallback((key: string) => {
+    setExpandedKeys((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
   }, []);
 
   const handleDismiss = useCallback(
@@ -149,9 +155,9 @@ export function ManageUpdateList({
       expandedKeys,
       groups,
       onDismiss: handleDismiss,
-      onExpand: handleExpand,
+      onToggle: handleToggle,
     }),
-    [busy, expandedKeys, groups, handleDismiss, handleExpand],
+    [busy, expandedKeys, groups, handleDismiss, handleToggle],
   );
 
   return (

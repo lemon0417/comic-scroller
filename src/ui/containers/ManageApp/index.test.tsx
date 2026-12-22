@@ -825,6 +825,14 @@ describe("ManageApp", () => {
     expect(chips()).toEqual(["Ch 1", "Ch 2", "Ch 3", "Ch 4", "Ch 5"]);
     fireEvent.click(screen.getByRole("button", { name: "還有 2 章" }));
     expect(chips()).toHaveLength(7);
+    const collapse = screen.getByRole("button", { name: "收合" });
+    expect(collapse).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(collapse);
+    expect(chips()).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "還有 2 章" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "從最早的讀起" }));
     await waitFor(() =>
