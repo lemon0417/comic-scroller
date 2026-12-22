@@ -33,6 +33,8 @@ export const DM5_IMAGE_REQUEST_TIMEOUT_MS = 10000;
 const isDm5PaywalledImageList = (imgList: Array<{ type?: string }>) =>
   imgList[0]?.type === "paywall";
 const inFlightImageSrcRequests = new Set<string>();
+// Series whose cover was already fetched in this reader tab.
+const refreshedCoverSeries = new Set<string>();
 
 function buildImageRequestKey(id: number, src: string) {
   return `${id}:${src}`;
@@ -173,6 +175,9 @@ export const fetchChapterEpic = createFetchChapterEpic({
   fetchChapterImages$,
   fetchMeta$,
   onMetaLoaded: (payload, meta) => {
+    if (meta.cover) {
+      refreshedCoverSeries.add(buildSeriesKey("dm5", payload.seriesID));
+    }
     devLog("dm5:fetchChapter:metaLoaded", {
       seriesSlug: payload.seriesID,
       title: meta.title || "",
@@ -181,16 +186,16 @@ export const fetchChapterEpic = createFetchChapterEpic({
       currentChapterID: payload.chapterID,
     });
   },
-  resolveFetchMetaOptions$: (payload) =>
-    from(getSeriesCover(buildSeriesKey("dm5", payload.seriesID))).pipe(
-      rxMap((cover) => {
-        const shouldFetchCover = !cover;
-        return {
-          includeCover: shouldFetchCover,
-          deferCover: shouldFetchCover,
-        };
-      }),
-    ),
+  // RSS has no cover, so refreshing it costs one extra request per series.
+  resolveFetchMetaOptions$: (payload) => {
+    const seriesKey = buildSeriesKey("dm5", payload.seriesID);
+    if (!refreshedCoverSeries.has(seriesKey)) {
+      return of({ includeCover: true, deferCover: true });
+    }
+    return from(getSeriesCover(seriesKey)).pipe(
+      rxMap((cover) => ({ includeCover: !cover, deferCover: !cover })),
+    );
+  },
 });
 
 export const updateReadEpic = createUpdateReadEpic("dm5");

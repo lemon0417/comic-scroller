@@ -1,6 +1,7 @@
 import { type ChapterRecord, validateChapterGroups } from "@domain/library";
 import { map, timeout } from "rxjs/operators";
 
+import { parseOptionalCover } from "../cover";
 import {
   htmlText,
   readHtmlAttribute,
@@ -87,19 +88,23 @@ export function parseBaozimhMeta(
     throw new Error("Incomplete Baozimh chapter list.");
   }
   validateChapterGroups(chapterList, chapterGroups);
-  const cover = includeCover ? new URL(metadata.get("og:image") || "") : null;
-  if (
-    cover &&
-    (cover.origin !== "https://static-tw.baozimh.com" ||
-      cover.username ||
-      cover.password ||
-      cover.pathname !== `/cover/${seriesID}.jpg`)
-  ) {
-    throw new Error("Unsupported Baozimh cover URL.");
-  }
+  const cover = includeCover
+    ? parseOptionalCover(() => {
+        const url = new URL(metadata.get("og:image") || "");
+        if (
+          url.origin !== "https://static-tw.baozimh.com" ||
+          url.username ||
+          url.password ||
+          url.pathname !== `/cover/${seriesID}.jpg`
+        ) {
+          throw new Error("Unsupported Baozimh cover URL.");
+        }
+        return url.href;
+      })
+    : "";
   return {
     title: title.trim(),
-    cover: cover?.href || "",
+    cover,
     chapterList,
     chapters,
     chapterGroups,

@@ -1038,6 +1038,35 @@ export async function applyReadProgress(
   };
 }
 
+/**
+ * Stores a cover that arrived after the rest of the metadata. It touches no
+ * other field: the reader may have moved on to another chapter by then.
+ */
+export async function applySeriesCover(
+  site: SiteKey,
+  comicsID: string,
+  cover: string,
+) {
+  if (!cover) return;
+  await ensureLibraryReady();
+  const seriesKey = buildSeriesKey(site, comicsID);
+  const db = await openLibraryDb();
+  const transaction = db.transaction([SERIES_STORE], "readwrite");
+  const done = transactionDone(transaction);
+  const seriesStore = transaction.objectStore(SERIES_STORE);
+  const row = await requestToPromise<SeriesRow | undefined>(
+    seriesStore.get(seriesKey),
+  );
+  const changed = Boolean(row && row.cover !== cover);
+  if (row && changed) {
+    await requestToPromise(seriesStore.put({ ...row, cover }));
+  }
+  await done;
+  if (changed) {
+    await emitLibrarySignal("seriesCover", ["series"], [seriesKey]);
+  }
+}
+
 export async function applyBackgroundSeriesRefresh(
   site: SiteKey,
   comicsID: string,

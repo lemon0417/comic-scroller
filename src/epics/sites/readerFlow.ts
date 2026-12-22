@@ -32,6 +32,7 @@ import {
 import {
   applyReaderSeriesState,
   applyReadProgress,
+  applySeriesCover,
 } from "@infra/services/library/reader";
 import type { FetchMetaOptions, SiteMeta, SiteMetaFetcher } from "@sites/types";
 import { devLog } from "@utils/devLog";
@@ -39,6 +40,7 @@ import { ofType } from "redux-observable";
 import { defer, EMPTY, from, merge, type Observable, of } from "rxjs";
 import {
   catchError,
+  concatMap,
   defaultIfEmpty,
   finalize,
   mergeMap,
@@ -376,7 +378,8 @@ export function createFetchChapterEpic(config: ReaderFlowConfig): AppEpic {
                 mergeMap((fetchMetaOptions) =>
                   config.fetchMeta$(payload.comicUrl, fetchMetaOptions),
                 ),
-                mergeMap((rawMeta) => {
+                // Sequential, so a late cover finds the series already stored.
+                concatMap((rawMeta, emissionIndex) => {
                   if (
                     getReaderGeneration(state$) !== readerGeneration ||
                     state$?.value?.comics?.persistenceInvalidated
@@ -385,6 +388,15 @@ export function createFetchChapterEpic(config: ReaderFlowConfig): AppEpic {
                   }
                   const meta = normalizeReaderSiteMeta(rawMeta);
                   config.onMetaLoaded?.(payload, meta);
+                  if (emissionIndex > 0) {
+                    return from(
+                      applySeriesCover(
+                        config.site,
+                        payload.seriesID,
+                        meta.cover || "",
+                      ),
+                    ).pipe(mergeMap(() => EMPTY));
+                  }
                   return from(
                     applyReaderSeriesState(
                       config.site,

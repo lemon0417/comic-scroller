@@ -13,6 +13,8 @@
 - `series`
   - 儲存作品主資料與摘要欄位
   - 主要欄位：`title / cover / url / lastRead`
+  - `cover` 是次要資料：網站停用的封面網址在組成 popup / manage feed 時由 `resolveCoverURL()` 換成有效網址，不改寫資料庫；備份與 Chrome Sync 保留原值
+  - 站點 parser 遇到不支援的封面網址時只略過封面，不影響章節；新 metadata 沒有封面時保留既有值
   - popup / manage 用的摘要欄位也放在這裡：
     - `lastReadTitle`
     - `lastReadHref`

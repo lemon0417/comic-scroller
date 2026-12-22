@@ -34,11 +34,13 @@ RSS XML 使用 `fast-xml-parser` 轉成 object tree 後，從 `<channel>` / `<it
 RSS XML 沒有 cover；前景 metadata 流程需要封面時，會再抓一次作品頁 HTML，只解析：
 - `.banner_detail .cover > img` 的 `src`
 
-封面屬於次要資訊，只有 reader／前景 metadata 流程需要補齊封面時才抓作品頁 HTML。
+封面屬於次要資訊，只有 reader／前景 metadata 流程會為它抓作品頁 HTML。同一個 reader 分頁內，每部作品成功取得一次封面後就不再重抓；書庫沒有封面時例外。
 
-reader 流程若需要補抓 cover，會採兩段式 hydration：
+reader 流程抓取 cover 採兩段式 hydration：
 - 先發出只有 `title + chapterList + chapters` 的最小 metadata，讓 header / 章節列表 / 訂閱狀態先完成初始化
-- cover 抓到後再補一筆帶 `cover` 的 metadata
+- cover 抓到後再補一筆帶 `cover` 的 metadata；reader flow 對這一筆只寫入封面，不重跑 metadata 更新，避免把閱讀位置寫回開啟時的章節
+
+封面主機 `mhfm<N>us.cdnmanhua.net` 已停用（連線後不回應），同一路徑改由 `mhfm<N>tw.cdndm5.com` 提供。既有資料在讀取時由 `src/domain/library/cover.ts` 的 `resolveCoverURL()` 轉換。
 
 背景更新固定使用 chapter snapshot：RSS 成功時只送出一個 RSS request，不抓封面或等待 cover hydration。以下情況仍使用既有作品 HTML parser，但背景只接收 `chapterList + chapters`：
 - RSS request 失敗

@@ -18,6 +18,7 @@ import comicsReducer from "@domain/reducers/comics";
 import {
   applyReaderSeriesState,
   applyReadProgress,
+  applySeriesCover,
 } from "@infra/services/library/reader";
 import { getNativeChapterURL } from "@sites/registry";
 import { lastValueFrom, of, Subject, throwError } from "rxjs";
@@ -39,6 +40,7 @@ jest.mock("@infra/services/library/reader", () => ({
     updatesCount: 0,
   })),
   applyReadProgress: jest.fn(),
+  applySeriesCover: jest.fn(async () => undefined),
 }));
 
 describe("readerFlow", () => {
@@ -216,6 +218,40 @@ describe("readerFlow", () => {
     );
     expect(result).toEqual([]);
     expect(applyReadProgress).not.toHaveBeenCalled();
+  });
+
+  it("stores a late cover alone instead of repeating the metadata update", async () => {
+    const meta = {
+      title: "Demo",
+      cover: "",
+      chapterList: ["c1"],
+      chapters: { c1: { title: "C1", href: "https://example.com/c1" } },
+    };
+    const output = await lastValueFrom(
+      createFetchChapterEpic({
+        site: "dm5",
+        baseURL: "https://www.dm5.com",
+        fetchChapterImages$: () =>
+          of({
+            chapterID: "c1",
+            seriesID: "demo-series",
+            comicUrl: "https://example.com/demo",
+            imgList: [{ chapter: "c1", src: "https://example.com/c1-1.jpg" }],
+          }),
+        fetchMeta$: () => of(meta, { ...meta, cover: "new.jpg" }),
+      })(of(fetchChapter("c1")), {} as any).pipe(toArray()),
+    );
+
+    expect(applyReaderSeriesState).toHaveBeenCalledTimes(1);
+    expect(applySeriesCover).toHaveBeenCalledTimes(1);
+    expect(applySeriesCover).toHaveBeenCalledWith(
+      "dm5",
+      "demo-series",
+      "new.jpg",
+    );
+    expect(
+      output.filter((action) => action.type === updateChapterNowIndex(0).type),
+    ).toHaveLength(1);
   });
 
   it("keeps handling chapters after a chapter request errors", async () => {

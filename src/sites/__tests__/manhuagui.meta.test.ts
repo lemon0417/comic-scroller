@@ -103,6 +103,14 @@ describe("Manhuagui metadata", () => {
     expect(meta.title).toBe("咒术回战");
   });
 
+  it("drops an unsupported cover and keeps the chapters", () => {
+    const html = fixture("49169").replaceAll("cf.mhgui.com", "evil.test");
+    expect(parseManhuaguiMeta(html, "49169")).toEqual({
+      ...parseManhuaguiMeta(fixture("49169"), "49169"),
+      cover: "",
+    });
+  });
+
   it("supports the __VIEWSTATE chapter HTML consumed by the site's main script", () => {
     const html = fixture("49169");
     const start = html.indexOf("<h4>");

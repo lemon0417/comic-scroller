@@ -10,6 +10,7 @@ import {
 import comicsReducer from "@domain/reducers/comics";
 import {
   applyReaderSeriesState,
+  applySeriesCover,
   getSeriesCover,
 } from "@infra/services/library/reader";
 import { lastValueFrom, NEVER, of, Subject } from "rxjs";
@@ -31,6 +32,7 @@ jest.mock("rxjs/ajax", () => ({
 jest.mock("@infra/services/library/reader", () => ({
   applyReaderSeriesState: jest.fn(),
   applyReadProgress: jest.fn(),
+  applySeriesCover: jest.fn(() => Promise.resolve()),
   getSeriesCover: jest.fn(),
 }));
 
@@ -252,6 +254,26 @@ describe("dm5 captured reader flows", () => {
     );
     return { actions, state$, ajaxMock };
   }
+
+  it("refreshes a stored cover once per series in a reader tab", async () => {
+    (getSeriesCover as jest.Mock).mockResolvedValue("https://old.test/1.jpg");
+    const seriesRequests = () =>
+      (globalThis.fetch as jest.Mock).mock.calls.filter(([url]) =>
+        String(url).includes("/manhua-"),
+      );
+
+    await hydrate("m1768478", "dianjuren");
+    expect(seriesRequests()).toHaveLength(1);
+    expect(applySeriesCover).toHaveBeenCalledWith(
+      "dm5",
+      "manhua-dianjuren",
+      expect.stringMatching(/^https:\/\/mhfm\d+tw\.cdndm5\.com\//),
+    );
+
+    await hydrate("m1768478", "dianjuren");
+    expect(seriesRequests()).toHaveLength(0);
+    expect(applySeriesCover).toHaveBeenCalledTimes(1);
+  });
 
   it("hydrates the free reader and resolves a visible image using captured chapterfun", async () => {
     const { state$, ajaxMock } = await hydrate("m1768478", "dianjuren");

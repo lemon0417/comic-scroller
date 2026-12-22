@@ -166,10 +166,6 @@ describe("Baozimh metadata", () => {
       fixture().replace('id="chapters_other_list"', 'id="other"'),
     ],
     [
-      "invalid cover",
-      fixture().replace("https://static-tw.baozimh.com/", "https://evil.test/"),
-    ],
-    [
       "untrusted chapter host",
       fixture().replaceAll(
         'href="/user/page_direct',
@@ -181,6 +177,17 @@ describe("Baozimh metadata", () => {
   ])("rejects %s", (_label, html) => {
     expect(() => parseBaozimhMeta(html, slug)).toThrow();
   });
+
+  it.each(["https://evil.test/", ""])(
+    "drops an unsupported cover and keeps the chapters (%s)",
+    (host) => {
+      const html = fixture().replace("https://static-tw.baozimh.com/", host);
+      expect(parseBaozimhMeta(html, slug)).toEqual({
+        ...parseBaozimhMeta(fixture(), slug),
+        cover: "",
+      });
+    },
+  );
 
   it("rejects an HTTP challenge without retrying or writing an empty snapshot", async () => {
     globalThis.fetch = jest.fn().mockResolvedValue({ ok: false, status: 403 });

@@ -41,14 +41,8 @@
     color: rgb(var(--cs-color-ink));
     background: rgb(var(--cs-color-paper));
     font-family:
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      "PingFang TC",
-      "Segoe UI",
-      "Microsoft JhengHei",
-      "Noto Sans TC",
-      sans-serif;
+      system-ui, -apple-system, BlinkMacSystemFont, "PingFang TC", "Segoe UI",
+      "Microsoft JhengHei", "Noto Sans TC", sans-serif;
   }
 
   html,
@@ -348,11 +342,11 @@
   }
 
   .series-cover {
-    @apply block shrink-0 rounded object-cover;
+    @apply relative flex shrink-0 items-center justify-center overflow-hidden rounded text-lg font-semibold text-comic-ink-soft;
     background: rgb(var(--cs-color-cover-fallback));
   }
-  .series-cover--fallback {
-    @apply flex items-center justify-center text-lg font-semibold text-comic-ink-soft;
+  .series-cover__image {
+    @apply absolute inset-0 h-full w-full object-cover;
   }
 
   .series-row {

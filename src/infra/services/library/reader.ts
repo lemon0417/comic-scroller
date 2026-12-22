@@ -2,6 +2,7 @@ export type { ReaderSeriesState, ReaderSeriesSyncState } from "./models";
 export {
   applyReaderSeriesState,
   applyReadProgress,
+  applySeriesCover,
   setSeriesSubscriptionByKey,
   toggleSeriesSubscriptionByKey,
   unsubscribeSeriesByKey,

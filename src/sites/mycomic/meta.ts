@@ -5,6 +5,7 @@ import {
 } from "@domain/library";
 import { map, timeout } from "rxjs/operators";
 
+import { parseOptionalCover } from "../cover";
 import {
   htmlText,
   readHtmlAttribute,
@@ -88,12 +89,11 @@ export function parseMyComicMeta(
   }
   const chapterList = chapterGroups.flatMap((group) => group.chapterList);
   validateChapterGroups(chapterList, chapterGroups);
-  let cover = "";
-  if (includeCover) {
-    if (typeof data.image !== "string")
-      throw new Error("Missing MyComic cover.");
-    cover = parseMyComicImageURL(data.image, `/comics/${seriesID}-`);
-  }
+  const cover = includeCover
+    ? parseOptionalCover(() =>
+        parseMyComicImageURL(String(data.image || ""), `/comics/${seriesID}-`),
+      )
+    : "";
   return {
     title: data.name.trim(),
     cover,

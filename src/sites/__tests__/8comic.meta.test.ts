@@ -23,7 +23,7 @@ describe("8comic metadata", () => {
     (globalThis as any).DOMParser = undefined;
     const meta = parseEightComicMeta(fixture(id), id);
     expect(meta.title).toBe(title);
-    expect(meta.cover).toBe(`https://www.8comic.com/pics/0/${id}m.jpg`);
+    expect(meta.cover).toBe(`https://www.8comic.com/pics/0/${id}.jpg`);
     expect(meta.chapterList).toEqual(
       (numbers as number[]).map(
         (number) => `online/new-${id}.html?ch=${number}`,
@@ -101,9 +101,20 @@ describe("8comic metadata", () => {
     "<html>Access denied</html>",
     fixture("105").replace('content="105"', 'content="1551"'),
     fixture("105").replace('id="chapters"', 'id="anime"'),
-    fixture("105").replace("/pics/0/105m.jpg", "https://evil.test/cover.jpg"),
   ])("rejects incomplete or untrusted series data (%#)", (html) => {
     expect(() => parseEightComicMeta(html, "105")).toThrow();
+  });
+
+  it("drops an unsupported cover and keeps the chapters", () => {
+    const expected = parseEightComicMeta(fixture("105"), "105");
+    const html = fixture("105").replace(
+      "/pics/0/105m.jpg",
+      "https://evil.test/cover.jpg",
+    );
+    expect(parseEightComicMeta(html, "105")).toEqual({
+      ...expected,
+      cover: "",
+    });
   });
 
   it("rejects HTTP failures", async () => {

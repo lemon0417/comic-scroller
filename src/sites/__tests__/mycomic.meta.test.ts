@@ -171,23 +171,25 @@ describe("MyComic metadata", () => {
   });
 
   it.each([
+    undefined,
+    "https://biccam.com/comics/17590-hash.jpg",
+    "https://user:pass@biccam.com/comics/1759-hash.jpg",
+  ])("drops the unsupported cover %s and keeps the chapters", (image) => {
+    const html = editData(fixture(), (data) => {
+      data.image = image;
+    });
+    expect(parseMyComicMeta(html, "1759")).toEqual({
+      ...parseMyComicMeta(fixture(), "1759"),
+      cover: "",
+    });
+  });
+
+  it.each([
     ["challenge", "<title>Just a moment...</title>"],
     [
       "wrong identity",
       editData(fixture(), (data) => {
         data.url = "https://mycomic.com/comics/31379";
-      }),
-    ],
-    [
-      "wrong cover",
-      editData(fixture(), (data) => {
-        data.image = "https://biccam.com/comics/17590-hash.jpg";
-      }),
-    ],
-    [
-      "untrusted cover",
-      editData(fixture(), (data) => {
-        data.image = "https://user:pass@biccam.com/comics/1759-hash.jpg";
       }),
     ],
     [

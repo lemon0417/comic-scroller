@@ -1,10 +1,12 @@
 import {
   type ChapterGroup,
   type ChapterRecord,
+  resolveCoverURL,
   validateChapterGroups,
 } from "@domain/library";
 import { map, timeout } from "rxjs/operators";
 
+import { parseOptionalCover } from "../cover";
 import { htmlText, readHtmlAttribute } from "../html";
 import { fetchText$ } from "../http";
 import type { FetchMetaOptions, SiteMeta } from "../types";
@@ -76,20 +78,23 @@ export function parseEightComicMeta(
     .map(([id, chapterList]) => ({ id, chapterList: chapterList.reverse() }));
   const chapterList = chapterGroups.flatMap((group) => group.chapterList);
   validateChapterGroups(chapterList, chapterGroups);
-  const cover =
-    includeCover && metadata.get("pic")
-      ? new URL(metadata.get("pic")!, EIGHT_COMIC_BASE_URL)
-      : null;
-  if (
-    cover &&
-    (cover.origin !== EIGHT_COMIC_BASE_URL ||
-      !/^\/pics\/\d+\/\d+m?\.jpg$/.test(cover.pathname))
-  ) {
-    throw new Error("Unsupported 8comic cover URL.");
-  }
+  const pic = includeCover ? metadata.get("pic") : "";
+  const cover = pic
+    ? parseOptionalCover(() => {
+        const url = new URL(pic, EIGHT_COMIC_BASE_URL);
+        if (
+          url.origin !== EIGHT_COMIC_BASE_URL ||
+          !/^\/pics\/\d+\/\d+m?\.jpg$/.test(url.pathname)
+        ) {
+          throw new Error("Unsupported 8comic cover URL.");
+        }
+        // The page still lists the small "m" file, which now returns 404.
+        return resolveCoverURL(url.href);
+      })
+    : "";
   return {
     title: metadata.get("name"),
-    cover: cover?.href || "",
+    cover,
     chapterList,
     chapters,
     chapterGroups,

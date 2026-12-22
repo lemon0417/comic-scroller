@@ -6,6 +6,7 @@ import {
 import { decompressFromBase64 } from "lz-string";
 import { map, timeout } from "rxjs/operators";
 
+import { parseOptionalCover } from "../cover";
 import { fetchText$ } from "../http";
 import type { FetchMetaOptions, SiteMeta } from "../types";
 import { htmlText, readHtmlAttribute } from "./html";
@@ -106,17 +107,19 @@ export function parseManhuaguiMeta(
     );
   const coverSource =
     includeCover && coverMatch ? readHtmlAttribute(coverMatch[1], "src") : "";
-  const coverURL = coverSource
-    ? new URL(coverSource, MANHUAGUI_BASE_URL)
-    : null;
-  if (
-    coverURL &&
-    (coverURL.protocol !== "https:" ||
-      !["cf.mhgui.com", "www.manhuagui.com"].includes(coverURL.hostname))
-  ) {
-    throw new Error("Unsupported Manhuagui cover URL.");
-  }
-  return { title, cover: coverURL?.href || "", chapterList, ...parsed };
+  const cover = coverSource
+    ? parseOptionalCover(() => {
+        const url = new URL(coverSource, MANHUAGUI_BASE_URL);
+        if (
+          url.protocol !== "https:" ||
+          !["cf.mhgui.com", "www.manhuagui.com"].includes(url.hostname)
+        ) {
+          throw new Error("Unsupported Manhuagui cover URL.");
+        }
+        return url.href;
+      })
+    : "";
+  return { title, cover, chapterList, ...parsed };
 }
 
 export function fetchMeta$(

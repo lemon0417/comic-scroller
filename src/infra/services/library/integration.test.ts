@@ -1255,6 +1255,34 @@ describe("library integration", () => {
     );
   });
 
+  it("stores a late cover without moving the reading position back", async () => {
+    const record = {
+      title: "Demo",
+      url: "https://www.dm5.com/manhua-demo/",
+      cover: "old.jpg",
+      chapterList: ["m2", "m1"],
+      chapters: {
+        m1: { title: "Ch 1", href: "https://www.dm5.com/m1/" },
+        m2: { title: "Ch 2", href: "https://www.dm5.com/m2/" },
+      },
+    };
+    await mutations.applyReaderSeriesState("dm5", "demo", record, "m1");
+    await mutations.applyReadProgress("dm5", "demo", "m2");
+    const before = await queries.getReaderSeriesState("dm5:demo");
+
+    await mutations.applySeriesCover("dm5", "demo", "new.jpg");
+    await mutations.applySeriesCover("dm5", "demo", "");
+    await mutations.applySeriesCover("dm5", "removed", "new.jpg");
+
+    const after = await queries.getReaderSeriesState("dm5:demo");
+    expect(before.series?.lastRead).toBe("m2");
+    expect(after).toEqual({
+      ...before,
+      series: { ...before.series, cover: "new.jpg" },
+    });
+    await expect(queries.getSeriesCover("dm5:removed")).resolves.toBe("");
+  });
+
   it("keeps series metadata unchanged during a background chapter refresh", async () => {
     await compat.importLibraryDump({
       format: "comic-scroller-db-dump",

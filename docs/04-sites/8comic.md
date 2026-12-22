@@ -11,6 +11,8 @@
 
 純字串 parser 使用 id/name/pic meta 驗證作品身分與取得標題／封面；只收錄 chapters 容器內、同作品的 cview anchor，排除動漫、推薦與腳本內容。
 
+pic meta 仍指向已失效的 `/pics/0/<id>m.jpg`（回傳 404 頁面），封面改用同目錄的 `<id>.jpg`；既有資料在讀取時以相同規則轉換。
+
 Ch 對應 `single`（話），Vol 對應 `volume`（卷）。話排在卷前，每組反轉成由新到舊；分組提供給既有背景 checkpoint 流程，章節選單維持平面列表。重複 chapterID 只收錄一次，未知或空列表回傳錯誤。
 
 ## 圖片解析與網路

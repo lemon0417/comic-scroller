@@ -38,8 +38,19 @@ describe("SeriesRow", () => {
     const { container } = render(<SeriesRow title="demo" summary="DM5" />);
 
     expect(container.querySelector("img")).toBeNull();
-    expect(
-      container.querySelector(".series-cover--fallback"),
-    ).toHaveTextContent("D");
+    expect(container.querySelector(".series-cover")).toHaveTextContent("D");
+  });
+
+  it("keeps the first letter behind a cover that may load slowly or fail", () => {
+    const { container } = render(
+      <SeriesRow title="demo" summary="DM5" cover="https://e.test/1.jpg" />,
+    );
+
+    const cover = container.querySelector(".series-cover");
+    expect(cover).toHaveTextContent("D");
+    expect(cover?.querySelector("img")).toHaveAttribute(
+      "src",
+      "https://e.test/1.jpg",
+    );
   });
 });

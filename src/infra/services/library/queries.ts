@@ -1,3 +1,5 @@
+import { resolveCoverURL } from "@domain/library";
+
 import { openLibraryDb, requestToPromise, transactionDone } from "./db";
 import {
   type BackgroundRefreshCandidate,
@@ -100,7 +102,7 @@ function buildPopupFeedEntry(
     continueChapterID,
     title: row.title || "Untitled Series",
     url: row.url || "",
-    cover: row.cover || "",
+    cover: resolveCoverURL(row.cover || ""),
     lastReadTitle,
     lastReadHref,
     lastChapterTitle,
