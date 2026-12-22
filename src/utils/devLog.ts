@@ -13,6 +13,8 @@ function getDebugStorage() {
 
 export function isDevLogEnabled() {
   if (!IS_DEVELOPMENT_BUILD) return false;
+  // The service worker has no localStorage to hold the switch, so it always logs.
+  if (typeof window === "undefined") return true;
   return getDebugStorage()?.getItem(DEBUG_KEY) === "1";
 }
 

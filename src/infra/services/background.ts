@@ -34,6 +34,7 @@ import {
 } from "@sites/readerRoute";
 import { getSiteChapterFetcher } from "@sites/registry";
 import type { SiteChapterFetcher, SiteChapterSnapshot } from "@sites/types";
+import { devLog } from "@utils/devLog";
 import { firstValueFrom, timeout, TimeoutError } from "rxjs";
 
 const UPDATE_NOTIFICATION_ID = "Comics Scroller Update";
@@ -319,7 +320,8 @@ async function checkSubscribedSeries(
       updated: addedCount > 0 ? 1 : 0,
       errors: 0,
     };
-  } catch {
+  } catch (error) {
+    devLog("background:check-failed", { seriesKey, outcome, error });
     return { checked: shouldCountChecked ? 1 : 0, updated: 0, errors: 1 };
   } finally {
     try {

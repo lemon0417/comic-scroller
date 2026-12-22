@@ -5,6 +5,7 @@ import {
   SeriesUnavailableError,
   SiteRequestError,
 } from "@sites/errors";
+import { devLog } from "@utils/devLog";
 import { defer, NEVER, of, throwError } from "rxjs";
 
 import {
@@ -18,6 +19,8 @@ import {
   runBackgroundReleaseCheck,
   runBackgroundUpdateSummary,
 } from "./background";
+
+jest.mock("@utils/devLog", () => ({ devLog: jest.fn() }));
 
 const UPDATE_NOTIFICATION_ID = "Comics Scroller Update";
 
@@ -521,6 +524,11 @@ describe("background service", () => {
       7,
       outcome,
     );
+    expect(devLog).toHaveBeenLastCalledWith("background:check-failed", {
+      seriesKey: "dm5:m1",
+      outcome,
+      error,
+    });
   });
 
   it("limits each site without holding back the others", async () => {

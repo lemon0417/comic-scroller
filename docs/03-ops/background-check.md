@@ -45,4 +45,4 @@
 - alarm 週期與程式常數不同時會重建，保留原本下次執行時間（不晚於新週期）
 - 新版本通知：`latest-release.json` 的 `releaseUrl` 必須在本 repo 的 GitHub releases 底下，否則整份 metadata 視為無效
 - 新版本通知在寫入 `notifiedVersion` 後才建立；系統封鎖通知時該版本不會再跳通知，但頁內提示仍會顯示
-- 需要在 `chrome://extensions` 查看 service worker log
+- 需要在 `chrome://extensions` 查看 service worker log；dev 版的 worker 一律輸出（沒有 `localStorage`，不受除錯記錄開關控制），檢查失敗記為 `background:check-failed`
