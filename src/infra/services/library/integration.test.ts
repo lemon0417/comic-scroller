@@ -1911,6 +1911,66 @@ describe("library integration", () => {
     expect(await readCheck()).toEqual({ succeededAt: 500 });
   });
 
+  it("restores every update on a new device and names them on its next check", async () => {
+    const snapshot = (chapterList: string[]) => ({
+      chapterList,
+      chapters: Object.fromEntries(
+        chapterList.map((chapterID) => [
+          chapterID,
+          {
+            title: `Title ${chapterID}`,
+            href: `https://www.dm5.com/${chapterID}/`,
+          },
+        ]),
+      ),
+    });
+    const allChapters = snapshot(["m5", "m4", "m3", "m2", "m1"]);
+    const readUpdates = async () =>
+      (await queries.getPopupFeedSnapshot()).update.map((entry) => [
+        entry.chapterID,
+        entry.updateChapterTitle,
+      ]);
+    const named = [
+      ["m5", "Title m5"],
+      ["m4", "Title m4"],
+      ["m3", "Title m3"],
+      ["m2", "Title m2"],
+    ];
+    await mutations.applyReaderSeriesState(
+      "dm5",
+      "m123",
+      { title: "Demo", ...snapshot(["m1"]) },
+      "m1",
+    );
+    await mutations.setSeriesSubscriptionByKey("dm5:m123", true);
+    await mutations.applyBackgroundSeriesRefresh("dm5", "m123", allChapters);
+    expect(await readUpdates()).toEqual(named);
+
+    const local = await syncPersistence.readLibrarySyncState();
+    const received = syncModel.syncIndexedRowsToState(
+      syncModel.syncStateToIndexedRows(
+        syncModel.withoutUpdateDetails(local.state),
+      ),
+    );
+    await syncPersistence.applyLibrarySyncState(
+      received,
+      local.subscriptionChecksByKey,
+    );
+    expect(await readUpdates()).toEqual(named);
+
+    await compat.resetLibrary();
+    await syncPersistence.applyLibrarySyncState(received, {});
+    expect(await readUpdates()).toEqual([
+      ["m5", "Title m5"],
+      ["m4", ""],
+      ["m3", ""],
+      ["m2", "Title m2"],
+    ]);
+
+    await mutations.applyBackgroundSeriesRefresh("dm5", "m123", allChapters);
+    expect(await readUpdates()).toEqual(named);
+  });
+
   it("clears a failed check once the reader loads the series", async () => {
     const seriesKey = "dm5:m123";
     const load = () =>

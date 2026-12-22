@@ -37,6 +37,13 @@ export function groupUpdatesBySeries(
   }));
 }
 
+/**
+ * Updates received through Chrome Sync may have no title until this device
+ * checks the series. The latest title only stands in for the latest chapter.
+ */
 export function getUpdateChapterTitle(entry: PopupFeedEntry) {
-  return entry.updateChapterTitle || entry.lastChapterTitle;
+  if (entry.updateChapterTitle) return entry.updateChapterTitle;
+  return entry.updateChapterID && entry.updateChapterID !== entry.lastChapterID
+    ? "標題待更新"
+    : entry.lastChapterTitle;
 }

@@ -106,6 +106,8 @@
   - `updates`：全部待讀更新
   - `read`：僅最後閱讀章節 ID，不攜帶完整已讀清單
   - latest / lastRead / update 需要的章節摘要
+    - 每部作品只有 latest、lastRead、最新與最舊的待讀更新帶標題和連結；其餘更新只帶章節 ID，寫入遠端時標題和連結留空（`withoutUpdateDetails()`）
+    - 開啟章節只需要章節 ID；其他裝置在下次背景檢查補齊標題，之前顯示「標題待更新」。合併時空白不會蓋掉已有的標題
 - 作品只保留追蹤、最近 50 筆閱讀紀錄或更新提醒引用的項目；純快取作品不進入 payload
 - 不同步完整已讀明細、完整章節快取、背景輪詢 `checkedAt`、debug 設定或 reader UI state
 - sync projection 不讀 `reads` store，只查引用作品與 latest / lastRead / update 涉及的章節 row

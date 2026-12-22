@@ -22,6 +22,7 @@ import {
   syncStateToIndexedRows,
   syncWireRowsToState,
   withoutLocallyRemovedItems,
+  withoutUpdateDetails,
 } from "./syncModel";
 import { applyLibrarySyncState, readLibrarySyncState } from "./syncPersistence";
 
@@ -521,7 +522,9 @@ async function writeRemoteState(
 ) {
   const now = Date.now();
   const deviceId = state.deviceId || createDeviceId();
-  const json = JSON.stringify(syncStateToIndexedRows(libraryState));
+  const json = JSON.stringify(
+    syncStateToIndexedRows(withoutUpdateDetails(libraryState)),
+  );
   const payloadBytes = getUtf8ByteLength(json);
   let storageBytes: number | undefined;
   try {

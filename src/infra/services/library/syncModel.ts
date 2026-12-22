@@ -207,6 +207,53 @@ export function compactLibrarySyncState(
   };
 }
 
+/**
+ * Blanks the title and link of most unread updates before they are written to
+ * Chrome Sync. Updates pile up without a limit and those texts take most of the
+ * fixed quota, while the chapter ID alone is enough to open a chapter. Every
+ * update itself is kept: dropping old ones would make another device start
+ * reading past them. Its next background check fills in the texts, and a merge
+ * never replaces a known text with a blank one.
+ */
+export function withoutUpdateDetails(
+  state: LibrarySyncStateV1,
+): LibrarySyncStateV1 {
+  // Updates run from newest to oldest; both ends are shown by name.
+  const newest = new Map<string, string>();
+  const oldest = new Map<string, string>();
+  for (const { seriesKey, chapterID } of state.updates) {
+    if (!newest.has(seriesKey)) newest.set(seriesKey, chapterID);
+    oldest.set(seriesKey, chapterID);
+  }
+  return {
+    ...state,
+    seriesByKey: Object.fromEntries(
+      Object.entries(state.seriesByKey).map(([seriesKey, series]) => {
+        const named = new Set([
+          series.latestChapterID,
+          series.lastReadChapterID,
+          newest.get(seriesKey),
+          oldest.get(seriesKey),
+        ]);
+        return [
+          seriesKey,
+          {
+            ...series,
+            chapterSummaries: Object.fromEntries(
+              Object.entries(series.chapterSummaries).map(
+                ([chapterID, summary]) => [
+                  chapterID,
+                  named.has(chapterID) ? summary : { title: "", href: "" },
+                ],
+              ),
+            ),
+          },
+        ];
+      }),
+    ),
+  };
+}
+
 function mergeUpdates(
   primary: LibraryUpdateRecord[],
   secondary: LibraryUpdateRecord[],

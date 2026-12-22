@@ -36,11 +36,16 @@ describe("groupUpdatesBySeries", () => {
   });
 });
 
-it("falls back to the latest chapter title", () => {
-  expect(
-    getUpdateChapterTitle({
-      updateChapterTitle: "",
-      lastChapterTitle: "Ch 2",
-    } as PopupFeedEntry),
-  ).toBe("Ch 2");
+it("falls back to the latest chapter title only for the latest chapter", () => {
+  const entry = {
+    updateChapterTitle: "",
+    lastChapterID: "c2",
+    lastChapterTitle: "Ch 2",
+  } as PopupFeedEntry;
+  expect(getUpdateChapterTitle({ ...entry, updateChapterID: "c2" })).toBe(
+    "Ch 2",
+  );
+  expect(getUpdateChapterTitle({ ...entry, updateChapterID: "c1" })).toBe(
+    "標題待更新",
+  );
 });

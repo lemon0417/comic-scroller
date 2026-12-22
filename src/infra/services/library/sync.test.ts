@@ -25,6 +25,7 @@ import {
   syncIndexedRowsToState,
   syncStateToIndexedRows,
   syncStateToWireRows,
+  withoutUpdateDetails,
 } from "./syncModel";
 import { applyLibrarySyncState, readLibrarySyncState } from "./syncPersistence";
 import { createLargeSyncFixture } from "./syncTestFixtures";
@@ -596,6 +597,44 @@ describe("merging with writes from other devices", () => {
       "dm5:m2",
     ]);
     expect(wire.updates).toEqual([]);
+  });
+
+  it("writes every update but names only the newest and the oldest", async () => {
+    const chapterIDs = ["u4", "u3", "u2", "u1"];
+    const series = library.seriesByKey["dm5:m1"];
+    for (const chapterID of chapterIDs) {
+      series.chapterSummaries[chapterID] = {
+        title: `Title ${chapterID}`,
+        href: `https://www.dm5.com/${chapterID}/`,
+      };
+    }
+    library.updates = chapterIDs.map((chapterID) => ({
+      seriesKey: "dm5:m1",
+      chapterID,
+    }));
+    expect((await syncLibraryNow()).lastError).toBe("");
+    const wire = await readRemoteWire();
+    expect(wire.updates).toEqual(library.updates);
+    const titles = Object.fromEntries(
+      wire.series[0].chapters.map((item) => [item.chapterID, item.title]),
+    );
+    expect(titles).toEqual({
+      c3: "Three",
+      c2: "Two",
+      u4: "Title u4",
+      u3: "",
+      u2: "",
+      u1: "Title u1",
+    });
+
+    // The same rows coming back from another device keep the local names.
+    seedRemote(withoutUpdateDetails(library));
+    expect((await syncLibraryNow()).lastError).toBe("");
+    const applied = applyLocal.mock.calls[0][0];
+    expect(applied.updates).toEqual(library.updates);
+    expect(applied.seriesByKey["dm5:m1"].chapterSummaries.u2).toEqual(
+      series.chapterSummaries.u2,
+    );
   });
 
   it("never drops local-only items while merging", async () => {
