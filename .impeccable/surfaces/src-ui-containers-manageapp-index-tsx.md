@@ -16,6 +16,7 @@ Colours, sizes and component rules live in `DESIGN.md`; data semantics live in `
 - Updates are grouped by series, because one series can have many new chapters. Grouping is computed from the loaded feed, without extra queries or schema changes.
 - The main action of a group starts at its earliest update, since readers go through chapters in order.
 - Dismissing one or all updates of a series has no confirm dialog: it only clears reminders, not follows, history or read state.
+- Dismissing the updates of the whole library does ask first: one click can clear thousands of reminders. It is hidden during a search, because it ignores the search.
 - Followed series default to a cover wall, because covers are recognized faster than titles. The list view stays available.
 - Unfollowing sits in the ⋯ menu of the cover wall, away from the reading action.
 

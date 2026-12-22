@@ -2,6 +2,7 @@ import {
   finishLibraryRemoval,
   hydratePopupFeed,
   requestCleanupUnsubscribedSeries,
+  requestDismissAllUpdates,
   requestRemoveCard,
   setLibrarySyncStatus,
   setPopupNotice,
@@ -16,6 +17,7 @@ jest.mock("@infra/services/library/popup", () => {
   const actual = jest.requireActual("@infra/services/library/popup");
   return {
     ...actual,
+    dismissAllUpdates: jest.fn(),
     dismissSeriesUpdate: jest.fn(),
     getPopupFeedSnapshot: jest.fn(),
     pushLibrarySyncIfEnabled: jest.fn(),
@@ -28,6 +30,7 @@ jest.mock("@infra/services/library/popup", () => {
 });
 
 const {
+  dismissAllUpdates,
   dismissSeriesUpdate,
   getPopupFeedSnapshot,
   pushLibrarySyncIfEnabled,
@@ -313,6 +316,52 @@ describe("removeCardEpic", () => {
       expect(chrome.action.setBadgeText).toHaveBeenCalledWith({ text: "" });
     },
   );
+
+  it.each([
+    [0, "沒有需要略過的更新。"],
+    [3626, "已略過 3626 個新章節。"],
+  ])(
+    "dismisses every update and reports the count (%s)",
+    async (count, message) => {
+      const feed = {
+        update: [],
+        subscribe: [],
+        history: [],
+        continueReading: null,
+      };
+      dismissAllUpdates.mockResolvedValue(count);
+      getPopupFeedSnapshot.mockResolvedValue(feed);
+      const actions = await lastValueFrom(
+        removeCardEpic(of(requestDismissAllUpdates()), {
+          value: undefined as never,
+        }).pipe(toArray()),
+      );
+      expect(dismissSeriesUpdate).not.toHaveBeenCalled();
+      expect(cleanupUnsubscribedSeries).not.toHaveBeenCalled();
+      expect(pushLibrarySyncIfEnabled).toHaveBeenCalledTimes(1);
+      expect(actions).toEqual([
+        hydratePopupFeed(feed, "load"),
+        setLibrarySyncStatus(librarySyncStatus),
+        finishLibraryRemoval(),
+        setPopupNotice(message, "success"),
+      ]);
+      expect(chrome.action.setBadgeText).toHaveBeenCalledWith({ text: "" });
+    },
+  );
+
+  it("reports a failed dismissal of every update without pushing sync", async () => {
+    dismissAllUpdates.mockRejectedValueOnce(new Error("storage"));
+    const actions = await lastValueFrom(
+      removeCardEpic(of(requestDismissAllUpdates()), {
+        value: undefined as never,
+      }).pipe(toArray()),
+    );
+    expect(actions).toEqual([
+      finishLibraryRemoval(),
+      setPopupNotice("略過更新失敗，請稍後再試。"),
+    ]);
+    expect(pushLibrarySyncIfEnabled).not.toHaveBeenCalled();
+  });
 
   it("reports batch failure without pushing sync", async () => {
     cleanupUnsubscribedSeries.mockRejectedValueOnce(new Error("storage"));

@@ -850,6 +850,48 @@ describe("ManageApp", () => {
     });
   });
 
+  it("dismisses all updates only after confirmation", async () => {
+    const requestDismissAllUpdates = jest.fn();
+    window.history.replaceState({}, "", "/manage.html?tab=updates");
+    renderEmptyManage({
+      update: [createUpdate(3), createUpdate(2), createUpdate(1)],
+      requestDismissAllUpdates,
+    });
+    const open = () =>
+      fireEvent.click(screen.getByRole("button", { name: "略過所有更新" }));
+
+    open();
+    let dialog = screen.getByRole("dialog", { name: "略過所有更新" });
+    expect(dialog).toHaveTextContent("1 部作品的 3 個新章節");
+    expect(dialog).toHaveTextContent("追蹤與閱讀紀錄都會保留");
+    fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+    expect(requestDismissAllUpdates).not.toHaveBeenCalled();
+
+    open();
+    dialog = screen.getByRole("dialog", { name: "略過所有更新" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "全部略過" }));
+    expect(requestDismissAllUpdates).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // A search shows only some of them, but this would dismiss them all.
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "One" },
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "略過所有更新" }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("offers to dismiss all updates only when there are any", () => {
+    window.history.replaceState({}, "", "/manage.html?tab=updates");
+    renderEmptyManage();
+    expect(
+      screen.queryByRole("button", { name: "略過所有更新" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("filters followed series by updates and by site", () => {
     window.history.replaceState({}, "", "/manage.html?tab=following");
     renderEmptyManage({

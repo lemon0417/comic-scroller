@@ -857,6 +857,49 @@ export async function dismissSeriesUpdate(
   );
 }
 
+/** Clears every update reminder and returns how many there were. */
+export async function dismissAllUpdates() {
+  await ensureLibraryReady();
+  const db = await openLibraryDb();
+  const transaction = db.transaction(SERIES_CLEANUP_STORES, "readwrite");
+  const done = transactionDone(transaction);
+  const stores = getSeriesCleanupStores(transaction);
+  let dismissedCount = 0;
+  let prunedSeries = false;
+  try {
+    const [updateKeys, subscriptionKeys, historyKeys] = await Promise.all(
+      [stores.updatesStore, stores.subscriptionsStore, stores.historyStore].map(
+        (store) => requestToPromise<IDBValidKey[]>(store.getAllKeys()),
+      ),
+    );
+    dismissedCount = updateKeys.length;
+    await requestToPromise(stores.updatesStore.clear());
+    // Without its updates, a series in no other list is only a leftover cache.
+    const listed = new Set([...subscriptionKeys, ...historyKeys].map(String));
+    const unlisted = new Set(
+      updateKeys
+        .map((key) => String(Array.isArray(key) ? key[0] : key))
+        .filter((seriesKey) => !listed.has(seriesKey)),
+    );
+    for (const seriesKey of unlisted) {
+      if (await pruneSeriesCacheIfOrphanedInTransaction(stores, seriesKey)) {
+        prunedSeries = true;
+      }
+    }
+  } catch (error) {
+    await abortSeriesCleanup(transaction, done);
+    throw error;
+  }
+  await done;
+  if (dismissedCount) {
+    await emitLibrarySignal("dismissAllUpdates", [
+      "updates",
+      ...(prunedSeries ? ["series" as const] : []),
+    ]);
+  }
+  return dismissedCount;
+}
+
 export async function removeSeriesFromHistory(site: SiteKey, comicsID: string) {
   const seriesKey = buildSeriesKey(site, comicsID);
   await rewriteHistoryStore(

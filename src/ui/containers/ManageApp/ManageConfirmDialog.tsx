@@ -6,6 +6,8 @@ import type { ManageDialogState } from "./types";
 type ManageConfirmDialogProps = {
   busy: boolean;
   dialogState: ManageDialogState;
+  updateCount: number;
+  updatedSeriesCount: number;
   onClearSeriesDataChange: (checked: boolean) => void;
   onClose: () => void;
   onConfirm: () => void;
@@ -14,6 +16,8 @@ type ManageConfirmDialogProps = {
 export function ManageConfirmDialog({
   busy,
   dialogState,
+  updateCount,
+  updatedSeriesCount,
   onClearSeriesDataChange,
   onClose,
   onConfirm,
@@ -29,6 +33,20 @@ export function ManageConfirmDialog({
         title="清理未追蹤作品"
         description="確定清理所有未追蹤作品嗎？包含從未追蹤、只有閱讀紀錄的漫畫。會刪除作品資料、閱讀紀錄、已讀狀態、章節快取與更新提醒，並關閉相關閱讀分頁。已追蹤作品會保留。此操作無法復原。"
         confirmLabel="確認清理"
+        busy={busy}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
+    );
+  }
+
+  if (dialogState.kind === "dismissAll") {
+    return (
+      <ConfirmDialog
+        open
+        title="略過所有更新"
+        description={`確定略過 ${updatedSeriesCount} 部作品的 ${updateCount} 個新章節嗎？只會清除更新提醒，追蹤與閱讀紀錄都會保留，之後有新章節仍會提醒。此操作無法復原。`}
+        confirmLabel="全部略過"
         busy={busy}
         onClose={onClose}
         onConfirm={onConfirm}

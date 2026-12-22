@@ -36,7 +36,9 @@
 - `閱讀`（只有一章）／`從最早的讀起`（多章）：打開最早一筆更新章節
 - `略過`（只有一章）：只移除該筆更新提醒；repository 對應 `dismissSeriesUpdate(site, comicsID, chapterID)`
 - `全部略過`（多章）：移除該作品全部更新提醒；repository 對應 `dismissSeriesUpdate(site, comicsID)`（不帶 `chapterID`）
-- 兩種略過都不動追蹤、閱讀紀錄與已讀狀態，因此不經過確認 dialog
+- `略過所有更新`（頁首）：先經過確認 dialog，在執行當下移除所有作品的更新提醒；repository 對應 `dismissAllUpdates()`，單一 transaction 完成，失敗則回滾
+  - 不受搜尋結果影響，所以搜尋中不顯示；完成後顯示實際略過的章節數
+- 單部作品的兩種略過都不動追蹤、閱讀紀錄與已讀狀態，因此不經過確認 dialog
 - popup 只載入最新 50 筆更新再分組，所以不逐列顯示章節數，也不提供略過
 
 ### 追蹤
@@ -98,6 +100,8 @@
   - 共用標題「取消追蹤作品」與按鈕「確認取消追蹤」
   - 每次開啟皆預設勾選「清除資料」，不記住上次取消勾選的選擇
   - 文案明示清理無法復原，並會關閉相關閱讀分頁；取消勾選可保留閱讀紀錄
+- `略過所有更新`
+  - 文案必須顯示作品數與章節數，並明示只清除更新提醒、保留追蹤與閱讀紀錄
 - `清理未追蹤作品`
   - 文案必須明示會清除從未追蹤、只有閱讀紀錄的作品，並保留已追蹤作品
 - `重置資料`
@@ -108,6 +112,7 @@
 - shared unsubscribe：`unsubscribeSeriesByKey(seriesKey, { clearSeriesData })`；清理選擇必須明確傳入，取消追蹤與移除提醒在同一 transaction 完成
 - series-level cleanup：`removeSeriesCascade(site, comicsID)`
 - batch cleanup：`cleanupUnsubscribedSeries()`；在同一 transaction 篩選與刪除，回傳清理數量與剩餘更新數，失敗則回滾
+- dismiss all updates：`dismissAllUpdates()`；回傳略過的更新數
 - full reset：`resetLibrary()`
 - lightweight sync：`setLibrarySyncEnabled(enabled)`、`syncLibraryNow()`、`pushLibrarySyncIfEnabled()`
 

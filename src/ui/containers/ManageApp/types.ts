@@ -13,4 +13,5 @@ export type ManageDialogState =
   | { kind: "history"; item: PopupFeedEntry }
   | { kind: "reset" }
   | { kind: "cleanup" }
+  | { kind: "dismissAll" }
   | { kind: "subscribe"; item: PopupFeedEntry; clearSeriesData: boolean };

@@ -25,6 +25,7 @@ export const REQUEST_IMPORT_CONFIG = "REQUEST_IMPORT_CONFIG";
 export const REQUEST_RESET_CONFIG = "REQUEST_RESET_CONFIG";
 export const REQUEST_CLEANUP_UNSUBSCRIBED_SERIES =
   "REQUEST_CLEANUP_UNSUBSCRIBED_SERIES";
+export const REQUEST_DISMISS_ALL_UPDATES = "REQUEST_DISMISS_ALL_UPDATES";
 export const REQUEST_EXPORT_CONFIG = "REQUEST_EXPORT_CONFIG";
 export const REQUEST_DISMISS_EXTENSION_RELEASE_NOTICE =
   "REQUEST_DISMISS_EXTENSION_RELEASE_NOTICE";
@@ -66,6 +67,10 @@ export function requestResetConfig() {
 
 export function requestCleanupUnsubscribedSeries() {
   return { type: REQUEST_CLEANUP_UNSUBSCRIBED_SERIES } as const;
+}
+
+export function requestDismissAllUpdates() {
+  return { type: REQUEST_DISMISS_ALL_UPDATES } as const;
 }
 
 export function requestExportConfig() {
@@ -147,6 +152,7 @@ export type PopupAction =
   | ReturnType<typeof requestImportConfig>
   | ReturnType<typeof requestResetConfig>
   | ReturnType<typeof requestCleanupUnsubscribedSeries>
+  | ReturnType<typeof requestDismissAllUpdates>
   | ReturnType<typeof requestExportConfig>
   | ReturnType<typeof requestSetLibrarySyncEnabled>
   | ReturnType<typeof requestSyncLibraryNow>

@@ -11,6 +11,7 @@ export type {
 } from "./models";
 export {
   cleanupUnsubscribedSeries,
+  dismissAllUpdates,
   dismissSeriesUpdate,
   removeSeriesCascade,
   removeSeriesFromHistory,

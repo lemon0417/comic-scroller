@@ -1,3 +1,4 @@
+import Button from "@components/Button";
 import Content from "@components/Content";
 import Icon from "@components/Icon";
 import ReleaseNoticeToast from "@components/ReleaseNoticeToast";
@@ -7,6 +8,7 @@ import {
   clearExportConfig,
   clearPopupNotice,
   requestCleanupUnsubscribedSeries,
+  requestDismissAllUpdates,
   requestDismissExtensionReleaseNotice,
   requestExportConfig,
   requestImportConfig,
@@ -66,6 +68,7 @@ type ManageAppProps = PopupViewProps & {
   requestCleanupUnsubscribedSeries: typeof requestCleanupUnsubscribedSeries;
   clearExportConfig: typeof clearExportConfig;
   clearPopupNotice: typeof clearPopupNotice;
+  requestDismissAllUpdates: typeof requestDismissAllUpdates;
   requestDismissExtensionReleaseNotice: typeof requestDismissExtensionReleaseNotice;
   requestExportConfig: typeof requestExportConfig;
   requestImportConfig: typeof requestImportConfig;
@@ -98,6 +101,7 @@ function ManageAppComponent(props: ManageAppProps) {
     requestImportConfig: requestImportConfigProp,
     requestResetConfig: requestResetConfigProp,
     requestCleanupUnsubscribedSeries: requestCleanupUnsubscribedSeriesProp,
+    requestDismissAllUpdates: requestDismissAllUpdatesProp,
     requestSetLibrarySyncEnabled: requestSetLibrarySyncEnabledProp = () =>
       undefined,
     requestSyncLibraryNow: requestSyncLibraryNowProp = () => undefined,
@@ -308,6 +312,12 @@ function ManageAppComponent(props: ManageAppProps) {
       return;
     }
 
+    if (dialogState.kind === "dismissAll") {
+      requestDismissAllUpdatesProp();
+      setDialogState({ kind: "closed" });
+      return;
+    }
+
     if (dialogState.kind === "reset") {
       requestResetConfigProp();
       setDialogState({ kind: "closed" });
@@ -340,6 +350,7 @@ function ManageAppComponent(props: ManageAppProps) {
     requestRemoveCardProp,
     requestResetConfigProp,
     requestCleanupUnsubscribedSeriesProp,
+    requestDismissAllUpdatesProp,
   ]);
 
   const handleExportClick = useCallback(() => {
@@ -423,6 +434,17 @@ function ManageAppComponent(props: ManageAppProps) {
                   onChange={handleSearchQueryChange}
                 />
               </label>
+              {/* It ignores the search, so it is not offered during one. */}
+              {isUpdatesTab && !isLoading && !isSearching && update.length ? (
+                <Button
+                  variant="secondary"
+                  className="flex-none whitespace-nowrap"
+                  disabled={busy}
+                  onClick={() => setDialogState({ kind: "dismissAll" })}
+                >
+                  略過所有更新
+                </Button>
+              ) : null}
               {isFollowingTab ? (
                 <div
                   className="manage-view-toggle"
@@ -520,6 +542,8 @@ function ManageAppComponent(props: ManageAppProps) {
       <ManageConfirmDialog
         busy={busy}
         dialogState={dialogState}
+        updateCount={update.length}
+        updatedSeriesCount={updateGroups.length}
         onClearSeriesDataChange={handleSubscribeClearSeriesDataChange}
         onClose={closeDialog}
         onConfirm={handleDialogConfirm}
@@ -550,6 +574,7 @@ function ManageAppComponent(props: ManageAppProps) {
 
 export default connect(selectPopupView, {
   requestCleanupUnsubscribedSeries,
+  requestDismissAllUpdates,
   clearExportConfig,
   clearPopupNotice,
   requestDismissExtensionReleaseNotice,

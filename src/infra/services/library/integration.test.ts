@@ -971,6 +971,52 @@ describe("library integration", () => {
     expect(chromeEnv.getStorageState().librarySignal).toEqual(signalBefore);
   });
 
+  it("dismisses every update and only drops series no list refers to", async () => {
+    const tracked = await seedCleanupSeries("dm5", "123", true);
+    const inHistory = await seedCleanupSeries("8comic", "123");
+    const unlisted = await seedCleanupSeries("dm5", "456");
+    await mutations.removeSeriesFromHistory("dm5", "456");
+    const before = await readCleanupRows();
+    const dismissed = before[UPDATES_STORE].length;
+    expect(new Set(before[UPDATES_STORE].map((row) => row.seriesKey))).toEqual(
+      new Set([tracked, inHistory, unlisted]),
+    );
+
+    await expect(mutations.dismissAllUpdates()).resolves.toBe(dismissed);
+    const after = await readCleanupRows();
+    expect(after[UPDATES_STORE]).toEqual([]);
+    for (const name of cleanupStores) {
+      if (name === UPDATES_STORE) continue;
+      expect(after[name]).toEqual(
+        before[name].filter((row) => row.seriesKey !== unlisted),
+      );
+    }
+    const signal = chromeEnv.getStorageState().librarySignal;
+    expect(signal.scopes).toEqual(["updates", "series"]);
+    await expect(mutations.dismissAllUpdates()).resolves.toBe(0);
+    expect(chromeEnv.getStorageState().librarySignal).toEqual(signal);
+  });
+
+  it("keeps every update when dismissing them all fails halfway", async () => {
+    await seedCleanupSeries("dm5", "123", true);
+    await seedCleanupSeries("8comic", "123");
+    await mutations.removeSeriesFromHistory("8comic", "123");
+    const before = await readCleanupRows();
+    const deleteSpy = jest
+      .spyOn(IDBObjectStore.prototype, "delete")
+      .mockImplementation(() => {
+        throw new Error("simulated failure");
+      });
+    try {
+      await expect(mutations.dismissAllUpdates()).rejects.toThrow(
+        "simulated failure",
+      );
+    } finally {
+      deleteSpy.mockRestore();
+    }
+    expect(await readCleanupRows()).toEqual(before);
+  });
+
   it("preserves a subscription committed before batch cleanup starts", async () => {
     const target = await seedCleanupSeries("8comic", "123");
     const subscribe = mutations.setSeriesSubscriptionByKey(target, true);

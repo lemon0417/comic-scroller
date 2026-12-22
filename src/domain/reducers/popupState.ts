@@ -6,6 +6,7 @@ import {
   HYDRATE_POPUP_FEED,
   type PopupAction,
   REQUEST_CLEANUP_UNSUBSCRIBED_SERIES,
+  REQUEST_DISMISS_ALL_UPDATES,
   REQUEST_DISMISS_EXTENSION_RELEASE_NOTICE,
   REQUEST_EXPORT_CONFIG,
   REQUEST_IMPORT_CONFIG,
@@ -96,6 +97,8 @@ export default function popupState(
   switch (action.type) {
     case REQUEST_CLEANUP_UNSUBSCRIBED_SERIES:
       return { ...state, activeAction: "cleanup", notice: null };
+    case REQUEST_DISMISS_ALL_UPDATES:
+      return { ...state, activeAction: "remove", notice: null };
     case FINISH_LIBRARY_REMOVAL:
       return { ...state, activeAction: null };
     case REQUEST_POPUP_DATA:
