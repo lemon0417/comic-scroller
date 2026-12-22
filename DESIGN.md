@@ -51,6 +51,7 @@ Hierarchy comes from weight, ink strength and spacing. Do not use negative lette
 - **Secondary button:** White fill, Line border.
 - **Quiet button:** Text only, for low-emphasis row actions such as 略過 and 移除紀錄.
 - **Danger button:** White fill with Danger outline and text. The confirm dialog states exactly what is removed and what stays.
+- **App icon:** `public/imgs/comics.svg`. A Primary Blue tile with white manga panels; the last panel is light blue (`#8DBBF1`, used only here) and runs off the bottom edge, meaning the page keeps scrolling. Edges sit on a 16-unit grid so the 16px toolbar size stays sharp. The 128px PNG keeps a 16px transparent margin; smaller sizes fill the canvas. `site/public/favicon.svg` and `site/src/assets/comics.svg` are copies of the same mark.
 - **Icons:** `src/ui/components/Icon`, 24px grid, 1.8px round strokes. Icons are decorative; the control carries the label. Icon-only controls need an accessible name.
 - **Covers:** Portrait 5:7 with a 4–6px radius: 100×140 in the popup hero, 40×56 in popup rows, 60×84 in manage rows, fluid in the cover wall. The first character of the title on Cover Fallback sits behind every cover, so it shows when the cover is missing, loading, or dead.
 - **Series row:** Cover, title, one status line, optional extra content, actions at the right; divider below.

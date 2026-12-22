@@ -1,22 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect
-    x="54"
-    y="38"
-    width="320"
-    height="434"
-    rx="42"
-    fill="#ECE6D6"
-    stroke="#261F17"
-    stroke-width="28"
-  />
-  <path d="M118 56v398" stroke="#261F17" stroke-width="28"/>
-  <rect x="154" y="94" width="176" height="202" rx="14" fill="#261F17"/>
-  <path
-    fill="#261F17"
-    stroke="#FFFDF7"
-    stroke-width="56"
-    stroke-linejoin="round"
-    paint-order="stroke fill"
-    d="M334 224h50v100h42l-67 74-67-74h42V224Z"
-  />
+  <clipPath id="tile">
+    <rect width="512" height="512" rx="112"/>
+  </clipPath>
+  <g clip-path="url(#tile)">
+    <path fill="#1769D2" d="M0 0h512v512H0z"/>
+    <path fill="#FFFFFF" d="M96 103Q96 96 103 96L277 96Q284 96 282.4 102.8L255.6 217.2Q254 224 247 224L103 224Q96 224 96 217Z"/>
+    <path fill="#FFFFFF" d="M317.4 102.8Q319 96 326 96L409 96Q416 96 416 103L416 217Q416 224 409 224L296 224Q289 224 290.6 217.2Z"/>
+    <path fill="#FFFFFF" d="M96 263Q96 256 103 256L409 256Q416 256 416 263L416 314Q416 321 409.1 322.4L102.9 382.6Q96 384 96 377Z"/>
+    <path fill="#8DBBF1" d="M96 424Q96 417 102.9 415.6L409.1 355.4Q416 354 416 361L416 512L96 512Z"/>
+  </g>
 </svg>
