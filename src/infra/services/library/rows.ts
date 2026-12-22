@@ -244,34 +244,6 @@ export function createChapterRows(
   });
 }
 
-function sortChapterRowsByOrderIndex(rows: ChapterRow[]) {
-  return [...rows].sort((a, b) => a.orderIndex - b.orderIndex);
-}
-
-function haveSameChapterRows(left: ChapterRow[], right: ChapterRow[]) {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  const sortedLeft = sortChapterRowsByOrderIndex(left);
-  const sortedRight = sortChapterRowsByOrderIndex(right);
-  for (let index = 0; index < sortedLeft.length; index += 1) {
-    const leftRow = sortedLeft[index];
-    const rightRow = sortedRight[index];
-    if (
-      leftRow.seriesKey !== rightRow.seriesKey ||
-      leftRow.chapterID !== rightRow.chapterID ||
-      leftRow.title !== rightRow.title ||
-      leftRow.href !== rightRow.href ||
-      leftRow.orderIndex !== rightRow.orderIndex
-    ) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
 export function createReadRows(
   seriesKey: string,
   record: SeriesRecord,
@@ -284,28 +256,38 @@ export function createReadRows(
     }));
 }
 
+/** Writes only the rows that differ. Resolves `false` when none did. */
 export async function replaceSeriesChaptersInTransaction(
   chaptersStore: IDBObjectStore,
   seriesKey: string,
   record: SeriesRecord,
 ) {
-  const chapterIndex = chaptersStore.index("seriesKey");
   const existingRows = await requestToPromise<ChapterRow[]>(
-    chapterIndex.getAll(seriesKey),
+    chaptersStore.index("seriesKey").getAll(seriesKey),
   );
-  const nextRows = createChapterRows(seriesKey, record);
-  if (haveSameChapterRows(existingRows, nextRows)) {
-    return false;
-  }
-  for (const row of existingRows) {
-    await requestToPromise(
-      chaptersStore.delete([row.seriesKey, row.chapterID]),
+  const existingByID = new Map(existingRows.map((row) => [row.chapterID, row]));
+  const nextByID = new Map(
+    createChapterRows(seriesKey, record).map((row) => [row.chapterID, row]),
+  );
+  const removedRows = existingRows.filter(
+    (row) => !nextByID.has(row.chapterID),
+  );
+  const changedRows = Array.from(nextByID.values()).filter((row) => {
+    const existing = existingByID.get(row.chapterID);
+    return (
+      !existing ||
+      existing.title !== row.title ||
+      existing.href !== row.href ||
+      existing.orderIndex !== row.orderIndex
     );
-  }
-  for (const row of nextRows) {
-    await requestToPromise(chaptersStore.put(row));
-  }
-  return true;
+  });
+  await Promise.all([
+    ...removedRows.map((row) =>
+      requestToPromise(chaptersStore.delete([seriesKey, row.chapterID])),
+    ),
+    ...changedRows.map((row) => requestToPromise(chaptersStore.put(row))),
+  ]);
+  return removedRows.length > 0 || changedRows.length > 0;
 }
 
 export async function loadReadChapterIDsInTransaction(

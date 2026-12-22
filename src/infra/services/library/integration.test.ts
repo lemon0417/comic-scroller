@@ -1126,6 +1126,37 @@ describe("library integration", () => {
       ).toBe("Fixed");
     });
 
+    it("rewrites only the chapter rows that differ", async () => {
+      await seedSubscribedSeries();
+      const readChapterList = async () =>
+        (await queries.getSeriesSnapshot("dm5:m123"))?.chapterList;
+      const put = jest.spyOn(IDBObjectStore.prototype, "put");
+      const remove = jest.spyOn(IDBObjectStore.prototype, "delete");
+      const refresh = async (chapterList: string[]) => {
+        put.mockClear();
+        remove.mockClear();
+        await mutations.applyBackgroundSeriesRefresh("dm5", "m123", {
+          chapterList,
+          chapters,
+        });
+        const countChapterCalls = (spy: typeof put | typeof remove) =>
+          spy.mock.contexts.filter(
+            (store) => (store as IDBObjectStore).name === CHAPTERS_STORE,
+          ).length;
+        return [countChapterCalls(put), countChapterCalls(remove)];
+      };
+      try {
+        await expect(refresh(["m2", "m1"])).resolves.toEqual([2, 0]);
+        await expect(refresh(["m2", "m1", "m3"])).resolves.toEqual([1, 0]);
+        await expect(readChapterList()).resolves.toEqual(["m2", "m1", "m3"]);
+        await expect(refresh(["m2", "m3"])).resolves.toEqual([1, 1]);
+        await expect(readChapterList()).resolves.toEqual(["m2", "m3"]);
+      } finally {
+        put.mockRestore();
+        remove.mockRestore();
+      }
+    });
+
     it("skips chapters already read when adding reminders", async () => {
       await seedSubscribedSeries();
       await mutations.applyReadProgress("dm5", "m123", "m3");
