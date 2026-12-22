@@ -208,10 +208,6 @@ export default function comics(
             [action.index]: {
               ...currentRecord,
               autoRetryCount: 0,
-              height:
-                typeof action.height === "number"
-                  ? action.height
-                  : currentRecord.height,
               loadError: null,
               type: action.imgType || currentRecord.type,
               naturalWidth:

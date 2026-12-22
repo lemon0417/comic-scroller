@@ -12,7 +12,6 @@ import ComicImage, { IMAGE_LOAD_TIMEOUT_MS } from ".";
 type ComicImageTestProps = {
   autoRetryCount: number;
   chapter?: string;
-  height: number;
   href?: string;
   index: number;
   innerHeight: number;
@@ -36,7 +35,6 @@ const defaultProps: ComicImageTestProps = {
   loading: false,
   loadError: null,
   src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==",
-  height: 0,
   innerHeight: 0,
   innerWidth: 0,
   index: 0,
@@ -93,7 +91,6 @@ describe("ComicImage Loading controls", () => {
     const { container, queryByText } = renderComicImage({
       loading: false,
       type: "natural",
-      height: 1600,
       naturalWidth: 900,
       naturalHeight: 1600,
     });
@@ -125,20 +122,13 @@ describe("ComicImage Loading controls", () => {
 
     const layout = getImageRenderMetrics({
       type: "natural",
-      height: 1800,
       naturalWidth: 1200,
       naturalHeight: 1800,
       innerWidth: 1280,
       innerHeight: 900,
     });
 
-    expect(updateImgType).toHaveBeenCalledWith(
-      layout.height,
-      0,
-      layout.type,
-      1200,
-      1800,
-    );
+    expect(updateImgType).toHaveBeenCalledWith(0, layout.type, 1200, 1800);
   });
 
   it("does not make image surfaces directly selectable", () => {

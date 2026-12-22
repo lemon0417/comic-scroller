@@ -8,7 +8,6 @@ function createImageRecord(src: string) {
   return {
     autoRetryCount: 0,
     chapter: "c1",
-    height: 1600,
     loadError: null,
     loading: false,
     naturalHeight: 1600,
@@ -71,7 +70,7 @@ describe("ConnectedComicImage", () => {
         imageList: {
           result: [1],
           entity: {
-            1: { ...createImageRecord(""), chapter, type: "end", height: 72 },
+            1: { ...createImageRecord(""), chapter, type: "end" },
           },
         },
         imageScaleOverrides: {},

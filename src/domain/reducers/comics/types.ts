@@ -18,7 +18,6 @@ export type ComicsImageSource = {
 
 export type ComicsImageRecord = ComicsImageSource & {
   autoRetryCount: number;
-  height: number;
   loadError: ReaderImageFailureStage | null;
   loading: boolean;
   naturalHeight: number;

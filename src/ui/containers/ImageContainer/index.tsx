@@ -12,14 +12,12 @@ import {
   getReaderImageScaleForImage,
 } from "@domain/reducers/comics";
 import {
-  DEFAULT_IMAGE_HEIGHT,
   getReaderHeaderHeight,
   getReaderImageRowHeight,
-  READER_IMAGE_GAP,
 } from "@domain/utils/readerLayout";
 import { createSelector } from "@reduxjs/toolkit";
 import { getNativeChapterURL } from "@sites/registry";
-import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { connect } from "react-redux";
 import {
   List,
@@ -48,13 +46,20 @@ type ReaderImageRowProps = {
 };
 
 const READER_LIST_OVERSCAN_COUNT = 6;
-const READER_DEFAULT_ROW_HEIGHT = DEFAULT_IMAGE_HEIGHT + 2 * READER_IMAGE_GAP;
+/** Only for rows without an image record; loaded records compute their own. */
+const READER_DEFAULT_ROW_HEIGHT = 1400;
 const READER_PENDING_GATE_ROW_HEIGHT = 216;
 const EMPTY_VISIBLE_RANGE = { begin: -1, end: -1 };
 
+/**
+ * The point of the strip at the top edge of the viewport. The position inside
+ * the row is a ratio so it survives the row being resized.
+ */
 type AnchorSnapshot = {
   imageId: number;
-  top: number;
+  ratio: number;
+  /** Pixels scrolled past the last image row, e.g. into the tail gate. */
+  overflow: number;
 };
 
 type AppendRangeSuppress = {
@@ -104,24 +109,54 @@ export function getReaderRowOffset(rowHeights: number[], rowIndex: number) {
   return offset;
 }
 
-function getAnchorSnapshot(input: {
-  imageResult: number[];
-  listElement: HTMLDivElement;
-  rowHeights: number[];
-  visibleRange: { begin: number; end: number };
-}) {
-  const { imageResult, listElement, rowHeights, visibleRange } = input;
-  const anchorImageId = imageResult[visibleRange.begin];
-  if (typeof anchorImageId !== "number") {
+function getAnchorSnapshot(
+  imageResult: number[],
+  rowHeights: number[],
+  scrollTop: number,
+): AnchorSnapshot | null {
+  if (imageResult.length === 0) {
     return null;
   }
 
+  let rowTop = 0;
+  let rowIndex = 0;
+  while (
+    rowIndex < imageResult.length - 1 &&
+    rowTop + rowHeights[rowIndex] <= scrollTop
+  ) {
+    rowTop += rowHeights[rowIndex];
+    rowIndex += 1;
+  }
+  const rowHeight = rowHeights[rowIndex];
+  const rowOffset = scrollTop - rowTop;
   return {
-    imageId: anchorImageId,
-    top:
-      getReaderRowOffset(rowHeights, visibleRange.begin) -
-      listElement.scrollTop,
-  } satisfies AnchorSnapshot;
+    imageId: imageResult[rowIndex],
+    ratio: Math.min(1, rowOffset / rowHeight),
+    overflow: Math.max(0, rowOffset - rowHeight),
+  };
+}
+
+function getAnchorScrollTop(
+  anchor: AnchorSnapshot | null,
+  imageResult: number[],
+  rowHeights: number[],
+) {
+  const rowIndex = anchor ? imageResult.indexOf(anchor.imageId) : -1;
+  if (!anchor || rowIndex < 0) {
+    return null;
+  }
+  return (
+    getReaderRowOffset(rowHeights, rowIndex) +
+    rowHeights[rowIndex] * anchor.ratio +
+    anchor.overflow
+  );
+}
+
+function isSameRowHeights(prev: number[], next: number[]) {
+  return (
+    prev.length === next.length &&
+    prev.every((height, index) => height === next[index])
+  );
 }
 
 function ReaderImageRow({
@@ -176,16 +211,24 @@ function ImageContainer({
   updateVisibleImageRange: updateVisibleImageRangeProp,
 }: ImageContainerProps) {
   const listRef = useRef<ListImperativeAPI | null>(null);
+  // The list exposes its element one commit after mounting, so effects that need
+  // it from the start must depend on this instead of reading the ref once.
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
+    null,
+  );
+  const attachList = useCallback((list: ListImperativeAPI | null) => {
+    listRef.current = list;
+    setScrollElement(list?.element ?? null);
+  }, []);
   const lastVisibleRangeRef = useRef(EMPTY_VISIBLE_RANGE);
   const prevImageResultRef = useRef(imageResult);
   const anchorSnapshotRef = useRef<AnchorSnapshot | null>(null);
-  const pendingAnchorRestoreRef = useRef<AnchorSnapshot | null>(null);
   const pendingAppendRangeSuppressRef = useRef<AppendRangeSuppress | null>(
     null,
   );
   const suppressedAppendLengthRef = useRef<number | null>(null);
   const appliedEvictionRestoreSequenceRef = useRef<number | null>(null);
-  const isApplyingEvictionRestoreRef = useRef(false);
+  const isRestoringScrollRef = useRef(false);
   const lastScrollTopRef = useRef(0);
   const liveScrollTopRef = useRef(0);
   const imageResultRef = useRef(imageResult);
@@ -209,31 +252,39 @@ function ImageContainer({
         : resolvedRowHeights[index] || READER_DEFAULT_ROW_HEIGHT,
     [hasPendingChapterGate, imageResult.length, resolvedRowHeights],
   );
-  const hasImageRows = imageResult.length > 0;
   const captureScrollAnchor = useCallback(() => {
     const listElement = listRef.current?.element;
     if (!listElement) {
       return;
     }
-    if (isApplyingEvictionRestoreRef.current) {
+    if (isRestoringScrollRef.current) {
       return;
     }
 
     liveScrollTopRef.current = listElement.scrollTop;
-    const visibleRange = lastVisibleRangeRef.current;
-    if (visibleRange.begin < 0) {
-      return;
-    }
-    const nextAnchorSnapshot = getAnchorSnapshot({
-      imageResult: imageResultRef.current,
-      listElement,
-      rowHeights: resolvedRowHeightsRef.current,
-      visibleRange,
-    });
-    if (nextAnchorSnapshot) {
-      anchorSnapshotRef.current = nextAnchorSnapshot;
-    }
+    anchorSnapshotRef.current = getAnchorSnapshot(
+      imageResultRef.current,
+      resolvedRowHeightsRef.current,
+      listElement.scrollTop,
+    );
   }, []);
+  const moveScrollTop = useCallback(
+    (listElement: HTMLDivElement, scrollTop: number) => {
+      isRestoringScrollRef.current = true;
+      try {
+        listElement.scrollTop = Math.max(0, scrollTop);
+        // Lets the virtualizer pick its rows from the restored offset before
+        // the browser paints or a visible range is reported.
+        const ScrollEvent = listElement.ownerDocument.defaultView?.Event;
+        if (ScrollEvent) {
+          listElement.dispatchEvent(new ScrollEvent("scroll"));
+        }
+      } finally {
+        isRestoringScrollRef.current = false;
+      }
+    },
+    [],
+  );
 
   useLayoutEffect(() => {
     imageResultRef.current = imageResult;
@@ -247,7 +298,6 @@ function ImageContainer({
         return;
       }
       if (
-        pendingAnchorRestoreRef.current ||
         getLeadingTrimStartIndex(prevImageResultRef.current, imageResult) > 0
       ) {
         return;
@@ -289,17 +339,6 @@ function ImageContainer({
         begin: Math.min(lastImageRowIndex, visibleRows.startIndex),
         end: Math.min(lastImageRowIndex, visibleRows.stopIndex),
       };
-      if (listElement) {
-        const nextAnchorSnapshot = getAnchorSnapshot({
-          imageResult,
-          listElement,
-          rowHeights: resolvedRowHeights,
-          visibleRange: nextRange,
-        });
-        if (nextAnchorSnapshot) {
-          anchorSnapshotRef.current = nextAnchorSnapshot;
-        }
-      }
 
       if (
         prevRange.begin === nextRange.begin &&
@@ -312,7 +351,7 @@ function ImageContainer({
       liveScrollTopRef.current = currentScrollTop;
       updateVisibleImageRangeProp(nextRange.begin, nextRange.end);
     },
-    [imageResult, resolvedRowHeights, updateVisibleImageRangeProp],
+    [imageResult, updateVisibleImageRangeProp],
   );
 
   useLayoutEffect(() => {
@@ -350,45 +389,27 @@ function ImageContainer({
       appliedEvictionRestoreSequenceRef.current !==
         leadingEvictionRestore.sequence;
     if (canApplyEvictionRestore && listElement) {
-      const anchorSnapshot = anchorSnapshotRef.current;
-      const retainedAnchorIndex = anchorSnapshot
-        ? imageResult.indexOf(anchorSnapshot.imageId)
-        : -1;
-      pendingAnchorRestoreRef.current = anchorSnapshot;
       const restoredScrollTop =
-        anchorSnapshot && retainedAnchorIndex >= 0
-          ? getReaderRowOffset(resolvedRowHeights, retainedAnchorIndex) -
-            anchorSnapshot.top
-          : Math.max(
-              0,
-              (liveScrollTopRef.current || listElement.scrollTop) -
-                leadingEvictionRestore.removedScrollHeight,
-            );
-      isApplyingEvictionRestoreRef.current = true;
-      try {
-        listElement.scrollTop = Math.max(0, restoredScrollTop);
-        lastScrollTopRef.current = listElement.scrollTop;
-        liveScrollTopRef.current = listElement.scrollTop;
-        appliedEvictionRestoreSequenceRef.current =
-          leadingEvictionRestore.sequence;
-        pendingAppendRangeSuppressRef.current = null;
-        suppressedAppendLengthRef.current = null;
-        prevImageResultRef.current = imageResult;
-        lastVisibleRangeRef.current = EMPTY_VISIBLE_RANGE;
-
-        const ScrollEvent = listElement.ownerDocument.defaultView?.Event;
-        if (ScrollEvent) {
-          listElement.dispatchEvent(new ScrollEvent("scroll"));
-        }
-      } finally {
-        isApplyingEvictionRestoreRef.current = false;
-        pendingAnchorRestoreRef.current = null;
-      }
+        getAnchorScrollTop(
+          anchorSnapshotRef.current,
+          imageResult,
+          resolvedRowHeights,
+        ) ??
+        (liveScrollTopRef.current || listElement.scrollTop) -
+          leadingEvictionRestore.removedScrollHeight;
+      appliedEvictionRestoreSequenceRef.current =
+        leadingEvictionRestore.sequence;
+      pendingAppendRangeSuppressRef.current = null;
+      suppressedAppendLengthRef.current = null;
+      prevImageResultRef.current = imageResult;
+      lastVisibleRangeRef.current = EMPTY_VISIBLE_RANGE;
+      moveScrollTop(listElement, restoredScrollTop);
+      lastScrollTopRef.current = listElement.scrollTop;
+      liveScrollTopRef.current = listElement.scrollTop;
       clearLeadingEvictionRestoreProp(leadingEvictionRestore.sequence);
       return undefined;
     }
 
-    pendingAnchorRestoreRef.current = null;
     pendingAppendRangeSuppressRef.current = null;
     suppressedAppendLengthRef.current = null;
     prevImageResultRef.current = imageResult;
@@ -398,29 +419,50 @@ function ImageContainer({
     clearLeadingEvictionRestoreProp,
     imageResult,
     leadingEvictionRestore,
+    moveScrollTop,
     resolvedRowHeights,
   ]);
+
+  // Zooming, resizing the window or an image above the viewport resolving its
+  // size all move the rows below. Keep the page being read where it was.
+  useLayoutEffect(() => {
+    const listElement = listRef.current?.element;
+    const anchoredScrollTop = getAnchorScrollTop(
+      anchorSnapshotRef.current,
+      imageResult,
+      resolvedRowHeights,
+    );
+    if (!listElement || anchoredScrollTop === null) {
+      return;
+    }
+    const scrollDelta = anchoredScrollTop - liveScrollTopRef.current;
+    if (Math.abs(scrollDelta) < 0.5) {
+      return;
+    }
+    moveScrollTop(listElement, anchoredScrollTop);
+    // The strip moved, not the reader: keep "scrolled since last range" intact.
+    lastScrollTopRef.current += scrollDelta;
+  }, [imageResult, moveScrollTop, resolvedRowHeights]);
 
   useLayoutEffect(() => {
     captureScrollAnchor();
   }, [captureScrollAnchor, imageResult, resolvedRowHeights]);
 
   useLayoutEffect(() => {
-    const listElement = listRef.current?.element;
-    if (!hasImageRows || !listElement) {
+    if (!scrollElement) {
       return undefined;
     }
 
-    listElement.addEventListener("scroll", captureScrollAnchor, {
+    captureScrollAnchor();
+    scrollElement.addEventListener("scroll", captureScrollAnchor, {
       passive: true,
     });
     return () => {
-      listElement.removeEventListener("scroll", captureScrollAnchor);
+      scrollElement.removeEventListener("scroll", captureScrollAnchor);
     };
-  }, [captureScrollAnchor, hasImageRows]);
+  }, [captureScrollAnchor, scrollElement]);
 
   if (imageResult.length === 0) {
-    pendingAnchorRestoreRef.current = null;
     pendingAppendRangeSuppressRef.current = null;
     suppressedAppendLengthRef.current = null;
     appliedEvictionRestoreSequenceRef.current = null;
@@ -475,7 +517,7 @@ function ImageContainer({
     <List
       aria-label="漫畫頁面"
       className="reader-canvas popup-scrollbar scrollbar-stable"
-      listRef={listRef}
+      listRef={attachList}
       onRowsRendered={handleRowsRendered}
       overscanCount={READER_LIST_OVERSCAN_COUNT}
       rowComponent={ReaderImageRow}
@@ -495,7 +537,7 @@ function ImageContainer({
   );
 }
 
-const selectReaderImageRowHeights = createSelector(
+export const selectReaderImageRowHeights = createSelector(
   [
     ({ comics }: { comics: ComicsState }) => comics.imageList.result,
     ({ comics }: { comics: ComicsState }) => comics.imageList.entity,
@@ -519,7 +561,6 @@ const selectReaderImageRowHeights = createSelector(
       }
       return getReaderImageRowHeight({
         type: record.type,
-        height: record.height,
         naturalWidth: record.naturalWidth,
         naturalHeight: record.naturalHeight,
         innerWidth,
@@ -530,6 +571,9 @@ const selectReaderImageRowHeights = createSelector(
         ),
       });
     }),
+  // Most image updates leave every height as is; reusing the array keeps the
+  // virtualizer's position cache.
+  { memoizeOptions: { resultEqualityCheck: isSameRowHeights } },
 );
 
 function mapStateToProps(state: { comics: ComicsState }) {

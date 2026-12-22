@@ -27,7 +27,7 @@ describe("pendingChapterGateEpic", () => {
     };
 
     pendingChapterGateEpic(
-      of(updateImgType(1200, 0, "natural", 900, 1600)),
+      of(updateImgType(0, "natural", 900, 1600)),
       state$ as any,
     ).subscribe({
       complete: () => {
@@ -53,7 +53,7 @@ describe("pendingChapterGateEpic", () => {
     };
 
     pendingChapterGateEpic(
-      of(updateImgType(1200, 0, "natural", 900, 1600)),
+      of(updateImgType(0, "natural", 900, 1600)),
       state$ as any,
     ).subscribe({
       complete: () => {

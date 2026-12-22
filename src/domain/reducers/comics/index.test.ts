@@ -28,7 +28,16 @@ import {
   updateVisibleImageRange,
 } from "@domain/actions/reader";
 
-import comics, { MAX_IMAGE_AUTO_RETRY_COUNT } from ".";
+import comics, { type ComicsState, MAX_IMAGE_AUTO_RETRY_COUNT } from ".";
+import { getReaderImageRecordRowHeight } from "./zoom";
+
+function getRowHeight(state: ComicsState, imageId: number) {
+  return getReaderImageRecordRowHeight(
+    state,
+    imageId,
+    state.imageList.entity[imageId],
+  );
+}
 
 describe("comics reducer", () => {
   it("keeps the actual series URL across chapters and clears it when the series or site changes", () => {
@@ -128,7 +137,7 @@ describe("comics reducer", () => {
 
     const staleImageEventState = comics(
       nextState,
-      updateImgType(1200, 0, "natural", 900, 1600) as any,
+      updateImgType(0, "natural", 900, 1600) as any,
     );
     expect(staleImageEventState.imageList).toEqual({ result: [], entity: {} });
   });
@@ -242,7 +251,7 @@ describe("comics reducer", () => {
     );
   });
 
-  it("adjusts global reader zoom and recalculates loaded image heights", () => {
+  it("adjusts global reader zoom and rescales loaded image rows", () => {
     let nextState = comics(
       comics(
         comics(undefined, { type: "@@INIT" } as any) as any,
@@ -262,12 +271,12 @@ describe("comics reducer", () => {
     ) as any;
     nextState = comics(
       nextState,
-      updateImgType(2240, 0, "natural", 1000, 2000) as any,
+      updateImgType(0, "natural", 1000, 2000) as any,
     ) as any;
     nextState = comics(nextState, adjustReaderImageScale(-0.1) as any) as any;
 
     expect(nextState.readerGlobalScale).toBe(0.9);
-    expect(nextState.imageList.entity[0].height).toBe(2016);
+    expect(getRowHeight(nextState, 0)).toBe(2016);
   });
 
   it("selects the first readable image in the visible range for page zoom", () => {
@@ -316,11 +325,11 @@ describe("comics reducer", () => {
     ) as any;
     nextState = comics(
       nextState,
-      updateImgType(2240, 0, "natural", 1000, 2000) as any,
+      updateImgType(0, "natural", 1000, 2000) as any,
     ) as any;
     nextState = comics(
       nextState,
-      updateImgType(2240, 1, "natural", 1000, 2000) as any,
+      updateImgType(1, "natural", 1000, 2000) as any,
     ) as any;
     nextState = comics(nextState, updateVisibleImageRange(1, 1) as any) as any;
     nextState = comics(
@@ -332,8 +341,8 @@ describe("comics reducer", () => {
     expect(nextState.selectedImageId).toBe(1);
     expect(nextState.readerZoomTarget).toBe("selected");
     expect(nextState.imageScaleOverrides).toEqual({ 1: 0.9 });
-    expect(nextState.imageList.entity[0].height).toBe(2240);
-    expect(nextState.imageList.entity[1].height).toBe(2016);
+    expect(getRowHeight(nextState, 0)).toBe(2240);
+    expect(getRowHeight(nextState, 1)).toBe(2016);
 
     nextState = comics(
       nextState,
@@ -341,7 +350,7 @@ describe("comics reducer", () => {
     ) as any;
 
     expect(nextState.imageScaleOverrides).toEqual({});
-    expect(nextState.imageList.entity[1].height).toBe(2240);
+    expect(getRowHeight(nextState, 1)).toBe(2240);
   });
 
   it("does not enter selected zoom mode before an image is selected", () => {
@@ -576,13 +585,13 @@ describe("comics reducer", () => {
 
     nextState = comics(
       nextState,
-      updateImgType(1200, 0, "natural", 900, 1600) as any,
+      updateImgType(0, "natural", 900, 1600) as any,
     );
     expect(nextState.readyChapters).toEqual({});
 
     nextState = comics(
       nextState,
-      updateImgType(1200, 1, "natural", 900, 1600) as any,
+      updateImgType(1, "natural", 900, 1600) as any,
     );
     expect(nextState.readyChapters).toEqual({ c1: true });
   });
@@ -604,7 +613,7 @@ describe("comics reducer", () => {
 
     nextState = comics(
       nextState,
-      updateImgType(1200, 1, "natural", 900, 1600) as any,
+      updateImgType(1, "natural", 900, 1600) as any,
     );
 
     expect(nextState.readyChapters).toEqual({ c1: true });
@@ -627,7 +636,7 @@ describe("comics reducer", () => {
 
     nextState = comics(
       nextState,
-      updateImgType(1200, 0, "natural", 900, 1600) as any,
+      updateImgType(0, "natural", 900, 1600) as any,
     );
     for (let attempt = 0; attempt <= MAX_IMAGE_AUTO_RETRY_COUNT; attempt += 1) {
       nextState = comics(nextState, imageLoadFailed(1, "image") as any);
@@ -668,7 +677,7 @@ describe("comics reducer", () => {
     );
     nextState = comics(
       nextState,
-      updateImgType(1200, 0, "natural", 900, 1600) as any,
+      updateImgType(0, "natural", 900, 1600) as any,
     );
     nextState = comics(nextState, appendPendingChapterGate() as any);
 
@@ -682,7 +691,7 @@ describe("comics reducer", () => {
 
     nextState = comics(
       nextState,
-      updateImgType(1200, 1, "natural", 900, 1600) as any,
+      updateImgType(1, "natural", 900, 1600) as any,
     );
     nextState = comics(nextState, appendPendingChapterGate() as any);
 
@@ -719,7 +728,7 @@ describe("comics reducer", () => {
     );
     nextState = comics(
       nextState,
-      updateImgType(1200, 1, "natural", 900, 1600) as any,
+      updateImgType(1, "natural", 900, 1600) as any,
     );
     nextState = comics(nextState, appendPendingChapterGate() as any);
 
@@ -786,7 +795,7 @@ describe("comics reducer", () => {
     );
     nextState = comics(
       nextState,
-      updateImgType(1200, 0, "natural", 900, 1600) as any,
+      updateImgType(0, "natural", 900, 1600) as any,
     );
     nextState = comics(nextState, appendPendingChapterGate() as any);
 
@@ -811,7 +820,7 @@ describe("comics reducer", () => {
 
     nextState = comics(
       nextState,
-      updateImgType(1200, 0, "natural", 900, 1600) as any,
+      updateImgType(0, "natural", 900, 1600) as any,
     );
     nextState = comics(
       nextState,
@@ -850,14 +859,14 @@ describe("comics reducer", () => {
       imageList: {
         result: [10, 11, 12, 13, 14, 15, 16, 17],
         entity: {
-          10: { chapter: "c5", height: 100, loading: false, type: "image" },
-          11: { chapter: "c5", height: 100, loading: false, type: "end" },
-          12: { chapter: "c4", height: 100, loading: false, type: "image" },
-          13: { chapter: "c4", height: 100, loading: false, type: "end" },
-          14: { chapter: "c3", height: 100, loading: false, type: "image" },
-          15: { chapter: "c3", height: 100, loading: false, type: "end" },
-          16: { chapter: "c2", height: 100, loading: false, type: "image" },
-          17: { chapter: "c2", height: 100, loading: false, type: "end" },
+          10: { chapter: "c5", loading: false, type: "image" },
+          11: { chapter: "c5", loading: false, type: "end" },
+          12: { chapter: "c4", loading: false, type: "image" },
+          13: { chapter: "c4", loading: false, type: "end" },
+          14: { chapter: "c3", loading: false, type: "image" },
+          15: { chapter: "c3", loading: false, type: "end" },
+          16: { chapter: "c2", loading: false, type: "image" },
+          17: { chapter: "c2", loading: false, type: "end" },
         },
       },
     };
@@ -876,7 +885,7 @@ describe("comics reducer", () => {
     expect(nextState.leadingEvictionRestore).toEqual({
       sequence: 1,
       firstRetainedImageId: 12,
-      removedScrollHeight: 180,
+      removedScrollHeight: 427,
     });
     expect(nextState.readerZoomTarget).toBe("all");
     expect(nextState.selectedImageId).toBeNull();

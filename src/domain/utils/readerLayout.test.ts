@@ -68,7 +68,6 @@ describe("readerLayout", () => {
   it("reserves full-screen height for paywall cards", () => {
     const layout = getImageRenderMetrics({
       type: "paywall",
-      height: 0,
       innerWidth: 1024,
       innerHeight: 900,
     });
@@ -112,7 +111,6 @@ describe("readerLayout", () => {
   it("does not scale terminal cards", () => {
     const layout = getImageRenderMetrics({
       type: "paywall",
-      height: 0,
       innerWidth: 1024,
       innerHeight: 900,
       imageScale: 0.5,
@@ -126,7 +124,6 @@ describe("readerLayout", () => {
     expect(
       getReaderImageRowHeight({
         type: "paywall",
-        height: 320,
         innerWidth: 1024,
         innerHeight: 900,
       }),
@@ -134,10 +131,47 @@ describe("readerLayout", () => {
     expect(
       getReaderImageRowHeight({
         type: "end",
-        height: 72,
         innerWidth: 1024,
         innerHeight: 900,
       }),
     ).toBe(72 + READER_IMAGE_GAP * 2);
+  });
+
+  it("keeps every zoom step visible on a height-capped wide image", () => {
+    const wide = {
+      naturalWidth: 1200,
+      naturalHeight: 1000,
+      innerWidth: 1280,
+      innerHeight: 900,
+    };
+
+    expect(getImageRenderMetrics({ ...wide, imageScale: 0.9 })).toEqual({
+      width: 877,
+      height: 731,
+      type: "wide",
+    });
+    expect(getImageRenderMetrics({ ...wide, imageScale: 1.1 })).toEqual({
+      width: 1072,
+      height: 893,
+      type: "wide",
+    });
+    expect(getImageRenderMetrics({ ...wide, imageScale: 1.25 })).toEqual({
+      width: 1218,
+      height: 1015,
+      type: "wide",
+    });
+  });
+
+  it("sizes unloaded pages from the viewport width", () => {
+    expect(
+      getImageRenderMetrics({ innerWidth: 390, innerHeight: 900 }),
+    ).toEqual({ width: 366, height: 549, type: "image" });
+    expect(
+      getImageRenderMetrics({
+        innerWidth: 1280,
+        innerHeight: 900,
+        imageScale: 0.5,
+      }),
+    ).toEqual({ width: 560, height: 840, type: "image" });
   });
 });

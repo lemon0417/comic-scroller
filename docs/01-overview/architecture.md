@@ -143,7 +143,9 @@ UI → Actions → Epics → Services → IndexedDB/Network → Actions
   - `comics.currentChapterTitle` 是 reducer 維護的衍生欄位，供 header 與 location sync 使用
   - `comics.chapters` 只保留 reader UI 真的會用到的 title-only 章節 metadata，不重複保存 repository 內的完整 chapter cache
   - 圖片閱讀列表使用 `react-window` 虛擬化；`ImageContainer` 透過 `onRowsRendered` 回報目前可視 row 範圍，再由 `scrollEpic` 觸發圖片載入、已讀更新與前章預載
-  - reader row height 由 Redux 內的圖片 render metrics、viewport 與縮放狀態直接計算，不使用以 row index 綁定的動態量測 cache
+  - reader row height 由 Redux 內的圖片原始尺寸、viewport 與縮放狀態直接計算（`getImageRenderMetrics`），圖片 record 不保存算好的高度，也不使用以 row index 綁定的動態量測 cache；未載入的圖片以寬度 × 1.5 佔位
+  - 橫圖在 100% 時縮到一個畫面內，縮放以該尺寸為基準等比調整，超過 100% 可高於畫面
+  - row height 改變時（縮放、調整視窗、上方圖片載入），`ImageContainer` 以畫面頂端的圖片 ID 與頁內比例還原捲動位置
   - 圖片 ID 在同一個 reader session 內單調遞增；回收、跳章與重設圖片窗口都不得重用已配發 ID，避免晚到的圖片事件命中新內容
   - react-window 可能以 row index 重用外層 row；圖片 selector 與內部元件 identity 必須跟隨單調遞增的圖片 ID，已完成圖片 remount 時直接沿用 Redux render metrics，不得重新閃出 loading state
   - 連續閱讀時，reader 只保留有限的已載入章節窗口；超出窗口的頭部舊章節會從 `imageList` evict，避免 store 隨閱讀時間無上限成長

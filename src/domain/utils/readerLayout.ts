@@ -3,7 +3,10 @@ import type { ComicsImageType } from "@domain/reducers/comics";
 export const READER_HEADER_HEIGHT = 48;
 export const READER_IMAGE_GAP = 0;
 const READER_MAX_WIDTH = 1120;
-export const DEFAULT_IMAGE_HEIGHT = 1400;
+/** Height / width assumed for a page until its real dimensions are known. */
+const READER_PLACEHOLDER_RATIO = 1.5;
+const READER_END_MARKER_HEIGHT = 72;
+const READER_PAYWALL_MIN_HEIGHT = 320;
 export const READER_IMAGE_SCALE_DEFAULT = 1;
 export const READER_IMAGE_SCALE_MIN = 0.5;
 export const READER_IMAGE_SCALE_MAX = 1.25;
@@ -11,7 +14,6 @@ export const READER_IMAGE_SCALE_STEP = 0.1;
 
 type ImageLayoutInput = {
   type?: ComicsImageType;
-  height?: number;
   naturalWidth?: number;
   naturalHeight?: number;
   innerWidth?: number;
@@ -55,10 +57,13 @@ export function getReaderImageScalePercent(scale = READER_IMAGE_SCALE_DEFAULT) {
   return Math.round(clampReaderImageScale(scale) * 100);
 }
 
-function getReaderScaledRailWidth(innerWidth = 0, imageScale?: number) {
+function getReaderScaledWidth(
+  baseWidth: number,
+  innerWidth = 0,
+  imageScale?: number,
+) {
   const viewportWidth = Math.max(innerWidth, 320);
-  const scaledWidth =
-    getReaderRailWidth(innerWidth) * clampReaderImageScale(imageScale);
+  const scaledWidth = baseWidth * clampReaderImageScale(imageScale);
   return Math.max(120, Math.min(viewportWidth, scaledWidth));
 }
 
@@ -69,28 +74,27 @@ function getWideImageMaxHeight(innerHeight = 0, innerWidth = 0) {
 
 export function getImageRenderMetrics({
   type,
-  height,
   naturalWidth,
   naturalHeight,
   innerWidth,
   innerHeight,
   imageScale,
 }: ImageLayoutInput): ImageRenderMetrics {
-  const width = getReaderScaledRailWidth(innerWidth, imageScale);
+  const railWidth = getReaderRailWidth(innerWidth);
 
   if (type === "end") {
     return {
-      width: getReaderRailWidth(innerWidth),
-      height: height || 72,
+      width: railWidth,
+      height: READER_END_MARKER_HEIGHT,
       type: "end",
     };
   }
 
   if (type === "paywall") {
     return {
-      width: getReaderRailWidth(innerWidth),
+      width: railWidth,
       height: Math.max(
-        height || 0,
+        READER_PAYWALL_MIN_HEIGHT,
         getWideImageMaxHeight(innerHeight, innerWidth),
       ),
       type: "paywall",
@@ -98,35 +102,30 @@ export function getImageRenderMetrics({
   }
 
   if (!naturalWidth || !naturalHeight) {
+    const width = getReaderScaledWidth(railWidth, innerWidth, imageScale);
     return {
       width: Math.round(width),
-      height: Math.round(
-        (height || DEFAULT_IMAGE_HEIGHT) * clampReaderImageScale(imageScale),
-      ),
+      height: Math.round(width * READER_PLACEHOLDER_RATIO),
       type: type || "image",
     };
   }
 
-  let renderWidth = width;
-  let renderHeight = (width * naturalHeight) / naturalWidth;
-  let nextType: ComicsImageType =
-    naturalWidth > naturalHeight ? "wide" : "natural";
-
-  if (naturalWidth > naturalHeight) {
-    const maxHeight = getWideImageMaxHeight(innerHeight, innerWidth);
-    if (renderHeight > maxHeight) {
-      renderHeight = maxHeight;
-      renderWidth = Math.min(
-        width,
-        (renderHeight * naturalWidth) / naturalHeight,
-      );
-    }
-  }
+  // A wide image fits one screen at 100%; zoom then scales that fitted size, so
+  // every zoom step stays visible instead of being absorbed by the height cap.
+  const isWide = naturalWidth > naturalHeight;
+  const baseWidth = isWide
+    ? Math.min(
+        railWidth,
+        (getWideImageMaxHeight(innerHeight, innerWidth) * naturalWidth) /
+          naturalHeight,
+      )
+    : railWidth;
+  const width = getReaderScaledWidth(baseWidth, innerWidth, imageScale);
 
   return {
-    width: Math.round(renderWidth),
-    height: Math.round(renderHeight),
-    type: nextType,
+    width: Math.round(width),
+    height: Math.round((width * naturalHeight) / naturalWidth),
+    type: isWide ? "wide" : "natural",
   };
 }
 

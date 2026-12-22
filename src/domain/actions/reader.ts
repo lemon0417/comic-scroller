@@ -173,7 +173,6 @@ export function loadImgSrc(src: string, index: number) {
 }
 
 export function updateImgType(
-  height: number,
   index: number,
   imgType: ComicsImageType,
   naturalWidth?: number,
@@ -181,7 +180,6 @@ export function updateImgType(
 ) {
   return {
     type: UPDATE_IMAGE_TYPE,
-    height,
     index,
     imgType,
     naturalWidth,

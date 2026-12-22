@@ -1,6 +1,5 @@
 import {
   clampReaderImageScale,
-  getImageRenderMetrics,
   getReaderImageRowHeight,
 } from "@domain/utils/readerLayout";
 
@@ -16,7 +15,6 @@ export function getReaderImageRecordRowHeight(
   }
   return getReaderImageRowHeight({
     type: record.type,
-    height: record.height,
     naturalWidth: record.naturalWidth,
     naturalHeight: record.naturalHeight,
     innerWidth: state.innerWidth,
@@ -85,88 +83,12 @@ export function getReaderZoomScaleForTarget(
   return clampReaderImageScale(state.readerGlobalScale);
 }
 
-function getRecalculatedImageRecord(
-  state: ComicsState,
-  imageId: number,
-  record: ComicsImageRecord,
-) {
-  if (
-    !record.naturalWidth ||
-    !record.naturalHeight ||
-    record.type === "end" ||
-    record.type === "paywall"
-  ) {
-    return record;
-  }
-
-  const layout = getImageRenderMetrics({
-    type: record.type,
-    height: record.height,
-    naturalWidth: record.naturalWidth,
-    naturalHeight: record.naturalHeight,
-    innerWidth: state.innerWidth,
-    innerHeight: state.innerHeight,
-    imageScale: getReaderImageScaleForImage(state, imageId),
-  });
-  if (layout.height === record.height && layout.type === record.type) {
-    return record;
-  }
-  return {
-    ...record,
-    height: layout.height,
-    type: layout.type,
-  };
-}
-
-function recalculateReaderImageHeights(
-  state: ComicsState,
-  shouldUpdateImage: (imageId: number) => boolean,
-) {
-  let nextEntity = state.imageList.entity;
-  let hasChanged = false;
-
-  for (let index = 0; index < state.imageList.result.length; index += 1) {
-    const imageId = state.imageList.result[index];
-    const record = state.imageList.entity[imageId];
-    if (!record || !shouldUpdateImage(imageId)) {
-      continue;
-    }
-    const nextRecord = getRecalculatedImageRecord(state, imageId, record);
-    if (nextRecord === record) {
-      continue;
-    }
-    if (!hasChanged) {
-      nextEntity = { ...state.imageList.entity };
-      hasChanged = true;
-    }
-    nextEntity[imageId] = nextRecord;
-  }
-
-  if (!hasChanged) {
-    return state;
-  }
-  return {
-    ...state,
-    imageList: {
-      ...state.imageList,
-      entity: nextEntity,
-    },
-  };
-}
-
 export function updateReaderGlobalScale(state: ComicsState, nextScale: number) {
   const readerGlobalScale = clampReaderImageScale(nextScale);
   if (readerGlobalScale === state.readerGlobalScale) {
     return state;
   }
-  const nextState = {
-    ...state,
-    readerGlobalScale,
-  };
-  return recalculateReaderImageHeights(
-    nextState,
-    (imageId) => typeof nextState.imageScaleOverrides[imageId] !== "number",
-  );
+  return { ...state, readerGlobalScale };
 }
 
 export function updateSelectedImageScale(
@@ -181,17 +103,13 @@ export function updateSelectedImageScale(
   if (state.imageScaleOverrides[selectedImageId] === imageScale) {
     return state;
   }
-  const nextState = {
+  return {
     ...state,
     imageScaleOverrides: {
       ...state.imageScaleOverrides,
       [selectedImageId]: imageScale,
     },
   };
-  return recalculateReaderImageHeights(
-    nextState,
-    (imageId) => imageId === selectedImageId,
-  );
 }
 
 export function resetSelectedImageScale(state: ComicsState) {
@@ -204,14 +122,10 @@ export function resetSelectedImageScale(state: ComicsState) {
   }
   const imageScaleOverrides = { ...state.imageScaleOverrides };
   delete imageScaleOverrides[selectedImageId];
-  const nextState = {
+  return {
     ...state,
     imageScaleOverrides,
   };
-  return recalculateReaderImageHeights(
-    nextState,
-    (imageId) => imageId === selectedImageId,
-  );
 }
 
 export function updateReaderVisibleRange(

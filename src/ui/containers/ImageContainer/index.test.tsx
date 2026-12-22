@@ -1,3 +1,9 @@
+import {
+  concatImageList,
+  loadImgSrc,
+  updateImgType,
+} from "@domain/actions/reader";
+import comics from "@domain/reducers/comics";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentType } from "react";
 
@@ -9,6 +15,7 @@ import ImageContainer, {
   getAppendStartIndex,
   getLeadingTrimStartIndex,
   getReaderRowOffset,
+  selectReaderImageRowHeights,
 } from "./index";
 
 jest.mock("@components/ComicImage", () => ({
@@ -463,19 +470,32 @@ describe("ImageContainer", () => {
       requestedChapter: "m100",
       updateVisibleImageRange: jest.fn(),
     };
-    const { container, rerender, unmount } = render(
+    const addEventListener = jest.spyOn(
+      HTMLDivElement.prototype,
+      "addEventListener",
+    );
+    const removeEventListener = jest.spyOn(
+      HTMLDivElement.prototype,
+      "removeEventListener",
+    );
+    // react-window attaches its own scroll listener without options.
+    const getAnchorListeners = () =>
+      addEventListener.mock.calls
+        .filter(
+          ([event, , options]) =>
+            event === "scroll" &&
+            typeof options === "object" &&
+            options.passive === true,
+        )
+        .map(([, listener]) => listener);
+
+    const { rerender, unmount } = render(
       <TestImageContainer
         {...commonProps}
         imageResult={[10, 11]}
         imageRowHeights={[132, 132]}
       />,
     );
-    const listElement = container.querySelector(
-      ".reader-canvas",
-    ) as HTMLDivElement;
-    const addEventListener = jest.spyOn(listElement, "addEventListener");
-    const removeEventListener = jest.spyOn(listElement, "removeEventListener");
-
     rerender(
       <TestImageContainer
         {...commonProps}
@@ -484,33 +504,122 @@ describe("ImageContainer", () => {
       />,
     );
 
-    expect(
-      addEventListener.mock.calls.filter(
-        ([event, listener]) =>
-          event === "scroll" &&
-          typeof listener === "function" &&
-          listener.name === "captureScrollAnchor",
-      ),
-    ).toHaveLength(0);
-    expect(
+    expect(getAnchorListeners()).toHaveLength(1);
+    const [anchorListener] = getAnchorListeners();
+    const getRemovals = () =>
       removeEventListener.mock.calls.filter(
         ([event, listener]) =>
-          event === "scroll" &&
-          typeof listener === "function" &&
-          listener.name === "captureScrollAnchor",
-      ),
-    ).toHaveLength(0);
-
-    const removeCountBeforeUnmount = removeEventListener.mock.calls.filter(
-      ([event]) => event === "scroll",
-    ).length;
+          event === "scroll" && listener === anchorListener,
+      );
+    expect(getRemovals()).toHaveLength(0);
 
     unmount();
 
-    expect(
-      removeEventListener.mock.calls.filter(([event]) => event === "scroll"),
-    ).toHaveLength(removeCountBeforeUnmount + 1);
+    expect(getRemovals()).toHaveLength(1);
     addEventListener.mockRestore();
     removeEventListener.mockRestore();
+  });
+
+  describe("scroll anchoring", () => {
+    function renderStrip(rowHeights: number[]) {
+      const updateVisibleImageRange = jest.fn();
+      const props = {
+        chapterLoadStatus: "ready" as const,
+        clearLeadingEvictionRestore: jest.fn(),
+        fetchChapter: jest.fn(),
+        hasPendingChapterGate: false,
+        imageListKey: "m1",
+        imageResult: rowHeights.map((_height, index) => index),
+        innerHeight: 900,
+        innerWidth: 1280,
+        leadingEvictionRestore: null,
+        requestedChapter: "m100",
+        updateVisibleImageRange,
+      };
+      const { container, rerender } = render(
+        <TestImageContainer {...props} imageRowHeights={rowHeights} />,
+      );
+      const listElement = container.querySelector(
+        ".reader-canvas",
+      ) as HTMLDivElement;
+      return {
+        listElement,
+        updateVisibleImageRange,
+        scrollTo(scrollTop: number) {
+          listElement.scrollTop = scrollTop;
+          fireEvent.scroll(listElement);
+          updateVisibleImageRange.mockClear();
+        },
+        update(next: Partial<ImageContainerProps>) {
+          rerender(<TestImageContainer {...props} {...next} />);
+        },
+      };
+    }
+
+    it("stays on the same point of the page while zooming in and back", () => {
+      const before = Array.from({ length: 30 }, () => 1680);
+      const after = before.map(() => 1848);
+      const strip = renderStrip(before);
+      strip.scrollTo(1680 * 20 + 420);
+
+      strip.update({ imageRowHeights: after });
+      expect(strip.listElement.scrollTop).toBeCloseTo(1848 * 20 + 462);
+
+      strip.update({ imageRowHeights: before });
+      expect(strip.listElement.scrollTop).toBeCloseTo(1680 * 20 + 420);
+      expect(strip.updateVisibleImageRange).not.toHaveBeenCalled();
+    });
+
+    it("stays on the same point of the page when the window is resized", () => {
+      const strip = renderStrip(Array.from({ length: 30 }, () => 1680));
+      strip.scrollTo(1680 * 10 + 840);
+
+      strip.update({
+        imageRowHeights: Array.from({ length: 30 }, () => 1080),
+        innerWidth: 768,
+      });
+
+      expect(strip.listElement.scrollTop).toBeCloseTo(1080 * 10 + 540);
+    });
+
+    it("does not move the page when an image above it loads", () => {
+      const before = [1680, 1680, 1680, 1680, 1680, 1680];
+      const strip = renderStrip(before);
+      strip.scrollTo(1680 * 4 + 100);
+
+      strip.update({ imageRowHeights: [1680, 1680, 812, 1680, 1680, 1680] });
+
+      expect(strip.listElement.scrollTop).toBe(1680 * 3 + 812 + 100);
+      expect(strip.updateVisibleImageRange).not.toHaveBeenCalled();
+    });
+
+    it("leaves the scroll offset alone when an image below it loads", () => {
+      const strip = renderStrip([1680, 1680, 1680, 1680]);
+      strip.scrollTo(1780);
+      const dispatchEvent = jest.spyOn(strip.listElement, "dispatchEvent");
+
+      strip.update({ imageRowHeights: [1680, 1680, 1680, 812] });
+
+      expect(strip.listElement.scrollTop).toBe(1780);
+      expect(dispatchEvent).not.toHaveBeenCalled();
+    });
+  });
+
+  it("reuses the row heights when an image update leaves them unchanged", () => {
+    const state = comics(
+      undefined,
+      concatImageList([
+        { chapter: "c1", src: "https://example.com/1.jpg" },
+        { chapter: "c1", src: "https://example.com/2.jpg" },
+      ]),
+    );
+    const heights = selectReaderImageRowHeights({ comics: state });
+    const withSrc = comics(state, loadImgSrc("https://example.com/a.jpg", 0));
+    const withSize = comics(withSrc, updateImgType(0, "natural", 1000, 3000));
+
+    expect(selectReaderImageRowHeights({ comics: withSrc })).toBe(heights);
+    expect(selectReaderImageRowHeights({ comics: withSize })).not.toEqual(
+      heights,
+    );
   });
 });

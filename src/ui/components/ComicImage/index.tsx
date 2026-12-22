@@ -32,7 +32,6 @@ type Props = {
   loading?: boolean;
   src?: string;
   type?: ComicsImageType;
-  height?: number;
   innerHeight?: number;
   innerWidth?: number;
   naturalWidth?: number;
@@ -46,7 +45,6 @@ type Props = {
   /** End marker only: title of the following chapter; empty at the newest. */
   nextChapterTitle?: string;
   updateImgType?: (
-    height: number,
     index: number,
     imgType: ComicsImageType,
     naturalWidth?: number,
@@ -80,7 +78,6 @@ function ComicImage(props: Props) {
     loading,
     naturalHeight,
     naturalWidth,
-    height,
     renderHeight,
     renderWidth,
     imageScale,
@@ -177,7 +174,6 @@ function ComicImage(props: Props) {
           const layout = getImageRenderMetrics({
             type:
               target.naturalWidth > target.naturalHeight ? "wide" : "natural",
-            height: imageMetricsRef.current.height,
             naturalWidth: imageMetricsRef.current.width,
             naturalHeight: imageMetricsRef.current.height,
             innerWidth,
@@ -186,7 +182,6 @@ function ComicImage(props: Props) {
           });
           if (updateImgType && typeof index === "number") {
             updateImgType(
-              layout.height,
               index,
               layout.type,
               imageMetricsRef.current.width,
@@ -200,20 +195,13 @@ function ComicImage(props: Props) {
           type !== "end" &&
           type !== "paywall"
         ) {
-          updateImgType(
-            typeof height === "number" ? height : 0,
-            index,
-            type,
-            naturalWidth,
-            naturalHeight,
-          );
+          updateImgType(index, type, naturalWidth, naturalHeight);
         }
       }
       failureReportedRef.current = true;
       setShowImage(true);
     },
     [
-      height,
       index,
       innerHeight,
       innerWidth,
@@ -342,7 +330,6 @@ function createFallbackImageRecord(): ComicsImageRecord {
     requestSrc: "",
     src: "",
     loading: true,
-    height: 0,
     naturalHeight: 0,
     naturalWidth: 0,
     type: "image",
@@ -362,14 +349,12 @@ function makeMapStateToProps() {
       autoRetryCount,
       loading,
       type,
-      height,
       naturalWidth,
       naturalHeight,
     } = comics.imageList.entity[index] || createFallbackImageRecord();
     const imageScale = getReaderImageScaleForImage(comics, index);
     const layout = getImageRenderMetrics({
       type,
-      height,
       naturalWidth,
       naturalHeight,
       innerWidth: comics.innerWidth,
@@ -385,7 +370,6 @@ function makeMapStateToProps() {
       loadError,
       loading,
       type,
-      height,
       naturalWidth,
       naturalHeight,
       innerHeight: comics.innerHeight,
