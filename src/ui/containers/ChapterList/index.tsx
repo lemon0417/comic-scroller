@@ -8,6 +8,7 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -104,6 +105,7 @@ function ChapterSheet({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const listRef = useRef<ListImperativeAPI | null>(null);
   const initialRowIndexRef = useRef(chapterNowIndex);
+  const rowCountRef = useRef(0);
   const [query, setQuery] = useState("");
   const normalizedQuery = useDeferredValue(query).trim().toLowerCase();
   const readSet = useMemo(() => new Set(read), [read]);
@@ -126,16 +128,20 @@ function ChapterSheet({
     onEscape: onClose,
   });
 
+  useLayoutEffect(() => {
+    rowCountRef.current = items.length;
+  }, [items]);
+
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const index = initialRowIndexRef.current;
-      if (listRef.current && index >= 0 && index < chapterList.length) {
+      if (listRef.current && index >= 0 && index < rowCountRef.current) {
         listRef.current.scrollToRow({ index, align: "center" });
       }
     });
     return () => window.cancelAnimationFrame(frame);
-    // Only the opening position; later updates must not move the list.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Only the opening position; later updates must not move the list. A search
+    // may already have shortened it when the frame runs.
   }, []);
 
   const chapterSelectHandler = useCallback(
